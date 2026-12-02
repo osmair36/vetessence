@@ -5,6 +5,7 @@
     <div class="col-md-7">
         <form action="{{ route('vaccinations.update', $vaccination) }}" method="POST">
             @csrf @method('PUT')
+            <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
             <div class="card">
                 <div class="card-body">
                     <div class="form-group">
@@ -112,8 +113,11 @@
                         @error('notes')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
+                @php
+                    $cancelUrl = safe_return_to(old('return_to', $returnTo ?? request('return_to')), route('vaccinations.index'), $vaccination->pet_id, 'card-vacinas');
+                @endphp
                 <div class="card-footer text-right">
-                    <a href="{{ route('vaccinations.index') }}" class="btn btn-secondary">Cancelar</a>
+                    <a href="{{ $cancelUrl }}" class="btn btn-secondary">{{ ($returnTo ?? request('return_to')) === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}</a>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
                 </div>
             </div>

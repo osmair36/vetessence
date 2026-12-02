@@ -52,9 +52,13 @@
                 @endif
             </div>
         </div>
+        @php
+            $backUrl = safe_return_to($returnTo ?? request('return_to'), route('vaccinations.index'), $vaccination->pet_id, 'card-vacinas');
+            $editUrl = route('vaccinations.edit', $vaccination) . (($returnTo ?? request('return_to')) ? '?return_to=' . urlencode($returnTo ?? request('return_to')) : '');
+        @endphp
         <div class="d-flex justify-content-between mt-3">
-            <a href="{{ route('vaccinations.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Voltar</a>
-            <a href="{{ route('vaccinations.edit', $vaccination) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+            <a href="{{ $backUrl }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>{{ ($returnTo ?? request('return_to')) === 'pet' ? 'Voltar à Ficha' : 'Voltar' }}</a>
+            <a href="{{ $editUrl }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
         </div>
     </div>
 </div>

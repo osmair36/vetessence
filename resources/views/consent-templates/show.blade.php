@@ -3,10 +3,10 @@
 @section('content')
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title">{{ $consentTemplate->name }}</h3>
+        <h3 class="card-title"><i class="fas fa-file-signature mr-1"></i> {{ $consentTemplate->name }}</h3>
         <div class="card-tools">
-            <a href="{{ route('consent-templates.edit', $consentTemplate) }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-edit"></i> Editar
+            <a href="{{ route('consent-templates.edit', $consentTemplate) }}" class="btn btn-primary btn-sm mr-1">
+                <i class="fas fa-edit"></i> Editar Modelo
             </a>
             <a href="{{ route('consent-templates.index') }}" class="btn btn-default btn-sm">
                 <i class="fas fa-arrow-left"></i> Voltar
@@ -19,17 +19,11 @@
                 <strong>Nome:</strong>
                 <p>{{ $consentTemplate->name }}</p>
             </div>
-            <div class="col-md-4">
-                <strong>Slug:</strong>
-                <p>{{ $consentTemplate->slug }}</p>
-            </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <strong>Categoria:</strong>
-                <p>{{ $consentTemplate->category ?? '-' }}</p>
+                <p>{{ ucfirst($consentTemplate->category ?? 'geral') }}</p>
             </div>
-        </div>
-        <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-2">
                 <strong>Ativo:</strong>
                 <p>
                     @if($consentTemplate->is_active)
@@ -39,25 +33,25 @@
                     @endif
                 </p>
             </div>
-            <div class="col-md-6">
-                <strong>Usado em:</strong>
+            <div class="col-md-3">
+                <strong>Termos emitidos:</strong>
                 <p>{{ $consentTemplate->consentForms->count() }} termo(s)</p>
             </div>
         </div>
         @if($consentTemplate->description)
-        <div class="row mt-3">
+        <div class="row mt-2">
             <div class="col-md-12">
                 <strong>Descrição:</strong>
-                <p>{!! $consentTemplate->description !!}</p>
+                <p class="mb-2">{{ strip_tags($consentTemplate->description) }}</p>
             </div>
         </div>
         @endif
         @if($consentTemplate->content)
         <div class="row mt-3">
             <div class="col-md-12">
-                <strong>Conteúdo:</strong>
-                <div class="p-3 bg-light rounded border">
-                    {!! nl2br(e($consentTemplate->content)) !!}
+                <strong>Pré-visualização do Conteúdo do Modelo:</strong>
+                <div class="p-4 bg-white rounded border mt-2" style="line-height: 1.65; text-align: justify;">
+                    {!! app(\App\Services\ConsentRenderService::class)->sanitizeHtml($consentTemplate->content) !!}
                 </div>
             </div>
         </div>

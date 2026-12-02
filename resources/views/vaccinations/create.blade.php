@@ -5,6 +5,8 @@
     <div class="col-md-7">
         <form action="{{ route('vaccinations.store') }}" method="POST">
             @csrf
+            <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
+            <input type="hidden" name="submission_token" value="{{ $submissionToken ?? \Illuminate\Support\Str::uuid() }}">
             @if(!empty($completingVaccination))
                 <input type="hidden" name="complete_vaccination_id" value="{{ $completingVaccination->id }}">
                 <div class="alert alert-info">
@@ -113,10 +115,11 @@
                     </div>
                     <div class="form-group">
                         <label>Veterinário *</label>
+                        @php $defaultVetId = old('vet_id', auth()->user()?->is_veterinarian ? auth()->id() : ''); @endphp
                         <select name="vet_id" required class="form-control @error('vet_id') is-invalid @enderror">
                             <option value="">Selecione...</option>
                             @foreach($veterinarians as $vet)
-                            <option value="{{ $vet->id }}" {{ old('vet_id') == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
+                            <option value="{{ $vet->id }}" {{ $defaultVetId == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
                             @endforeach
                         </select>
                         @error('vet_id')<span class="invalid-feedback">{{ $message }}</span>@enderror
@@ -127,9 +130,21 @@
                         @error('notes')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
-                <div class="card-footer text-right">
-                    <a href="{{ route('vaccinations.index') }}" class="btn btn-secondary">Cancelar</a>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
+                @php
+                    $cancelUrl = safe_return_to(old('return_to', $returnTo ?? request('return_to')), route('vaccinations.index'), $selectedPet->id ?? null, 'card-vacinas');
+                @endphp
+                <div class="card-footer d-flex justify-content-between align-items-center flex-wrap">
+                    <a href="{{ $cancelUrl }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left mr-1"></i> {{ ($returnTo ?? request('return_to')) === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}
+                    </a>
+                    <div>
+                        <button type="submit" name="save_and_new" value="1" class="btn btn-outline-primary mr-1">
+                            <i class="fas fa-plus-circle mr-1"></i> Salvar e lançar outra
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save mr-1"></i> Salvar
+                        </button>
+                    </div>
                 </div>
             </div>
         </form>

@@ -42,7 +42,8 @@ class PetShopConsumptionController extends Controller
         }
 
         $servicePrice = Service::findOrFail($data['service_id'])->price ?? 0;
-        $packagePrice = count($subscription->package->services) > 0
+        $normServices = $subscription->package?->normalized_services ?? [];
+        $packagePrice = (count($normServices) > 0 && ($subscription->package->max_uses ?? 0) > 0)
             ? $subscription->package->total_price / $subscription->package->max_uses
             : 0;
         $savings = max(0, $servicePrice - $packagePrice);
@@ -55,7 +56,7 @@ class PetShopConsumptionController extends Controller
         $subscription->decrement('remaining_uses');
         $subscription->increment('total_savings', $savings);
 
-        if ($subscription->remaining_uses <= 0) {
+        if ($subscription->fresh()->remaining_uses <= 0) {
             $subscription->update(['status' => 'completed']);
         }
 

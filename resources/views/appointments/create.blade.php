@@ -1,10 +1,22 @@
-@extends('layouts.adminlte', ['title' => 'Nova Consulta'])
+@extends('layouts.adminlte', ['title' => ($selectedType ?? request('type')) === 'grooming' ? 'Novo Agendamento — Banho & Tosa' : 'Novo Agendamento'])
 
 @section('content')
+@php
+    $preType = old('type', $selectedType ?? request('type') ?? '');
+    $prePetId = old('pet_id', $selectedPetId ?? request('pet_id') ?? '');
+    $isGrooming = $preType === 'grooming';
+    $subsByPetJson = ($activeSubscriptions ?? collect())->map(function ($list) {
+        return $list->map(fn($s) => [
+            'id' => $s->id,
+            'label' => ($s->package?->name ?? 'Pacote') . " ({$s->remaining_uses}/{$s->total_uses} restantes)",
+        ])->values();
+    });
+@endphp
 <div class="row justify-content-center">
     <div class="col-md-8">
         <form action="{{ route('appointments.store') }}" method="POST">
             @csrf
+            <input type="hidden" name="return_to" value="{{ old('return_to', $isGrooming ? 'grooming' : '') }}">
             <div class="card">
                 <div class="card-body">
                     <div class="row">
@@ -22,9 +34,9 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Pet *</label>
-                                <x-tom-select name="pet_id" :value="old('pet_id')" required>
+                                <x-tom-select name="pet_id" id="apt_pet_id" :value="$prePetId" required>
                                     @foreach($pets as $pet)
-                                    <option value="{{ $pet->id }}" {{ old('pet_id') == $pet->id ? 'selected' : '' }}>
+                                    <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>
                                         {{ $pet->name }}
                                         @if($pet->tutors->first()) - {{ $pet->tutors->first()->name }} @endif
                                     </option>
@@ -34,12 +46,47 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>Veterinário *</label>
-                                <x-tom-select name="vet_id" :value="old('vet_id')" required>
+                                <label>Tipo *</label>
+                                <select name="type" id="apt_type" required class="form-control">
+                                    <option value="">Selecione...</option>
+                                    <option value="consulta" {{ $preType == 'consulta' ? 'selected' : '' }}>Consulta</option>
+                                    <option value="retorno" {{ $preType == 'retorno' ? 'selected' : '' }}>Retorno</option>
+                                    <option value="emergencia" {{ $preType == 'emergencia' ? 'selected' : '' }}>Emergência</option>
+                                    <option value="cirurgia" {{ $preType == 'cirurgia' ? 'selected' : '' }}>Cirurgia</option>
+                                    <option value="vacina" {{ $preType == 'vacina' ? 'selected' : '' }}>Vacina</option>
+                                    <option value="exame" {{ $preType == 'exame' ? 'selected' : '' }}>Exame</option>
+                                    <option value="grooming" {{ $preType == 'grooming' ? 'selected' : '' }}>Banho & Tosa</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="apt_vet_wrap">
+                            <div class="form-group">
+                                <label>Veterinário <span id="apt_vet_req">*</span></label>
+                                <x-tom-select name="vet_id" id="apt_vet_id" :value="old('vet_id')">
                                     @foreach($veterinarians as $vet)
                                     <option value="{{ $vet->id }}" {{ old('vet_id') == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
                                     @endforeach
                                 </x-tom-select>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="apt_groomer_wrap" style="{{ $isGrooming ? '' : 'display:none;' }}">
+                            <div class="form-group">
+                                <label>Tosador / Banhista</label>
+                                <select name="groomer_id" id="apt_groomer_id" class="form-control">
+                                    <option value="">Selecione o profissional...</option>
+                                    @foreach(($groomers ?? []) as $g)
+                                    <option value="{{ $g->id }}" {{ old('groomer_id') == $g->id ? 'selected' : '' }}>{{ $g->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="apt_package_wrap" style="{{ $isGrooming ? '' : 'display:none;' }}">
+                            <div class="form-group">
+                                <label>Pacote Ativo do Animal (opcional)</label>
+                                <select name="pet_shop_subscription_id" id="apt_subscription_id" class="form-control">
+                                    <option value="">— Atendimento avulso (sem pacote) —</option>
+                                </select>
+                                <small class="form-text text-muted">Ao concluir o banho, a sessão será descontada automaticamente do pacote.</small>
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -52,20 +99,6 @@
                             <div class="form-group">
                                 <label>Hora *</label>
                                 <input type="time" name="time" value="{{ old('time') }}" required class="form-control">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Tipo *</label>
-                                <select name="type" required class="form-control">
-                                    <option value="">Selecione...</option>
-                                    <option value="consulta" {{ old('type') == 'consulta' ? 'selected' : '' }}>Consulta</option>
-                                    <option value="retorno" {{ old('type') == 'retorno' ? 'selected' : '' }}>Retorno</option>
-                                    <option value="emergencia" {{ old('type') == 'emergencia' ? 'selected' : '' }}>Emergência</option>
-                                    <option value="cirurgia" {{ old('type') == 'cirurgia' ? 'selected' : '' }}>Cirurgia</option>
-                                    <option value="vacina" {{ old('type') == 'vacina' ? 'selected' : '' }}>Vacina</option>
-                                    <option value="exame" {{ old('type') == 'exame' ? 'selected' : '' }}>Exame</option>
-                                </select>
                             </div>
                         </div>
                         <div class="col-12">
@@ -93,11 +126,52 @@
                     </div>
                 </div>
                 <div class="card-footer text-right">
-                    <a href="{{ route('appointments.index') }}" class="btn btn-secondary">Cancelar</a>
+                    <a href="{{ $isGrooming ? route('grooming-board.index') : route('appointments.index') }}" class="btn btn-secondary">Cancelar</a>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Agendar</button>
                 </div>
             </div>
         </form>
     </div>
 </div>
+@push('scripts')
+<script>
+(function() {
+    const subsByPet = @json($subsByPetJson);
+    const typeEl = document.getElementById('apt_type');
+    const petEl = document.getElementById('apt_pet_id');
+    const groomerWrap = document.getElementById('apt_groomer_wrap');
+    const pkgWrap = document.getElementById('apt_package_wrap');
+    const vetReq = document.getElementById('apt_vet_req');
+    const subSelect = document.getElementById('apt_subscription_id');
+
+    function syncTypeUI() {
+        const isGroom = typeEl && typeEl.value === 'grooming';
+        if (groomerWrap) groomerWrap.style.display = isGroom ? '' : 'none';
+        if (pkgWrap) pkgWrap.style.display = isGroom ? '' : 'none';
+        if (vetReq) vetReq.style.display = isGroom ? 'none' : '';
+    }
+
+    function syncPetSubscriptions() {
+        if (!subSelect || !petEl) return;
+        const list = subsByPet[petEl.value] || [];
+        subSelect.innerHTML = '<option value="">— Atendimento avulso (sem pacote) —</option>';
+        list.forEach(function(item) {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.label;
+            subSelect.appendChild(opt);
+        });
+    }
+
+    if (typeEl) {
+        typeEl.addEventListener('change', syncTypeUI);
+        syncTypeUI();
+    }
+    if (petEl) {
+        petEl.addEventListener('change', syncPetSubscriptions);
+        setTimeout(syncPetSubscriptions, 100);
+    }
+})();
+</script>
+@endpush
 @endsection

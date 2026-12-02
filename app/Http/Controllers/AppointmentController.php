@@ -50,15 +50,31 @@ class AppointmentController extends Controller
         return view('appointments.index', compact('appointments', 'veterinarians', 'branches'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $groomers = $this->getGroomers();
         $services = Service::where('is_active', true)->orderBy('name')->get();
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
+        $selectedType = $request->query('type');
+        $selectedPetId = $request->query('pet_id');
+        $activeSubscriptions = \App\Models\PetShopSubscription::with('package')
+            ->where('status', 'active')
+            ->where('remaining_uses', '>', 0)
+            ->get()
+            ->groupBy('pet_id');
 
-        return view('appointments.create', compact('pets', 'veterinarians', 'groomers', 'services', 'branches'));
+        return view('appointments.create', compact(
+            'pets',
+            'veterinarians',
+            'groomers',
+            'services',
+            'branches',
+            'selectedType',
+            'selectedPetId',
+            'activeSubscriptions'
+        ));
     }
 
     public function store(Request $request)
@@ -67,6 +83,7 @@ class AppointmentController extends Controller
             'pet_id' => 'required|exists:pets,id',
             'vet_id' => 'nullable|exists:users,id',
             'groomer_id' => 'nullable|exists:users,id',
+            'pet_shop_subscription_id' => 'nullable|exists:pet_shop_subscriptions,id',
             'date' => 'required|date|after_or_equal:today',
             'time' => 'required',
             'type' => 'required|in:consulta,retorno,emergencia,cirurgia,vacina,exame,grooming',
@@ -79,13 +96,31 @@ class AppointmentController extends Controller
             'branch_id' => 'nullable|exists:branches,id',
         ]);
 
+        // Anti-duplicação para Banho e Tosa no mesmo dia e horário para o mesmo animal
+        if ($validated['type'] === 'grooming') {
+            $duplicate = Appointment::where('pet_id', $validated['pet_id'])
+                ->where('type', 'grooming')
+                ->whereDate('date', $validated['date'])
+                ->where('time', $validated['time'])
+                ->where('status', '!=', 'cancelled')
+                ->exists();
+            if ($duplicate) {
+                return back()->with('error', 'Este animal já possui um agendamento de Banho e Tosa neste mesmo dia e horário.')->withInput();
+            }
+        }
 
         DB::beginTransaction();
         try {
-            $appointment = Appointment::create([
+            $vetId = $validated['vet_id'] ?? null;
+            if ($vetId === null && $validated['type'] === 'grooming') {
+                $vetId = $validated['groomer_id'] ?? auth()->id();
+            }
+
+            $payload = [
                 'pet_id' => $validated['pet_id'],
-                'vet_id' => $validated['vet_id'] ?? null,
+                'vet_id' => $vetId,
                 'groomer_id' => $validated['groomer_id'] ?? null,
+                'branch_id' => $validated['branch_id'] ?? auth()->user()?->branch_id,
                 'date' => $validated['date'],
                 'time' => $validated['time'],
                 'type' => $validated['type'],
@@ -95,8 +130,20 @@ class AppointmentController extends Controller
                 'is_recurring' => $validated['is_recurring'] ?? false,
                 'recurrence_rule' => $validated['recurrence_rule'] ?? null,
                 'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
-            ]);
+            ];
 
+            if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id') && !empty($validated['pet_shop_subscription_id'])) {
+                $sub = \App\Models\PetShopSubscription::find($validated['pet_shop_subscription_id']);
+                if ($sub && (int) $sub->pet_id === (int) $validated['pet_id'] && $sub->status === 'active') {
+                    $usedOrScheduled = Appointment::where('pet_shop_subscription_id', $sub->id)
+                        ->where('status', '!=', 'cancelled')
+                        ->count();
+                    $payload['pet_shop_subscription_id'] = $sub->id;
+                    $payload['package_session_number'] = $usedOrScheduled + 1;
+                }
+            }
+
+            $appointment = Appointment::create($payload);
 
             if (!empty($validated['services'])) {
                 foreach ($validated['services'] as $serviceId) {
@@ -104,17 +151,23 @@ class AppointmentController extends Controller
                     AppointmentService::create([
                         'appointment_id' => $appointment->id,
                         'service_id' => $serviceId,
-                        'price' => $service->price,
+                        'price' => !empty($payload['pet_shop_subscription_id']) ? 0 : $service->price,
                         'quantity' => 1,
                     ]);
                 }
             }
 
             DB::commit();
-            return redirect()->route('appointments.index')->with('success', 'Consulta agendada com sucesso!');
+
+            if ($validated['type'] === 'grooming' && $request->input('return_to') === 'grooming') {
+                return redirect()->route('grooming-board.index', ['date' => $validated['date']])
+                    ->with('success', 'Banho e Tosa agendado com sucesso!');
+            }
+
+            return redirect()->route('appointments.index')->with('success', 'Agendamento registrado com sucesso!');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Erro ao agendar consulta.')->withInput();
+            return back()->with('error', 'Erro ao registrar agendamento.')->withInput();
         }
     }
 

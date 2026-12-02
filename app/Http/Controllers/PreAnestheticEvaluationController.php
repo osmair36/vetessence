@@ -10,6 +10,7 @@ class PreAnestheticEvaluationController extends Controller
 {
     public function __construct()
     {
+        $this->middleware('feature:pre_anesthetic_evaluations');
         $this->middleware('can:pre-anesthetic.view')->only(['index', 'show']);
         $this->middleware('can:pre-anesthetic.create')->only(['create', 'store']);
         $this->middleware('can:pre-anesthetic.edit')->only(['edit', 'update']);

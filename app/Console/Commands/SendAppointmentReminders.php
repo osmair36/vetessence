@@ -21,6 +21,7 @@ class SendAppointmentReminders extends Command
         $appointments = Appointment::with(['pet.tutors', 'branch'])
             ->whereDate('date', $targetDate)
             ->where('status', 'scheduled')
+            ->where('type', '!=', 'grooming') // Banho & Tosa usa a Central WhatsApp com idempotência e LGPD
             ->get();
 
         $this->info("Encontrada(s) {$appointments->count()} consulta(s) para lembrete.");

@@ -329,7 +329,6 @@
                         @forelse($birthdays as $pet)
                         @php
                             $tutor = $pet->tutors->first();
-                            $ageYears = $pet->birth_date ? (int) $pet->birth_date->diffInYears(now()) : null;
                             $isTodayBday = $pet->birth_date && $pet->birth_date->format('m-d') === now()->format('m-d');
                         @endphp
                         <tr>
@@ -341,7 +340,7 @@
                                 <br><small class="text-muted">{{ ucfirst($pet->species ?? '') }} {{ $pet->breed ? '• ' . $pet->breed : '' }}</small>
                             </td>
                             <td><strong>{{ $pet->birth_date ? $pet->birth_date->format('d/m/Y') : '-' }}</strong></td>
-                            <td>{{ $ageYears !== null ? ($ageYears <= 0 ? 'Menos de 1 ano' : ($ageYears === 1 ? '1 ano' : "{$ageYears} anos")) : '-' }}</td>
+                            <td>{{ $pet->age ?? '-' }}</td>
                             <td>
                                 @if($tutor)
                                     <a href="{{ route('tutors.show', $tutor) }}">{{ $tutor->name }}</a><br>

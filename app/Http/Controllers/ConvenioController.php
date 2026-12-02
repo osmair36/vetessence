@@ -9,6 +9,7 @@ class ConvenioController extends Controller
 {
     public function __construct()
     {
+        $this->middleware('feature:convenios');
         $this->middleware('can:convenios');
     }
 

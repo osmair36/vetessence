@@ -11,9 +11,11 @@
             <a href="{{ route('staff-schedules.time-off.pdf') }}" class="btn btn-outline-danger btn-sm mr-1">
                 <i class="fas fa-file-pdf"></i> Baixar PDF
             </a>
+            @if(feature_enabled('staff_schedules'))
             <a href="{{ route('staff-schedules.index') }}" class="btn btn-default btn-sm">
                 <i class="fas fa-arrow-left"></i> Escalas
             </a>
+            @endif
             <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modalTimeOff">
                 <i class="fas fa-plus"></i> Nova Solicitação
             </button>

@@ -61,11 +61,13 @@
                 <a href="{{ route('appointments.create') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-plus w-5 mr-2"></i> Novo
                 </a>
+                @if(feature_enabled('staff_schedules'))
                 @can('vet-shifts.view')
                 <a href="{{ route('staff-schedules.vet-shifts') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-clock w-5 mr-2"></i> Plantões
                 </a>
                 @endcan
+                @endif
             </div>
         </div>
         @endrole
@@ -89,9 +91,11 @@
                 <a href="{{ route('pets.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-dog w-5 mr-2"></i> Pets
                 </a>
+                @if(feature_enabled('convenios'))
                 <a href="{{ route('convenios.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-heartbeat w-5 mr-2"></i> Convênios
                 </a>
+                @endif
             </div>
         </div>
         @endrole
@@ -119,9 +123,11 @@
                     <a href="{{ route('vaccinations.forecast') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                         <i class="fas fa-calendar-alt w-5 mr-2"></i> Previsão de Vacinas
                     </a>
+                @if(feature_enabled('boardings'))
                 <a href="{{ route('boardings.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-dog w-5 mr-2"></i> Hospedagem & Banho/Tosa
                 </a>
+                @endif
                 <a href="{{ route('vaccination-reminders.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-bell w-5 mr-2"></i> Lembretes de Vacinas
                 </a>

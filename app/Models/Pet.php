@@ -106,6 +106,11 @@ class Pet extends Model
         return $this->hasMany(ParasiteControl::class);
     }
 
+    public function laboratoryOrders(): HasMany
+    {
+        return $this->hasMany(LaboratoryOrder::class);
+    }
+
     public function hospitalizations(): HasMany
     {
         return $this->hasMany(Hospitalization::class);
@@ -113,19 +118,79 @@ class Pet extends Model
 
     public function getAgeMonthsAttribute(): int
     {
-        return $this->birth_date ? $this->birth_date->diffInMonths(now()) : 0;
+        if (!$this->birth_date) {
+            return 0;
+        }
+
+        $birth = $this->birth_date->copy()->startOfDay();
+        $today = now()->startOfDay();
+
+        if ($birth->gt($today)) {
+            return 0;
+        }
+
+        return (int) floor($birth->diffInMonths($today));
     }
 
     public function getAgeAttribute(): ?string
     {
-        if (!$this->birth_date) return null;
+        return $this->formatAge();
+    }
 
-        $years = $this->birth_date->age;
-        $months = $this->birth_date->diffInMonths(now());
+    public function formatAge(?\Carbon\CarbonInterface $referenceDate = null): ?string
+    {
+        return static::formatAgeFromBirthDate($this->birth_date, $referenceDate);
+    }
+
+    public static function formatAgeFromBirthDate($birthDate, ?\Carbon\CarbonInterface $referenceDate = null): ?string
+    {
+        if (empty($birthDate)) {
+            return null;
+        }
+
+        try {
+            $birth = $birthDate instanceof \Carbon\CarbonInterface
+                ? \Carbon\Carbon::instance($birthDate)->startOfDay()
+                : \Carbon\Carbon::parse($birthDate)->startOfDay();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        $today = $referenceDate
+            ? \Carbon\Carbon::instance($referenceDate)->startOfDay()
+            : now()->startOfDay();
+
+        if ($birth->gt($today)) {
+            return null;
+        }
+
+        $diff = $birth->diff($today);
+        $years = (int) $diff->y;
+        $months = (int) $diff->m;
+        $days = (int) $diff->d;
+
+        if ($years > 0 && $months > 0) {
+            return sprintf(
+                '%d %s e %d %s',
+                $years,
+                $years === 1 ? 'ano' : 'anos',
+                $months,
+                $months === 1 ? 'mês' : 'meses'
+            );
+        }
 
         if ($years > 0) {
-            return $years . ' ano(s)';
+            return sprintf('%d %s', $years, $years === 1 ? 'ano' : 'anos');
         }
-        return $months . ' mes(es)';
+
+        if ($months > 0) {
+            return sprintf('%d %s', $months, $months === 1 ? 'mês' : 'meses');
+        }
+
+        if ($days > 0) {
+            return sprintf('%d %s', $days, $days === 1 ? 'dia' : 'dias');
+        }
+
+        return 'Recém-nascido';
     }
 }

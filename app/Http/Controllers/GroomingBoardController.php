@@ -48,7 +48,49 @@ class GroomingBoardController extends Controller
             'status' => 'required|in:scheduled,checked_in,in_progress,completed,delivered,cancelled',
         ]);
 
-        $appointment->update(['status' => $request->status]);
+        $newStatus = $request->status;
+        $appointment->update(['status' => $newStatus]);
+
+        // Consumo automático e idempotente de sessão de pacote ao concluir/entregar
+        if (
+            in_array($newStatus, ['completed', 'delivered'], true)
+            && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')
+            && $appointment->pet_shop_subscription_id
+        ) {
+            $alreadyConsumed = \App\Models\PetShopConsumption::where('appointment_id', $appointment->id)->exists();
+            if (!$alreadyConsumed) {
+                $subscription = \App\Models\PetShopSubscription::with('package')->find($appointment->pet_shop_subscription_id);
+                if ($subscription && $subscription->status === 'active' && $subscription->remaining_uses > 0) {
+                    $normServices = $subscription->package?->normalized_services ?? [];
+                    $serviceId = $appointment->services()->value('service_id')
+                        ?? ($normServices[0]['service_id'] ?? null);
+
+                    if ($serviceId) {
+                        $savingsPerUse = $subscription->total_uses > 0
+                            ? max(0, ((float) ($subscription->package->original_price ?? 0) - (float) ($subscription->package->total_price ?? 0)) / $subscription->total_uses)
+                            : 0;
+
+                        \Illuminate\Support\Facades\DB::transaction(function () use ($subscription, $appointment, $serviceId, $savingsPerUse) {
+                            \App\Models\PetShopConsumption::create([
+                                'subscription_id' => $subscription->id,
+                                'appointment_id' => $appointment->id,
+                                'service_id' => $serviceId,
+                                'service_date' => $appointment->date?->format('Y-m-d') ?? today()->toDateString(),
+                                'used_by' => auth()->id(),
+                                'savings_amount' => round($savingsPerUse, 2),
+                            ]);
+                            $subscription->decrement('remaining_uses');
+                            if ($savingsPerUse > 0) {
+                                $subscription->increment('total_savings', round($savingsPerUse, 2));
+                            }
+                            if ($subscription->fresh()->remaining_uses <= 0) {
+                                $subscription->update(['status' => 'completed']);
+                            }
+                        });
+                    }
+                }
+            }
+        }
 
         return response()->json(['success' => true]);
     }

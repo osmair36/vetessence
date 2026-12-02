@@ -11,6 +11,7 @@ class ConvenioClaimController extends Controller
 {
     public function __construct()
     {
+        $this->middleware('feature:convenios');
         $this->middleware('can:convenio-claims.view')->only(['index', 'show']);
         $this->middleware('can:convenio-claims.create')->only(['create', 'store']);
         $this->middleware('can:convenio-claims.edit')->only(['edit', 'update']);

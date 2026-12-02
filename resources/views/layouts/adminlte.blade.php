@@ -454,6 +454,29 @@
             justify-content: flex-end;
             margin: 0;
         }
+        /* Isolamento visual do TinyMCE contra herança de font-weight:700 do AdminLTE */
+        .tox.tox-tinymce,
+        .tox.tox-tinymce label,
+        .tox.tox-tinymce .tox-label,
+        .tox.tox-tinymce .tox-tbtn,
+        .tox.tox-tinymce .tox-tbtn__select-label,
+        .tox.tox-tinymce .tox-collection__item-label,
+        .tox.tox-tinymce .tox-statusbar,
+        .tox-tinymce-aux,
+        .tox-tinymce-aux label {
+            font-weight: 400 !important;
+        }
+        .tox.tox-tinymce .tox-tbtn svg {
+            width: 24px !important;
+            height: 24px !important;
+            max-width: none !important;
+            max-height: none !important;
+            font-weight: normal !important;
+        }
+        .tox.tox-tinymce {
+            border-radius: 0.25rem;
+            border-color: #ced4da;
+        }
     </style>
     @stack('styles')
 </head>
@@ -559,6 +582,7 @@
                                     </a>
                                 </li>
                                 @endcan
+                                @if(feature_enabled('convenios'))
                                 @can('convenios')
                                 <li class="nav-item">
                                     <a href="{{ route('convenios.index') }}" class="nav-link {{ request()->routeIs('convenios.*') ? 'active' : '' }}">
@@ -567,6 +591,7 @@
                                     </a>
                                 </li>
                                 @endcan
+                                @endif
                             </ul>
                         </li>
                         @endif
@@ -592,12 +617,14 @@
                                 <p>Agenda Banho & Tosa</p>
                             </a>
                         </li>
+                        @if(feature_enabled('pet_transports'))
                         <li class="nav-item">
                             <a href="{{ route('pet-transports.index') }}" class="nav-link {{ request()->routeIs('pet-transports.*') ? 'active' : '' }}">
                                 <i class="fas fa-shuttle-van nav-icon"></i>
                                 <p>Táxi Pet</p>
                             </a>
                         </li>
+                        @endif
                         @endcan
                         @can('triage')
                         <li class="nav-item">
@@ -639,6 +666,7 @@
                             </a>
                         </li>
                         @endcan
+                        @if(feature_enabled('boardings'))
                         @can('hospedagem')
                         <li class="nav-item">
                             <a href="{{ route('boardings.index') }}" class="nav-link {{ request()->routeIs('boardings.*') ? 'active' : '' }}">
@@ -647,6 +675,7 @@
                             </a>
                         </li>
                         @endcan
+                        @endif
                                 @can('protocolo-vacinas')
                                 <li class="nav-item">
                                     <a href="{{ route('vaccine-protocols.index') }}" class="nav-link {{ request()->routeIs('vaccine-protocols.*') ? 'active' : '' }}">
@@ -700,6 +729,7 @@
                                         <p>Anestesia</p>
                                     </a>
                                 </li>
+                                @if(feature_enabled('pre_anesthetic_evaluations'))
                                 @can('pre-anesthetic')
                                 <li class="nav-item">
                                     <a href="{{ route('pre-anesthetic-evaluations.index') }}" class="nav-link {{ request()->routeIs('pre-anesthetic-evaluations.*') ? 'active' : '' }}">
@@ -708,6 +738,7 @@
                                     </a>
                                 </li>
                                 @endcan
+                                @endif
                                 <li class="nav-item">
                                     <a href="{{ route('surgeries.index') }}" class="nav-link {{ request()->routeIs('surgeries.*') ? 'active' : '' }}">
                                         <i class="fas fa-user-md nav-icon"></i>
@@ -795,6 +826,7 @@
                             </a>
                         </li>
                         @endcan
+                        @if(feature_enabled('convenios'))
                         @can('convenio-claims')
                         <li class="nav-item">
                             <a href="{{ route('convenio-claims.index') }}" class="nav-link {{ request()->routeIs('convenio-claims.*') ? 'active' : '' }}">
@@ -803,11 +835,13 @@
                             </a>
                         </li>
                         @endcan
+                        @endif
                             </ul>
                         </li>
                         @endif
 
                         <!-- AGENDA -->
+                        @if(feature_enabled('staff_schedules') || feature_enabled('on_call'))
                         @can('agenda-equipe')
                         <li class="nav-item has-treeview nav-group-agenda {{ request()->routeIs('staff-schedules.*') || request()->routeIs('staff-time-off.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
@@ -815,12 +849,15 @@
                                 <p>Agenda <i class="right fas fa-angle-left"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
+                                @if(feature_enabled('staff_schedules'))
                                 <li class="nav-item">
                                     <a href="{{ route('staff-schedules.index') }}" class="nav-link {{ request()->routeIs('staff-schedules.index') || request()->routeIs('staff-schedules.create') || request()->routeIs('staff-schedules.edit') ? 'active' : '' }}">
                                         <i class="fas fa-clock nav-icon"></i>
                                         <p>Escalas</p>
                                     </a>
                                 </li>
+                                @endif
+                                @if(feature_enabled('on_call'))
                                 @can('schedules-on-call.view')
                                 <li class="nav-item">
                                     <a href="{{ route('staff-schedules.on-call-calendar') }}" class="nav-link {{ request()->routeIs('staff-schedules.on-call-calendar') ? 'active' : '' }}">
@@ -829,15 +866,19 @@
                                     </a>
                                 </li>
                                 @endcan
+                                @endif
+                                @if(feature_enabled('staff_time_off'))
                                 <li class="nav-item">
                                     <a href="{{ route('staff-schedules.time-off') }}" class="nav-link {{ request()->routeIs('staff-schedules.time-off') ? 'active' : '' }}">
                                         <i class="fas fa-umbrella-beach nav-icon"></i>
                                         <p>Folgas</p>
                                     </a>
                                 </li>
+                                @endif
                             </ul>
                         </li>
                         @endcan
+                        @endif
 
                         <!-- FINANCEIRO -->
                         @if(Gate::allows('financeiro') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
@@ -1051,6 +1092,16 @@
                                     </a>
                                 </li>
                                 @endcan
+                                @if(!feature_enabled('staff_schedules') && !feature_enabled('on_call') && feature_enabled('staff_time_off'))
+                                @can('agenda-equipe')
+                                <li class="nav-item">
+                                    <a href="{{ route('staff-schedules.time-off') }}" class="nav-link {{ request()->routeIs('staff-schedules.time-off') ? 'active' : '' }}">
+                                        <i class="fas fa-umbrella-beach nav-icon"></i>
+                                        <p>Folgas</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @endif
                                 <li class="nav-item">
                                     <a href="{{ route('services.index') }}" class="nav-link {{ request()->routeIs('services.*') ? 'active' : '' }}">
                                         <i class="fas fa-list-ul nav-icon"></i>
@@ -1193,6 +1244,17 @@
                         <i class="icon fas fa-info-circle"></i> {{ session('info') }}
                     </div>
                     @endif
+                    @if(isset($errors) && $errors->any())
+                    <div class="alert alert-danger alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert">&times;</button>
+                        <strong><i class="icon fas fa-exclamation-circle"></i> Verifique os campos abaixo:</strong>
+                        <ul class="mb-0 mt-1 pl-3">
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    @endif
                     @yield('content')
                 </div>
             </section>
@@ -1241,16 +1303,43 @@
         document.addEventListener('submit', function(e) {
             var form = e.target;
             var message = form.dataset.confirm;
-            if (!message) return;
-            if (form.dataset.swalConfirmed) return;
+            if (message && !form.dataset.swalConfirmed) {
+                e.preventDefault();
+                swalConfirm(message).then(function(result) {
+                    if (result.isConfirmed) {
+                        form.dataset.swalConfirmed = '1';
+                        form.submit();
+                    }
+                });
+                return;
+            }
 
-            e.preventDefault();
-            swalConfirm(message).then(function(result) {
-                if (result.isConfirmed) {
-                    form.dataset.swalConfirmed = '1';
-                    form.submit();
+            // Proteção global contra duplo clique/reenvio em formulários tradicionais
+            if (form.tagName === 'FORM' && !form.hasAttribute('wire:submit') && !form.hasAttribute('wire:submit.prevent') && !form.dataset.allowDoubleSubmit) {
+                var method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method !== 'GET') {
+                    if (form.dataset.submitting === '1') {
+                        e.preventDefault();
+                        return;
+                    }
+                    form.dataset.submitting = '1';
+                    var submitter = e.submitter;
+                    if (submitter && submitter.name) {
+                        var hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = submitter.name;
+                        hidden.value = submitter.value || '1';
+                        form.appendChild(hidden);
+                    }
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function(btn) {
+                        btn.disabled = true;
+                        if (btn === submitter && btn.tagName === 'BUTTON') {
+                            btn.dataset.originalHtml = btn.innerHTML;
+                            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Salvando...';
+                        }
+                    });
                 }
-            });
+            }
         });
 
         document.addEventListener('click', function(e) {
@@ -1373,14 +1462,19 @@
                 tinymce.init({
                     target: ta,
                     license_key: 'gpl',
-                    height: 300,
+                    height: ta.dataset.editorHeight ? parseInt(ta.dataset.editorHeight, 10) : 300,
                     menubar: false,
-                    toolbar: 'undo redo | bold italic underline strikethrough | bullist numlist | removeformat',
+                    branding: false,
+                    promotion: false,
+                    toolbar: 'undo redo | blocks | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist | removeformat',
                     plugins: 'lists',
+                    content_style: 'body { font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.55; color: #212529; margin: 12px; } p { margin: 0 0 8px; } h1,h2,h3,h4 { margin: 12px 0 6px; font-weight: 600; }',
                     setup: function(editor) {
-                        editor.on('change keyup', function() {
+                        editor.on('change keyup blur', function() {
                             tinymce.triggerSave();
-                            ta.dispatchEvent(new Event('input', { bubbles: true }));
+                            if (!ta.closest('[wire\\:ignore]')) {
+                                ta.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
                         });
                         editor.on('init', function() {
                             editorSyncValidationBorder(ta);
@@ -1433,8 +1527,15 @@
                 setTimeout(function() { initTinyMCE(params.el); }, 0);
             });
             Livewire.hook('morph.updated', function(params) {
+                if (params.el && params.el.closest && params.el.closest('[wire\\:ignore]')) return;
                 setTimeout(function() {
-                    destroyTinyMCE(params.el);
+                    if (!params.el) return;
+                    params.el.querySelectorAll('textarea.wysiwyg').forEach(function(ta) {
+                        if (ta.closest('[wire\\:ignore]')) return;
+                        if (ta.id && tinymce.get(ta.id)) {
+                            tinymce.execCommand('mceRemoveEditor', true, ta.id);
+                        }
+                    });
                     initTinyMCE(params.el);
                 }, 50);
             });

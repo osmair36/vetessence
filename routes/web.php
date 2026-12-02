@@ -301,6 +301,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pet-shop-subscriptions/create', 'App\Http\Controllers\PetShopSubscriptionController@create')->name('pet-shop-subscriptions.create');
     Route::post('pet-shop-subscriptions', 'App\Http\Controllers\PetShopSubscriptionController@store')->name('pet-shop-subscriptions.store');
     Route::get('pet-shop-subscriptions/{petShopSubscription}', 'App\Http\Controllers\PetShopSubscriptionController@show')->name('pet-shop-subscriptions.show');
+    Route::post('pet-shop-subscriptions/{petShopSubscription}/schedule-sessions', 'App\Http\Controllers\PetShopSubscriptionController@scheduleSessions')->name('pet-shop-subscriptions.schedule-sessions');
     Route::post('pet-shop-subscriptions/{petShopSubscription}/cancel', 'App\Http\Controllers\PetShopSubscriptionController@cancel')->name('pet-shop-subscriptions.cancel');
 
     // Pet Shop Consumptions
@@ -474,6 +475,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('treatment-plans/{treatmentPlan}/reject', 'App\Http\Controllers\TreatmentPlanController@reject')->name('treatment-plans.reject');
 
     // Consent Forms
+    Route::post('consent-forms/render-preview', 'App\Http\Controllers\ConsentFormController@preview')->name('consent-forms.render-preview');
     Route::get('consent-forms/{consentForm}/print', 'App\Http\Controllers\ConsentFormController@print')->name('consent-forms.print');
     Route::get('consent-forms/{consentForm}/pdf', 'App\Http\Controllers\ConsentFormController@pdf')->name('consent-forms.pdf');
     Route::resource('consent-forms', 'App\Http\Controllers\ConsentFormController')->names([
@@ -587,6 +589,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('parasite-controls/report/pdf', 'App\Http\Controllers\ParasiteControlController@reportPdf')->name('parasite-controls.report.pdf');
     Route::get('pets/{pet}/parasite-controls/print', 'App\Http\Controllers\ParasiteControlController@petHistoryPrint')->name('pets.parasite-controls.print');
     Route::get('pets/{pet}/parasite-controls/pdf', 'App\Http\Controllers\ParasiteControlController@petHistoryPdf')->name('pets.parasite-controls.pdf');
+    Route::post('parasite-controls/{parasiteControl}/confirm', 'App\Http\Controllers\ParasiteControlController@confirmApplication')->name('parasite-controls.confirm');
+    Route::post('parasite-controls/{parasiteControl}/reschedule', 'App\Http\Controllers\ParasiteControlController@reschedule')->name('parasite-controls.reschedule');
+    Route::post('parasite-controls/{parasiteControl}/cancel', 'App\Http\Controllers\ParasiteControlController@cancelScheduled')->name('parasite-controls.cancel');
     Route::resource('parasite-controls', 'App\Http\Controllers\ParasiteControlController')->names([
         'index' => 'parasite-controls.index',
         'create' => 'parasite-controls.create',

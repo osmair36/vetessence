@@ -278,12 +278,14 @@ class MedicalRecordController extends Controller
             'total' => $unitPrice,
         ]);
 
-        // Aplicar desconto de convênio se houver
-        $convenioService = app(\App\Services\ConvenioService::class);
-        $subscription = $convenioService->findActiveSubscription($tutor, $medicalRecord->pet);
-        if ($subscription) {
-            $invoice->refresh();
-            $convenioService->applyDiscount($invoice, $subscription);
+        // Aplicar desconto de convênio se houver e funcionalidade ativa
+        if (feature_enabled('convenios')) {
+            $convenioService = app(\App\Services\ConvenioService::class);
+            $subscription = $convenioService->findActiveSubscription($tutor, $medicalRecord->pet);
+            if ($subscription) {
+                $invoice->refresh();
+                $convenioService->applyDiscount($invoice, $subscription);
+            }
         }
 
         $msg = $unitPrice > 0

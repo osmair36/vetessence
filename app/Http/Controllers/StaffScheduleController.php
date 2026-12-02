@@ -13,6 +13,10 @@ class StaffScheduleController extends Controller
     public function __construct()
     {
         $this->middleware('can:agenda-equipe');
+        $this->middleware('feature:staff_schedules')->only([
+            'index', 'create', 'store', 'show', 'edit', 'update', 'destroy', 'print', 'pdf', 'vetShifts',
+        ]);
+        $this->middleware('feature:on_call')->only(['onCallCalendar']);
     }
 
     public function index()

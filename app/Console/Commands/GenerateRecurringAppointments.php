@@ -14,8 +14,10 @@ class GenerateRecurringAppointments extends Command
     public function handle()
     {
         $recurring = Appointment::where('is_recurring', true)
-            ->whereNull('recurrence_end_date')
-            ->orWhere('recurrence_end_date', '>=', now())
+            ->where(function ($q) {
+                $q->whereNull('recurrence_end_date')
+                  ->orWhere('recurrence_end_date', '>=', now());
+            })
             ->get();
 
         $generated = 0;
@@ -53,21 +55,32 @@ class GenerateRecurringAppointments extends Command
                 }
 
                 if ($shouldGenerate) {
-                    Appointment::create([
-                        'pet_id' => $appointment->pet_id,
-                        'vet_id' => $appointment->vet_id,
-                        'date' => $nextDate->format('Y-m-d'),
-                        'time' => $appointment->time,
-                        'type' => $appointment->type,
-                        'status' => 'scheduled',
-                        'reason' => $appointment->reason,
-                        'notes' => $appointment->notes,
-                        'duration' => $appointment->duration,
-                        'room' => $appointment->room,
-                        'parent_appointment_id' => $appointment->id,
-                        'is_recurring' => false,
-                    ]);
-                    $generated++;
+                    $exists = Appointment::where('pet_id', $appointment->pet_id)
+                        ->whereDate('date', $nextDate->format('Y-m-d'))
+                        ->where('time', $appointment->time)
+                        ->where('type', $appointment->type)
+                        ->where('status', '!=', 'cancelled')
+                        ->exists();
+
+                    if (!$exists) {
+                        Appointment::create([
+                            'pet_id' => $appointment->pet_id,
+                            'vet_id' => $appointment->vet_id,
+                            'groomer_id' => $appointment->groomer_id,
+                            'branch_id' => $appointment->branch_id,
+                            'date' => $nextDate->format('Y-m-d'),
+                            'time' => $appointment->time,
+                            'type' => $appointment->type,
+                            'status' => 'scheduled',
+                            'reason' => $appointment->reason,
+                            'notes' => $appointment->notes,
+                            'duration' => $appointment->duration,
+                            'room' => $appointment->room,
+                            'parent_appointment_id' => $appointment->id,
+                            'is_recurring' => false,
+                        ]);
+                        $generated++;
+                    }
                 }
 
                 $nextDate->addDay();

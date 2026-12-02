@@ -44,7 +44,11 @@ class VaccineProtocol extends Model
     public static function suggestForPet(Pet $pet, ?int $ageWeeks = null)
     {
         if (!$ageWeeks) {
-            $ageWeeks = $pet->birth_date ? $pet->birth_date->diffInWeeks(now()) : null;
+            if ($pet->birth_date && !$pet->birth_date->isFuture()) {
+                $ageWeeks = (int) floor($pet->birth_date->copy()->startOfDay()->diffInWeeks(now()->startOfDay()));
+            } else {
+                $ageWeeks = null;
+            }
         }
         if (!$ageWeeks) {
             return collect();

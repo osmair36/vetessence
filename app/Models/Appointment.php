@@ -18,7 +18,7 @@ class Appointment extends Model
         'pet_id', 'vet_id', 'groomer_id', 'date', 'time', 'duration', 'type',
         'status', 'reason', 'notes', 'room', 'created_by',
         'is_recurring', 'recurrence_rule', 'recurrence_end_date', 'parent_appointment_id',
-        'branch_id',
+        'branch_id', 'pet_shop_subscription_id', 'package_session_number',
     ];
 
 
@@ -83,6 +83,16 @@ class Appointment extends Model
     public function children(): HasMany
     {
         return $this->hasMany(Appointment::class, 'parent_appointment_id');
+    }
+
+    public function petShopSubscription(): BelongsTo
+    {
+        return $this->belongsTo(PetShopSubscription::class, 'pet_shop_subscription_id');
+    }
+
+    public function petShopConsumption(): HasOne
+    {
+        return $this->hasOne(PetShopConsumption::class, 'appointment_id');
     }
 
     public function getTotalAttribute(): float

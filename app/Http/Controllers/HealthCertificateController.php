@@ -35,11 +35,13 @@ class HealthCertificateController extends Controller
         return view('health-certificates.index', compact('certificates', 'pets'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
-        return view('health-certificates.create', compact('pets', 'veterinarians'));
+        $selectedPetId = $request->query('pet_id');
+        $returnTo = $request->query('return_to');
+        return view('health-certificates.create', compact('pets', 'veterinarians', 'selectedPetId', 'returnTo'));
     }
 
     public function store(Request $request)
@@ -59,9 +61,10 @@ class HealthCertificateController extends Controller
 
         $validated['certificate_number'] = HealthCertificate::generateNumber();
 
-        HealthCertificate::create($validated);
+        $certificate = HealthCertificate::create($validated);
 
-        return redirect()->route('health-certificates.index')
+        $targetUrl = safe_return_to($request->input('return_to'), route('health-certificates.index'), $certificate->pet_id);
+        return redirect()->to($targetUrl)
             ->with('success', 'Certificado emitido com sucesso!');
     }
 

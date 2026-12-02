@@ -14,6 +14,7 @@ class PetTransportController extends Controller
 {
     public function __construct()
     {
+        $this->middleware('feature:pet_transports');
         $this->middleware('can:atendimentos');
     }
 

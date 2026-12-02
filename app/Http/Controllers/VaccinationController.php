@@ -68,12 +68,41 @@ class VaccinationController extends Controller
         $products = \App\Models\Product::where('is_active', true)->orderBy('name')->get();
         $laboratories = $this->getKnownLaboratories();
         $vaccineOptions = $this->getKnownVaccineOptions();
+        $returnTo = $request->query('return_to');
+        $submissionToken = (string) \Illuminate\Support\Str::uuid();
 
-        return view('vaccinations.create', compact('pets', 'veterinarians', 'selectedPet', 'products', 'laboratories', 'completingVaccination', 'vaccineOptions'));
+        return view('vaccinations.create', compact(
+            'pets',
+            'veterinarians',
+            'selectedPet',
+            'products',
+            'laboratories',
+            'completingVaccination',
+            'vaccineOptions',
+            'returnTo',
+            'submissionToken'
+        ));
     }
 
     public function store(Request $request)
     {
+        $returnTo = $request->input('return_to');
+        $submissionToken = trim((string) $request->input('submission_token', ''));
+
+        // Proteção contra duplo clique / reenvio do mesmo formulário no backend
+        if ($submissionToken !== '') {
+            $usedTokens = (array) $request->session()->get('vaccination_used_tokens', []);
+            if (in_array($submissionToken, $usedTokens, true)) {
+                $targetUrl = safe_return_to(
+                    $returnTo,
+                    route('vaccinations.index'),
+                    $request->integer('pet_id') ?: null,
+                    'card-vacinas'
+                );
+                return redirect()->to($targetUrl)->with('info', 'Esta vacina já havia sido registrada (envio duplicado ignorado).');
+            }
+        }
+
         $validated = $request->validate([
             'pet_id' => 'required|exists:pets,id',
             'vaccine' => 'required|string|max:100',
@@ -122,30 +151,48 @@ class VaccinationController extends Controller
 
         $vaccination = Vaccination::create($validated);
 
+        if ($submissionToken !== '') {
+            $usedTokens = (array) $request->session()->get('vaccination_used_tokens', []);
+            $usedTokens[] = $submissionToken;
+            $request->session()->put('vaccination_used_tokens', array_slice($usedTokens, -30));
+        }
+
         // Conclui automaticamente a pendencia anterior correspondente e cancela lembretes futuros
         app(\App\Services\Vaccination\VaccinationNotificationCenterService::class)
             ->autoCompletePreviousForNewVaccination($vaccination, $explicitPendingId ? (int) $explicitPendingId : null);
 
         event(new ProcedurePerformed($vaccination));
 
-        return redirect()->route('vaccinations.index')->with('success', 'Vacina registrada e pendências anteriores atualizadas!');
+        $successMessage = "Vacina \"{$vaccination->vaccine}\" registrada com sucesso!";
+
+        if ($request->boolean('save_and_new')) {
+            return redirect()->route('vaccinations.create', array_filter([
+                'pet_id' => $vaccination->pet_id,
+                'return_to' => $returnTo,
+            ]))->with('success', $successMessage . ' Você já pode lançar a próxima vacina.');
+        }
+
+        $targetUrl = safe_return_to($returnTo, route('vaccinations.index'), $vaccination->pet_id, 'card-vacinas');
+        return redirect()->to($targetUrl)->with('success', $successMessage);
     }
 
-    public function show(Vaccination $vaccination)
+    public function show(Request $request, Vaccination $vaccination)
     {
         $vaccination->load(['pet', 'vet']);
-        return view('vaccinations.show', compact('vaccination'));
+        $returnTo = $request->query('return_to');
+        return view('vaccinations.show', compact('vaccination', 'returnTo'));
     }
 
-    public function edit(Vaccination $vaccination)
+    public function edit(Request $request, Vaccination $vaccination)
     {
         $pets = Pet::where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $products = \App\Models\Product::where('is_active', true)->orderBy('name')->get();
         $laboratories = $this->getKnownLaboratories();
         $vaccineOptions = $this->getKnownVaccineOptions($vaccination->vaccine);
+        $returnTo = $request->query('return_to');
 
-        return view('vaccinations.edit', compact('vaccination', 'pets', 'veterinarians', 'products', 'laboratories', 'vaccineOptions'));
+        return view('vaccinations.edit', compact('vaccination', 'pets', 'veterinarians', 'products', 'laboratories', 'vaccineOptions', 'returnTo'));
     }
 
     public function update(Request $request, Vaccination $vaccination)
@@ -176,13 +223,22 @@ class VaccinationController extends Controller
 
         $vaccination->update($validated);
 
-        return redirect()->route('vaccinations.index')->with('success', 'Vacina atualizada!');
+        $targetUrl = safe_return_to(
+            $request->input('return_to'),
+            route('vaccinations.index'),
+            $vaccination->pet_id,
+            'card-vacinas'
+        );
+
+        return redirect()->to($targetUrl)->with('success', 'Vacina atualizada!');
     }
 
-    public function destroy(Vaccination $vaccination)
+    public function destroy(Request $request, Vaccination $vaccination)
     {
+        $petId = $vaccination->pet_id;
         $vaccination->delete();
-        return redirect()->route('vaccinations.index')->with('success', 'Vacina excluída!');
+        $targetUrl = safe_return_to($request->input('return_to'), route('vaccinations.index'), $petId, 'card-vacinas');
+        return redirect()->to($targetUrl)->with('success', 'Vacina excluída!');
     }
 
     public function certificate(Pet $pet)

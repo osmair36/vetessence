@@ -5,19 +5,21 @@
     <div class="card-header">
         <h3 class="card-title">Emitir Certificado Sanitário</h3>
         <div class="card-tools">
-            <a href="{{ route('health-certificates.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
+            <a href="{{ safe_return_to(old('return_to', $returnTo ?? request('return_to')), route('health-certificates.index'), old('pet_id', $selectedPetId ?? request('pet_id')) ? (int) old('pet_id', $selectedPetId ?? request('pet_id')) : null) }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
         </div>
     </div>
     <form action="{{ route('health-certificates.store') }}" method="POST">
         @csrf
+        <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6">
                     <div class="form-group">
                         <label for="pet_id">Pet *</label>
-                        <x-tom-select name="pet_id" id="pet_id" :value="old('pet_id')" required>
+                        @php $prePetId = old('pet_id', $selectedPetId ?? request('pet_id')); @endphp
+                        <x-tom-select name="pet_id" id="pet_id" :value="$prePetId" required>
                             @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ old('pet_id') == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
+                                <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
                             @endforeach
                         </x-tom-select>
                     </div>

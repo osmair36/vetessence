@@ -1,114 +1,125 @@
 @extends('layouts.print', [
-    'title' => 'Laudo de Exames Laboratoriais',
-    'subtitle' => 'Pedido ' . $order->order_number . ' — ' . ($order->result_date ? 'Resultado em: ' . $order->result_date->format('d/m/Y') : 'Coleta em: ' . ($order->order_date ? $order->order_date->format('d/m/Y') : '-')),
+    'title' => 'Solicitação de Exames Laboratoriais',
+    'subtitle' => 'Solicitação ' . $order->order_number . ' — Emitida em ' . ($order->order_date ? $order->order_date->format('d/m/Y') : now()->format('d/m/Y')),
     'pdfUrl' => $pdfUrl ?? null,
-    'docTitle' => 'Laudo Laboratorial - ' . $order->order_number,
+    'docTitle' => 'Solicitação de Exames - ' . $order->order_number,
 ])
 
 @section('content')
+@php
+    $pet = $order->pet;
+    $tutor = $pet?->tutors?->first();
+    $genderLabel = match(strtolower((string) ($pet->gender ?? ''))) {
+        'male', 'm', 'macho' => 'Macho',
+        'female', 'f', 'femea', 'fêmea' => 'Fêmea',
+        default => 'Não informado',
+    };
+    $branchAddress = '';
+    if (!empty($branch)) {
+        $parts = array_filter([
+            trim(($branch->address ?? '') . ($branch->number ? ', ' . $branch->number : '')),
+            $branch->neighborhood ?? null,
+            trim(($branch->city ?? '') . ($branch->state ? '/' . $branch->state : '')),
+        ]);
+        $branchAddress = implode(' — ', $parts);
+    }
+@endphp
+
+@if(!empty($branch) && ($branchAddress || $branch->phone || $branch->cnpj))
+<div style="text-align: center; font-size: 9.5px; color: #555; margin-top: -10px; margin-bottom: 12px;">
+    @if($branchAddress) {{ $branchAddress }} @endif
+    @if($branch->phone) • Tel: {{ $branch->phone }} @endif
+    @if($branch->cnpj) • CNPJ: {{ $branch->cnpj }} @endif
+</div>
+@endif
+
 <div class="section-box">
-    <div class="section-title">1. Dados do Paciente e Tutor</div>
+    <div class="section-title">1. Identificação do Animal e Tutor</div>
     <div class="section-body">
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
-                <td style="width: 25%;"><span class="info-label">Paciente:</span> <br><strong style="font-size: 13px;">{{ $order->pet->name ?? '-' }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst($order->pet->species ?? '-') }} / {{ $order->pet->breed ?? 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $order->pet->gender === 'male' ? 'Macho' : 'Fêmea' }} | {{ $order->pet->age ?? '-' }}</td>
-                <td style="width: 25%;"><span class="info-label">Microchip:</span> <br>{{ $order->pet->microchip ?? '-' }}</td>
+                <td style="width: 30%;"><span class="info-label">Paciente:</span><br><strong style="font-size: 13px;">{{ $pet->name ?? '-' }}</strong></td>
+                <td style="width: 28%;"><span class="info-label">Espécie / Raça:</span><br>{{ ucfirst((string) ($pet->species ?? '-')) }} / {{ $pet->breed ?: 'SRD' }}</td>
+                <td style="width: 22%;"><span class="info-label">Sexo / Idade:</span><br>{{ $genderLabel }} | {{ $pet?->age ?? '-' }}</td>
+                <td style="width: 20%;"><span class="info-label">Peso / Microchip:</span><br>{{ $pet?->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-' }} @if($pet?->microchip_number) / {{ $pet->microchip_number }} @endif</td>
             </tr>
             <tr>
-                <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor:</span> <br><strong>{{ $order->pet->tutors->pluck('name')->join(', ') ?: '-' }}</strong></td>
-                <td style="padding-top: 6px;"><span class="info-label">Telefone:</span> <br>{{ $order->pet->tutors->first()?->phone ?? '-' }}</td>
-                <td style="padding-top: 6px;"><span class="info-label">Veterinário Solicitante:</span> <br>{{ $order->vet->name ?? 'Corpo Clínico' }}</td>
+                <td colspan="2" style="padding-top: 8px;"><span class="info-label">Tutor / Responsável:</span><br><strong>{{ $pet?->tutors?->pluck('name')->join(', ') ?: '-' }}</strong></td>
+                <td style="padding-top: 8px;"><span class="info-label">Telefone:</span><br>{{ $tutor?->phone ?? '-' }}</td>
+                <td style="padding-top: 8px;"><span class="info-label">CPF:</span><br>{{ $tutor?->cpf ?? '-' }}</td>
             </tr>
         </table>
     </div>
 </div>
 
 <div class="section-box">
-    <div class="section-title">2. Dados da Solicitação Laboratorial</div>
+    <div class="section-title">2. Dados da Solicitação</div>
     <div class="section-body">
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
-                <td style="width: 25%;"><span class="info-label">Nº Pedido:</span> <br><strong>{{ $order->order_number }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Data da Coleta:</span> <br>{{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</td>
-                <td style="width: 25%;"><span class="info-label">Data do Resultado:</span> <br>{{ $order->result_date ? $order->result_date->format('d/m/Y') : 'Pendente' }}</td>
-                <td style="width: 25%;"><span class="info-label">Laboratório:</span> <br>{{ $order->lab_name ?? 'Laboratório Próprio Amigo Bicho' }}</td>
+                <td style="width: 22%;"><span class="info-label">Nº Solicitação:</span><br><strong>{{ $order->order_number }}</strong></td>
+                <td style="width: 22%;"><span class="info-label">Data da Solicitação:</span><br>{{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</td>
+                <td style="width: 31%;"><span class="info-label">Veterinário Solicitante:</span><br><strong>{{ $order->vet->name ?? '-' }}</strong>@if($order->vet?->crmv)<br><span style="font-size: 10px; color: #555;">CRMV {{ $order->vet->crmv }}</span>@endif</td>
+                <td style="width: 25%;">
+                    @if(!empty($order->lab_name))
+                        <span class="info-label">Laboratório de Destino:</span><br>{{ $order->lab_name }}
+                    @else
+                        <span class="info-label">Encaminhamento:</span><br>Laboratório Externo
+                    @endif
+                </td>
             </tr>
         </table>
     </div>
 </div>
 
 <div class="section-box">
-    <div class="section-title">3. Resultados dos Exames e Análises Clínicas</div>
-    <div class="section-body" style="padding: 0 10px;">
+    <div class="section-title">3. Relação dos Exames Solicitados</div>
+    <div class="section-body" style="padding: 8px 12px;">
+        @if($order->tests->count() > 0)
         <table class="table-doc">
             <thead>
                 <tr>
-                    <th style="width: 30%;">Exame / Parâmetro</th>
-                    <th style="width: 20%;">Resultado</th>
-                    <th style="width: 15%;">Unidade</th>
-                    <th style="width: 20%;">Valores de Referência</th>
-                    <th style="width: 15%;">Situação</th>
+                    <th style="width: 8%; text-align: center;">Item</th>
+                    <th style="width: 52%;">Exame Solicitado</th>
+                    <th style="width: 40%;">Observações / Material</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse($order->tests as $test)
+                @foreach($order->tests as $idx => $test)
                 <tr>
+                    <td style="text-align: center;">{{ $idx + 1 }}</td>
                     <td><strong>{{ $test->test_name }}</strong> @if($test->test_code)<small style="color: #666;">({{ $test->test_code }})</small>@endif</td>
-                    <td>
-                        <strong style="{{ $test->is_abnormal ? 'color: #c82333; font-size: 11px;' : '' }}">
-                            {{ $test->result ?: 'Aguardando resultado' }}
-                        </strong>
-                    </td>
-                    <td>{{ $test->unit ?? '-' }}</td>
-                    <td>{{ $test->reference_range ?? '-' }}</td>
-                    <td>
-                        @if($test->is_abnormal)
-                            <span class="badge badge-danger">ALTERADO</span>
-                        @elseif($test->result)
-                            <span class="badge badge-success">NORMAL</span>
-                        @else
-                            <span class="badge badge-warning">PENDENTE</span>
-                        @endif
-                    </td>
+                    <td>{{ $test->observations ?: '—' }}</td>
                 </tr>
-                @if($test->observations)
-                <tr>
-                    <td colspan="5" style="background: #fff; font-size: 9.5px; color: #555; padding-left: 20px;">
-                        <em>Obs: {{ $test->observations }}</em>
-                    </td>
-                </tr>
-                @endif
-                @empty
-                <tr><td colspan="5" class="text-center" style="color: #777;">Nenhum teste vinculado a esta solicitação.</td></tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
+        @else
+        <p style="margin: 6px 0; color: #666;">Nenhum exame listado.</p>
+        @endif
     </div>
 </div>
 
 @if($order->notes)
 <div class="section-box">
-    <div class="section-title">4. Observações e Interpretação Clínica</div>
+    <div class="section-title">4. Observações Clínicas</div>
     <div class="section-body">
-        {!! nl2br(e($order->notes)) !!}
+        {!! strip_tags($order->notes, '<p><br><b><strong><i><em><u><ul><ol><li><h3><h4>') !!}
     </div>
 </div>
 @endif
 
-<div class="signature-area">
+<div class="signature-area" style="margin-top: 40px;">
     <table class="signature-table">
         <tr>
-            <td style="width: 50%;">
-                <div class="signature-line"></div>
-                <div class="signature-name">{{ $order->vet->name ?? 'Médico Veterinário' }}</div>
-                <div class="signature-sub">Veterinário Solicitante</div>
-            </td>
-            <td style="width: 50%;">
-                <div class="signature-line"></div>
-                <div class="signature-name">Responsável Técnico Laboratorial</div>
-                <div class="signature-sub">{{ branding_clinic_name() }}</div>
+            <td style="width: 100%; text-align: center;">
+                <div class="signature-line" style="width: 280px; margin: 0 auto 6px;"></div>
+                <div class="signature-name">{{ $order->vet->name ?? 'Médico Veterinário Solicitante' }}</div>
+                <div class="signature-sub">
+                    Médico(a) Veterinário(a) Solicitante
+                    @if($order->vet?->crmv) — CRMV {{ $order->vet->crmv }} @endif
+                </div>
+                <div class="signature-sub" style="margin-top: 2px;">{{ branding_clinic_name() }}</div>
             </td>
         </tr>
     </table>

@@ -15,6 +15,7 @@ class BoardingController extends Controller
 {
     public function __construct()
     {
+        $this->middleware('feature:boardings');
         $this->middleware('can:hospedagem');
     }
     public function index(Request $request)

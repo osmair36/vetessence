@@ -120,6 +120,7 @@
             </div>
         </div>
 
+        @if(feature_enabled('convenios'))
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-handshake mr-2"></i>Convênios</h5>
@@ -169,6 +170,7 @@
                 @endif
             </div>
         </div>
+        @endif
 
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -245,6 +247,7 @@
     </div>
 </div>
 
+@if(feature_enabled('convenios'))
 <div class="modal fade" id="convenioSubscriptionModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
@@ -258,6 +261,7 @@
         </div>
     </div>
 </div>
+@endif
 @endpush
 
 @push('scripts')

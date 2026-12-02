@@ -152,6 +152,9 @@ class GenerateInvoiceFromAppointment
 
     private function applyConvenioDiscount(Invoice $invoice, Tutor $tutor, Pet $pet): void
     {
+        if (!feature_enabled('convenios')) {
+            return;
+        }
         $convenioService = app(\App\Services\ConvenioService::class);
         $subscription = $convenioService->findActiveSubscription($tutor, $pet);
         if ($subscription) {

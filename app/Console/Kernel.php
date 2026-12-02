@@ -54,10 +54,14 @@ class Kernel extends ConsoleKernel
             $schedule->command("backup:cleanup --keep={$keepDays}")->dailyAt('02:00');
         }
         $schedule->command('queue:process')->everyMinute();
-        $schedule->command('staff:remind')->dailyAt('18:00');
+        if (feature_enabled('staff_schedules') || feature_enabled('on_call')) {
+            $schedule->command('staff:remind')->dailyAt('18:00');
+        }
         $schedule->command('nfse:emit-pending')->everyTenMinutes();
         $schedule->command('nfe:emit-pending')->everyTenMinutes();
-        $schedule->command('claims:auto-file')->everyThirtyMinutes();
+        if (feature_enabled('convenios')) {
+            $schedule->command('claims:auto-file')->everyThirtyMinutes();
+        }
         $schedule->command('stock:forecast --recalculate')->dailyAt('03:00');
         $schedule->command('stock:forecast --alert-expiry')->dailyAt('06:00');
     }

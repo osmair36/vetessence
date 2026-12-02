@@ -1,0 +1,504 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\ConsentForm;
+use App\Models\ConsentTemplate;
+use App\Models\LaboratoryOrder;
+use App\Models\ParasiteControl;
+use App\Models\Pet;
+use App\Models\PetShopConsumption;
+use App\Models\PetShopPackage;
+use App\Models\PetShopSubscription;
+use App\Models\Prescription;
+use App\Models\Product;
+use App\Models\Service;
+use App\Models\Tutor;
+use App\Models\User;
+use App\Models\Vaccination;
+use App\Services\ConsentRenderService;
+use App\Services\VetAvailabilityService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class VetEssenceEvolutionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+    protected User $vet;
+    protected Branch $branch;
+    protected Tutor $tutor;
+    protected Pet $pet;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->branch = Branch::create([
+            'name' => 'Clínica Amigo Bicho Matriz',
+            'slug' => 'clinica-amigo-bicho-matriz',
+            'address' => 'Rua das Flores',
+            'number' => '123',
+            'city' => 'Assis',
+            'state' => 'SP',
+            'phone' => '(18) 3322-1100',
+            'cnpj' => '12.345.678/0001-99',
+            'is_active' => true,
+        ]);
+
+        $superRole = \App\Models\Role::firstOrCreate(
+            ['slug' => 'super-admin'],
+            ['name' => 'super-admin', 'guard_name' => 'web']
+        );
+        $vetRole = \App\Models\Role::firstOrCreate(
+            ['slug' => 'veterinario'],
+            ['name' => 'veterinario', 'guard_name' => 'web']
+        );
+
+        $this->admin = User::factory()->create([
+            'name' => 'Admin Teste',
+            'email' => 'admin.evo@vet.com',
+            'branch_id' => $this->branch->id,
+            'role_id' => $superRole->id,
+            'is_active' => true,
+            'is_veterinarian' => true,
+            'crmv' => 'SP-99999',
+        ]);
+        $this->admin->assignRole('super-admin');
+
+        $this->vet = User::factory()->create([
+            'name' => 'Dr. Carlos Vet',
+            'email' => 'vet.evo@vet.com',
+            'branch_id' => $this->branch->id,
+            'role_id' => $vetRole->id,
+            'is_active' => true,
+            'is_veterinarian' => true,
+            'crmv' => 'SP-12345',
+        ]);
+        $this->vet->assignRole('veterinario');
+
+        $this->tutor = Tutor::create([
+            'name' => 'Maria Tutora',
+            'cpf' => '52998224725',
+            'phone' => '18999998888',
+            'email' => 'maria@example.com',
+            'whatsapp_opt_in' => true,
+            'notify_whatsapp' => true,
+        ]);
+
+        $this->pet = Pet::create([
+            'name' => 'Thor',
+            'species' => 'canino',
+            'breed' => 'Golden Retriever',
+            'gender' => 'male',
+            'birth_date' => now()->subMonths(8)->subDays(14)->toDateString(),
+            'weight' => 24.5,
+            'is_active' => true,
+        ]);
+        $this->pet->tutors()->attach($this->tutor->id, ['is_primary' => true]);
+
+        $this->actingAs($this->admin);
+    }
+
+    // ===== ITEM 4.1: Desativação segura das 6 funcionalidades =====
+    public function test_4_1_disabled_features_redirect_and_preserve_data(): void
+    {
+        $disabledRoutes = [
+            route('pet-transports.index'),
+            route('boardings.index'),
+            route('pre-anesthetic-evaluations.index'),
+            route('convenios.index'),
+            route('convenio-claims.index'),
+            route('staff-schedules.index'),
+            route('staff-schedules.on-call-calendar'),
+        ];
+
+        foreach ($disabledRoutes as $url) {
+            $this->get($url)->assertRedirect(route('dashboard'));
+        }
+
+        // Folgas continua acessível (movida para Configurações)
+        $this->get(route('staff-schedules.time-off'))->assertOk();
+
+        // Banho & Tosa real (grooming-board) continua 100% ativo
+        $this->get(route('grooming-board.index'))->assertOk();
+
+        // Fallback do Portal do Tutor (VetAvailabilityService) funciona mesmo sem staff_schedules
+        $availability = app(VetAvailabilityService::class);
+        $nextWeekday = now()->next('Wednesday')->toDateString();
+        $this->assertTrue($availability->hasShiftOnDate($this->vet->id, $nextWeekday));
+        $this->assertNotEmpty($availability->getSlotsForVet($this->vet->id, $nextWeekday));
+    }
+
+    // ===== ITEM 4.2: Permanecer na ficha do animal após lançamentos + anti-duplicação =====
+    public function test_4_2_vaccination_from_pet_sheet_returns_to_pet_and_prevents_duplicates(): void
+    {
+        $token = 'tok-unique-12345';
+
+        $resp1 = $this->post(route('vaccinations.store'), [
+            'pet_id' => $this->pet->id,
+            'vaccine' => 'V10',
+            'date' => today()->toDateString(),
+            'vet_id' => $this->vet->id,
+            'return_to' => 'pet',
+            'submission_token' => $token,
+        ]);
+
+        $resp1->assertRedirect(route('pets.show', $this->pet) . '#card-vacinas');
+        $this->assertEquals(1, Vaccination::where('pet_id', $this->pet->id)->where('vaccine', 'V10')->count());
+
+        // Reenvio com mesmo token (duplo clique) não duplica registro
+        $respDup = $this->post(route('vaccinations.store'), [
+            'pet_id' => $this->pet->id,
+            'vaccine' => 'V10',
+            'date' => today()->toDateString(),
+            'vet_id' => $this->vet->id,
+            'return_to' => 'pet',
+            'submission_token' => $token,
+        ]);
+        $respDup->assertRedirect(route('pets.show', $this->pet) . '#card-vacinas');
+        $this->assertEquals(1, Vaccination::where('pet_id', $this->pet->id)->where('vaccine', 'V10')->count());
+
+        // Sem return_to mantém comportamento clássico (vaccinations.index)
+        $respClassic = $this->post(route('vaccinations.store'), [
+            'pet_id' => $this->pet->id,
+            'vaccine' => 'Antirrábica',
+            'date' => today()->toDateString(),
+            'vet_id' => $this->vet->id,
+        ]);
+        $respClassic->assertRedirect(route('vaccinations.index'));
+    }
+
+    // ===== ITEM 4.3: Idade simplificada sem casas decimais na ficha do animal =====
+    public function test_4_3_pet_sheet_displays_clean_age_without_decimals(): void
+    {
+        $response = $this->get(route('pets.show', $this->pet));
+        $response->assertOk();
+        $response->assertSee('8 meses');
+        $response->assertDontSee('8.');
+        $response->assertDontSee('mes(es)');
+    }
+
+    // ===== ITEM 4.4: Controle Parasitário — edição e série de 3 aplicações a cada 90 dias =====
+    public function test_4_4_parasite_control_edit_and_recurring_schedule_flow(): void
+    {
+        // 1. Criar esquema de 3 aplicações futuras a cada 90 dias (todas planejadas)
+        $startDate = '2026-12-10';
+        $resp = $this->post(route('parasite-controls.store'), [
+            'pet_id' => $this->pet->id,
+            'product_name' => 'Drontal Plus',
+            'type' => 'intestinal',
+            'application_date' => $startDate,
+            'vet_id' => $this->vet->id,
+            'schedule_future' => '1',
+            'first_already_applied' => '0',
+            'interval_value' => 90,
+            'interval_unit' => 'days',
+            'future_count' => 3,
+            'return_to' => 'pet',
+        ]);
+
+        $resp->assertRedirect(route('pets.show', $this->pet) . '#card-parasitario');
+
+        $scheduled = ParasiteControl::where('pet_id', $this->pet->id)
+            ->where('status', ParasiteControl::STATUS_SCHEDULED)
+            ->orderBy('scheduled_date')
+            ->get();
+
+        $this->assertCount(3, $scheduled);
+        $this->assertEquals('2026-12-10', $scheduled[0]->scheduled_date->format('Y-m-d'));
+        $this->assertEquals('2027-03-10', $scheduled[1]->scheduled_date->format('Y-m-d'));
+        $this->assertEquals('2027-06-08', $scheduled[2]->scheduled_date->format('Y-m-d'));
+        $this->assertNull($scheduled[0]->application_date);
+
+        // 2. Reenvio com mesmas datas não gera duplicatas
+        $this->post(route('parasite-controls.store'), [
+            'pet_id' => $this->pet->id,
+            'product_name' => 'Drontal Plus',
+            'type' => 'intestinal',
+            'application_date' => $startDate,
+            'vet_id' => $this->vet->id,
+            'schedule_future' => '1',
+            'first_already_applied' => '0',
+            'interval_value' => 90,
+            'interval_unit' => 'days',
+            'future_count' => 3,
+        ]);
+        $this->assertEquals(3, ParasiteControl::where('pet_id', $this->pet->id)->where('status', 'scheduled')->count());
+
+        // 3. Editar nome do produto e data prevista
+        $first = $scheduled[0];
+        $this->put(route('parasite-controls.update', $first), [
+            'pet_id' => $this->pet->id,
+            'product_name' => 'Milbemax Cães',
+            'type' => 'intestinal',
+            'scheduled_date' => '2026-12-15',
+            'vet_id' => $this->vet->id,
+        ])->assertRedirect(route('parasite-controls.index'));
+
+        $first->refresh();
+        $this->assertEquals('Milbemax Cães', $first->product_name);
+        $this->assertEquals('2026-12-15', $first->scheduled_date->format('Y-m-d'));
+
+        // 4. Confirmar aplicação como realizada (operação separada)
+        $this->post(route('parasite-controls.confirm', $first), [
+            'application_date' => '2026-12-15',
+            'vet_id' => $this->vet->id,
+            'batch' => 'LOTE-99',
+        ])->assertRedirect();
+
+        $first->refresh();
+        $this->assertEquals(ParasiteControl::STATUS_APPLIED, $first->status);
+        $this->assertEquals('2026-12-15', $first->application_date->format('Y-m-d'));
+        $this->assertNotNull($first->completed_at);
+
+        // 5. Cancelar 3ª aplicação preservando o histórico
+        $third = $scheduled[2];
+        $this->post(route('parasite-controls.cancel', $third), [
+            'cancellation_reason' => 'Troca de protocolo',
+        ])->assertRedirect();
+
+        $third->refresh();
+        $this->assertEquals(ParasiteControl::STATUS_CANCELLED, $third->status);
+        $this->assertEquals('Troca de protocolo', $third->cancellation_reason);
+    }
+
+    // ===== ITEM 4.5: Solicitação de Exames Laboratoriais sem Responsável Técnico Laboratorial =====
+    public function test_4_5_laboratory_order_request_print_and_pdf(): void
+    {
+        $resp = $this->post(route('laboratory-orders.store'), [
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'order_date' => today()->toDateString(),
+            'lab_name' => 'LabVet Externo',
+            'notes' => '<p>Jejum alimentar de 8 horas.</p>',
+            'tests' => [
+                ['test_name' => 'Hemograma Completo', 'observations' => 'Sangue total EDTA'],
+                ['test_name' => 'Ureia e Creatinina', 'observations' => 'Soro'],
+            ],
+        ]);
+        $resp->assertRedirect(route('laboratory-orders.index'));
+
+        $order = LaboratoryOrder::with('tests')->firstOrFail();
+        $this->assertCount(2, $order->tests);
+
+        $printResp = $this->get(route('laboratory-orders.print', $order));
+        $printResp->assertOk();
+        $printResp->assertSee('Solicitação de Exames Laboratoriais');
+        $printResp->assertSee('Hemograma Completo');
+        $printResp->assertSee('Dr. Carlos Vet');
+        $printResp->assertSee('SP-12345');
+        $printResp->assertSee('LabVet Externo');
+        $printResp->assertDontSee('Responsável Técnico Laboratorial');
+        $printResp->assertDontSee('Laboratório Próprio Amigo Bicho');
+
+        $pdfResp = $this->get(route('laboratory-orders.pdf', $order));
+        $pdfResp->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('content-type'));
+    }
+
+    // ===== ITEM 4.6: Receituário multi-item (simples + controle especial) + imutabilidade =====
+    public function test_4_6_prescription_simple_and_controlled_multi_item_and_snapshot(): void
+    {
+        $product = Product::create([
+            'name' => 'Amoxicilina Vet 250mg',
+            'sku' => 'AMOX-250',
+            'cost_price' => 10,
+            'sale_price' => 25,
+            'stock' => 20,
+            'is_active' => true,
+        ]);
+
+        // Receita de Controle Especial com 2 itens (estruturada + texto livre)
+        $resp = $this->post(route('prescriptions.store'), [
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'prescription_date' => today()->toDateString(),
+            'prescription_type' => 'controlled',
+            'validity_days' => 30,
+            'general_instructions' => '<p>Retornar em 7 dias para reavaliação.</p>',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'medication_name' => 'Amoxicilina Vet 250mg',
+                    'presentation' => 'Comprimido',
+                    'concentration' => '250 mg',
+                    'posology_mode' => 'structured',
+                    'dosage' => '1',
+                    'unit' => 'comprimido(s)',
+                    'frequency' => 'a cada 12 horas',
+                    'duration' => '7 dias',
+                    'route' => 'Oral (VO)',
+                    'quantity' => '14 comprimidos',
+                ],
+                [
+                    'medication_name' => 'Tramadol Manipulado',
+                    'presentation' => 'Cápsula',
+                    'concentration' => '50 mg',
+                    'posology_mode' => 'free_text',
+                    'free_text_posology' => 'Dar 1 cápsula em caso de dor, respeitando intervalo mínimo de 8 horas.',
+                    'quantity' => '10 cápsulas',
+                ],
+            ],
+        ]);
+        $resp->assertRedirect(route('prescriptions.index'));
+
+        $rx = Prescription::with('items')->firstOrFail();
+        $this->assertTrue($rx->is_controlled);
+        $this->assertCount(2, $rx->items);
+
+        // Alterar o nome do produto no catálogo NÃO altera a receita já emitida
+        $product->update(['name' => 'Produto Renomeado no Catálogo']);
+        $rx->refresh();
+        $this->assertEquals('Amoxicilina Vet 250mg', $rx->items->first()->medication_name);
+
+        // Impressão em 2 vias com dados reais do Tutor e CRMV real (sem hardcode nem bug de tutor=vet)
+        $printResp = $this->get(route('prescriptions.print', $rx));
+        $printResp->assertOk();
+        $printResp->assertSee('1ª VIA — RETENÇÃO DA FARMÁCIA');
+        $printResp->assertSee('2ª VIA — ORIENTAÇÃO AO TUTOR');
+        $printResp->assertSee('Maria Tutora');
+        $printResp->assertSee('Dr. Carlos Vet');
+        $printResp->assertSee('SP-12345');
+        $printResp->assertDontSee('Dra. Joelma');
+        $printResp->assertDontSee('carrimbo');
+
+        $pdfResp = $this->get(route('prescriptions.pdf', $rx));
+        $pdfResp->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('content-type'));
+    }
+
+    // ===== ITEM 4.7: Termos de Consentimento — variáveis, zero duplicação e imutabilidade =====
+    public function test_4_7_consent_template_variables_immutability_and_no_duplication(): void
+    {
+        $template = ConsentTemplate::create([
+            'name' => 'Termo Cirúrgico Teste',
+            'slug' => 'termo-cirurgico-teste',
+            'category' => 'cirurgia',
+            'content' => '<p>Eu, <strong>{tutor_name}</strong> (CPF {tutor_cpf}), autorizo procedimento em <strong>{pet_name}</strong> ({pet_age}) pelo(a) {vet_name}.</p>',
+            'is_active' => true,
+        ]);
+
+        // Emitir termo assinado a partir do modelo
+        $this->post(route('consent-forms.store'), [
+            'pet_id' => $this->pet->id,
+            'consent_template_id' => $template->id,
+            'veterinarian_id' => $this->vet->id,
+            'client_name' => $this->tutor->name,
+            'client_document' => $this->tutor->cpf,
+            'mark_signed' => '1',
+        ])->assertRedirect(route('consent-forms.index'));
+
+        $form = ConsentForm::firstOrFail();
+        $this->assertEquals('signed', $form->status);
+        $this->assertNotNull($form->signed_at);
+        $this->assertStringContainsString('Maria Tutora', $form->signed_content);
+        $this->assertStringContainsString('Thor', $form->signed_content);
+        $this->assertStringContainsString('Dr. Carlos Vet', $form->signed_content);
+        $this->assertStringNotContainsString('{tutor_name}', $form->signed_content);
+
+        // Alterar o modelo posteriormente NÃO altera o documento já emitido/assinado
+        $template->update(['content' => '<p>TEXTO COMPLETAMENTE NOVO DO MODELO</p>']);
+
+        $printResp = $this->get(route('consent-forms.print', $form));
+        $printResp->assertOk();
+        $printResp->assertSee('Maria Tutora');
+        $printResp->assertDontSee('TEXTO COMPLETAMENTE NOVO DO MODELO');
+        $printResp->assertDontSee('Dra. Joelma');
+        // Garante ausência de duplicação do texto do termo
+        $this->assertEquals(1, substr_count($printResp->getContent(), 'autorizo procedimento em'));
+    }
+
+    // ===== ITEM 4.8: Pacote Banho & Tosa + Agenda + Consumo Idempotente + Zero Duplicidade Lembretes =====
+    public function test_4_8_grooming_package_scheduling_idempotent_consumption_and_reminders(): void
+    {
+        $service = Service::create([
+            'name' => 'Banho e Tosa Higiênica',
+            'price' => 80.00,
+            'duration' => 60,
+            'is_active' => true,
+        ]);
+
+        // 1. Criar pacote via controller (verifica que não há double JSON encode!)
+        $this->post(route('pet-shop-packages.store'), [
+            'name' => 'Pacote Mensal 4 Banhos',
+            'type' => 'grooming',
+            'branch_id' => $this->branch->id,
+            'total_price' => 260.00,
+            'original_price' => 320.00,
+            'validity_days' => 35,
+            'max_uses' => 4,
+            'default_frequency' => 'weekly',
+            'service_ids' => [$service->id],
+            'is_active' => '1',
+        ])->assertRedirect(route('pet-shop-packages.index'));
+
+        $package = PetShopPackage::firstOrFail();
+        $this->assertIsArray($package->services);
+        $this->assertCount(1, $package->normalized_services);
+        $this->assertEquals($service->id, $package->normalized_services[0]['service_id']);
+
+        // 2. Criar assinatura e agendar 3 sessões semanais na Agenda
+        $sub = PetShopSubscription::create([
+            'pet_id' => $this->pet->id,
+            'package_id' => $package->id,
+            'branch_id' => $this->branch->id,
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->addDays(35)->toDateString(),
+            'remaining_uses' => 4,
+            'total_uses' => 4,
+            'total_savings' => 0,
+            'status' => 'active',
+            'auto_renew' => false,
+        ]);
+
+        $tomorrow = today()->addDay()->toDateString();
+        $this->post(route('pet-shop-subscriptions.schedule-sessions', $sub), [
+            'start_date' => $tomorrow,
+            'time' => '10:00',
+            'sessions_count' => 3,
+            'frequency' => 'weekly',
+            'groomer_id' => $this->vet->id,
+        ])->assertRedirect(route('pet-shop-subscriptions.show', $sub));
+
+        $appointments = Appointment::where('pet_shop_subscription_id', $sub->id)->orderBy('date')->get();
+        $this->assertCount(3, $appointments);
+        $this->assertEquals('grooming', $appointments[0]->type);
+
+        // 3. Concluir 1ª sessão no Quadro Banho & Tosa duas vezes → consome APENAS 1 vez (idempotente)
+        $this->postJson(route('grooming-board.update-status', $appointments[0]), ['status' => 'completed'])->assertOk();
+        $this->postJson(route('grooming-board.update-status', $appointments[0]), ['status' => 'delivered'])->assertOk();
+
+        $sub->refresh();
+        $this->assertEquals(3, $sub->remaining_uses);
+        $this->assertEquals(1, PetShopConsumption::where('appointment_id', $appointments[0]->id)->count());
+
+        // 4. Comando legado appointments:remind NÃO envia lembrete duplicado para type='grooming'
+        Artisan::call('appointments:remind', ['--days' => 1]);
+        $this->assertDatabaseCount('communication_queue', 0);
+    }
+
+    // ===== VERIFICAÇÃO DE ROLLBACK DAS 3 MIGRATIONS ADITIVAS =====
+    public function test_additive_migrations_rollback_and_remigrate_cleanly(): void
+    {
+        $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
+        $this->assertTrue(Schema::hasTable('prescription_items'));
+        $this->assertTrue(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
+
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 3]));
+        $this->assertFalse(Schema::hasTable('prescription_items'));
+        $this->assertFalse(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
+        $this->assertFalse(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
+
+        $this->assertSame(0, Artisan::call('migrate'));
+        $this->assertTrue(Schema::hasTable('prescription_items'));
+        $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
+        $this->assertTrue(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
+    }
+}

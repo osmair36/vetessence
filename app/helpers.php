@@ -107,3 +107,28 @@ if (!function_exists('notification_config')) {
         return Setting::get('notification_' . $key, $default);
     }
 }
+
+if (!function_exists('safe_return_to')) {
+    function safe_return_to(?string $returnTo, string $fallbackUrl, ?int $petId = null, ?string $anchor = null): string
+    {
+        $returnTo = is_string($returnTo) ? trim($returnTo) : '';
+
+        if ($returnTo === 'pet' && $petId) {
+            $url = route('pets.show', $petId);
+            return $anchor ? $url . '#' . ltrim($anchor, '#') : $url;
+        }
+
+        if ($returnTo !== '' && str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')) {
+            return $returnTo;
+        }
+
+        return $fallbackUrl;
+    }
+}
+
+if (!function_exists('feature_enabled')) {
+    function feature_enabled(string $feature, bool $default = true): bool
+    {
+        return (bool) config('features.' . $feature, $default);
+    }
+}

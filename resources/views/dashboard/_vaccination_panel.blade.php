@@ -275,7 +275,7 @@
                             <tr>
                                 <td>
                                     <a href="{{ route('pets.show', $pet) }}"><strong>{{ $pet->name }}</strong></a>
-                                    <br><small class="text-muted">{{ $pet->birth_date?->format('d/m/Y') }} ({{ (int) $pet->birth_date?->diffInYears(now()) }} ano(s))</small>
+                                    <br><small class="text-muted">{{ $pet->birth_date?->format('d/m/Y') }}@if($pet->age) ({{ $pet->age }})@endif</small>
                                 </td>
                                 <td>
                                     @if($tutor)

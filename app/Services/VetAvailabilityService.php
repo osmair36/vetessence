@@ -79,7 +79,17 @@ class VetAvailabilityService
             $query->where('branch_id', $branchId);
         }
 
-        return $query->exists();
+        if ($query->exists()) {
+            return true;
+        }
+
+        // Fallback seguro quando Escalas estão desativadas e não há turnos cadastrados:
+        // considera expediente padrão (segunda a sábado) sem folga aprovada.
+        if (!feature_enabled('staff_schedules') && !Carbon::parse($date)->isSunday()) {
+            return !$this->getApprovedTimeOff($vetId, $date);
+        }
+
+        return false;
     }
 
     public function hasAvailableSlots(int $vetId, string $date, int $defaultDuration = 30): bool
@@ -95,11 +105,21 @@ class VetAvailabilityService
 
     protected function getVetShifts(int $vetId, string $date)
     {
-        return StaffSchedule::where('user_id', $vetId)
+        $shifts = StaffSchedule::where('user_id', $vetId)
             ->where('work_date', $date)
             ->where('is_vet_shift', true)
             ->orderBy('start_time')
             ->get();
+
+        if ($shifts->isEmpty() && !feature_enabled('staff_schedules') && !Carbon::parse($date)->isSunday()) {
+            return collect([(object) [
+                'work_date' => Carbon::parse($date),
+                'start_time' => '08:00',
+                'end_time' => '18:00',
+            ]]);
+        }
+
+        return $shifts;
     }
 
     protected function getVetAppointments(int $vetId, string $date)

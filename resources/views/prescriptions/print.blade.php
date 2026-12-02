@@ -1,212 +1,300 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
-    <title>Prescrição - {{ $prescription->medicalRecord->pet->name ?? 'Pet' }}</title>
-    @php use SimpleSoftwareIO\QrCode\Facades\QrCode; @endphp
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Courier New', monospace;
-            font-size: 12pt;
-            line-height: 1.6;
-            color: #000;
-            padding: 2cm;
+@extends('layouts.print', [
+    'title' => $prescription->is_controlled ? 'Receituário de Controle Especial' : 'Receituário Veterinário',
+    'subtitle' => ($prescription->prescription_number ?? ('Receita #' . $prescription->id)) . ' — Emitida em ' . (($prescription->prescription_date ?? $prescription->created_at)?->format('d/m/Y') ?? date('d/m/Y')),
+    'docTitle' => ($prescription->is_controlled ? 'Receita Controle Especial ' : 'Receituário ') . ($prescription->prescription_number ?? $prescription->id),
+    'pdfUrl' => $pdfUrl ?? null,
+])
+
+@section('content')
+@php
+    $pet = $prescription->resolved_pet;
+    $tutor = $prescription->resolved_tutor;
+    $vet = $prescription->resolved_vet;
+    $petSnap = is_array($prescription->pet_snapshot) ? $prescription->pet_snapshot : [];
+    $tutorSnap = is_array($prescription->tutor_snapshot) ? $prescription->tutor_snapshot : [];
+
+    $petName = $petSnap['name'] ?? $pet?->name ?? 'Não informado';
+    $petSpecies = ucfirst((string) ($petSnap['species'] ?? $pet?->species ?? '-'));
+    $petBreed = ($petSnap['breed'] ?? $pet?->breed) ?: 'SRD';
+    $petAge = $petSnap['age'] ?? $pet?->age ?? '-';
+    $petWeight = $petSnap['weight'] ?? $pet?->weight;
+
+    $tutorName = $tutorSnap['name'] ?? $tutor?->name ?? 'Não informado';
+    $tutorDoc = ($tutorSnap['cpf'] ?? $tutor?->cpf) ?: (($tutorSnap['rg'] ?? $tutor?->rg) ?: '-');
+    $tutorPhone = $tutorSnap['phone'] ?? $tutor?->phone ?? '-';
+    $tutorAddress = $tutorSnap['address'] ?? ($tutor ? trim(implode(', ', array_filter([$tutor->address, $tutor->number, $tutor->neighborhood, $tutor->city]))) : '-');
+
+    $branchAddress = '';
+    if (!empty($branch)) {
+        $branchAddress = implode(' — ', array_filter([
+            trim(($branch->address ?? '') . ($branch->number ? ', ' . $branch->number : '')),
+            $branch->neighborhood ?? null,
+            trim(($branch->city ?? '') . ($branch->state ? '/' . $branch->state : '')),
+        ]));
+    }
+
+    $items = ($prescription->relationLoaded('items') && $prescription->items->count() > 0)
+        ? $prescription->items
+        : collect([(object) [
+            'display_header' => $prescription->medication,
+            'quantity' => null,
+            'route' => $prescription->route,
+            'posology_text' => trim(implode(', ', array_filter([
+                $prescription->dosage ? 'Administrar ' . trim($prescription->dosage . ' ' . ($prescription->unit ?? '')) : null,
+                $prescription->route ? 'por via ' . $prescription->route : null,
+                $prescription->frequency ?: null,
+                $prescription->duration ? 'durante ' . $prescription->duration : null,
+            ]))) . '.',
+            'instructions' => $prescription->general_instructions ? null : strip_tags((string) $prescription->instructions),
+        ]]);
+
+    $issueDate = $prescription->prescription_date ?? $prescription->created_at ?? now();
+    $vias = $prescription->is_controlled
+        ? [
+            '1ª VIA — RETENÇÃO DA FARMÁCIA / ESTABELECIMENTO',
+            '2ª VIA — ORIENTAÇÃO AO TUTOR / PACIENTE',
+        ]
+        : [null];
+
+    $qrSvg = null;
+    if (!empty($prescription->verification_hash) && class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
+        try {
+            $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(68)->generate($prescription->verify_url);
+        } catch (\Throwable $e) {
+            $qrSvg = null;
         }
-        .header {
-            text-align: center;
-            border-bottom: 2px solid #000;
-            padding-bottom: 1rem;
-            margin-bottom: 2rem;
-        }
-        .header h1 {
-            font-size: 18pt;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-        }
-        .header p {
-            font-size: 10pt;
-        }
-        .section {
-            margin-bottom: 1.5rem;
-        }
-        .section-title {
-            font-weight: bold;
-            font-size: 11pt;
-            text-transform: uppercase;
-            border-bottom: 1px solid #000;
-            padding-bottom: 0.25rem;
-            margin-bottom: 0.75rem;
-        }
-        .info-row {
-            display: flex;
-            margin-bottom: 0.25rem;
-        }
-        .info-label {
-            font-weight: bold;
-            min-width: 120px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-        }
-        table th, table td {
-            border: 1px solid #000;
-            padding: 0.5rem;
-            text-align: left;
-            font-size: 11pt;
-        }
-        table th {
-            background: #f0f0f0;
-        }
-        .controlled-badge {
-            display: inline-block;
-            background: #dc2626;
-            color: #fff;
-            font-size: 9pt;
-            font-weight: bold;
-            padding: 0.25rem 0.75rem;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        .controlled-watermark {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(-30deg);
-            font-size: 48pt;
-            font-weight: bold;
-            color: rgba(220, 38, 38, 0.12);
-            pointer-events: none;
-            text-transform: uppercase;
-            letter-spacing: 10px;
-            z-index: -1;
-        }
-        .signature-area {
-            margin-top: 3rem;
-            padding-top: 1rem;
-            text-align: center;
-            border-top: 1px solid #000;
-        }
-        .signature-area .line {
-            width: 300px;
-            margin: 2rem auto 0.5rem;
-        }
-        .signature-area .name {
-            font-weight: bold;
-        }
-        .footer {
-            text-align: center;
-            font-size: 9pt;
-            margin-top: 2rem;
-            color: #666;
-        }
-        @media print {
-            body { padding: 1cm; }
-            .no-print { display: none; }
-        }
-    </style>
-</head>
-<body>
-    <div class="no-print" style="text-align: right; margin-bottom: 1rem; display: flex; justify-content: flex-end; gap: 8px;">
-        <button onclick="window.print()" style="padding: 0.5rem 1rem; cursor: pointer; background: #1E7E34; color: #fff; border: none; border-radius: 4px; font-weight: bold;">🖨️ Imprimir</button>
-        @if(isset($pdfUrl))
-        <a href="{{ $pdfUrl }}" style="padding: 0.5rem 1rem; cursor: pointer; background: #dc2626; color: #fff; text-decoration: none; border-radius: 4px; font-weight: bold;">📥 Baixar PDF</a>
-        @endif
-        <button onclick="window.close()" style="padding: 0.5rem 1rem; cursor: pointer; background: #6c757d; color: #fff; border: none; border-radius: 4px;">✕ Fechar</button>
+    }
+@endphp
+
+<style>
+    .rx-via-page { page-break-after: always; }
+    .rx-via-page:last-child { page-break-after: auto; }
+    .rx-via-banner {
+        background: #fff3cd;
+        border: 1px solid #d39e00;
+        color: #7c5800;
+        padding: 5px 10px;
+        font-size: 10.5px;
+        font-weight: bold;
+        text-align: center;
+        letter-spacing: 0.4px;
+        margin-bottom: 10px;
+        border-radius: 3px;
+    }
+    .rx-med-item {
+        border-bottom: 1px dashed #d5d8dc;
+        padding: 8px 4px;
+        page-break-inside: avoid;
+    }
+    .rx-med-item:last-child { border-bottom: none; }
+    .rx-med-head {
+        display: table;
+        width: 100%;
+        margin-bottom: 3px;
+    }
+    .rx-med-name {
+        display: table-cell;
+        font-size: 12px;
+        font-weight: bold;
+        color: #111;
+    }
+    .rx-med-qty {
+        display: table-cell;
+        text-align: right;
+        font-size: 11px;
+        font-weight: bold;
+        color: #333;
+        white-space: nowrap;
+    }
+    .rx-med-route {
+        font-size: 10px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #455e36;
+        margin-bottom: 2px;
+    }
+    .rx-med-posology {
+        font-size: 11px;
+        color: #1f2937;
+        line-height: 1.5;
+    }
+    .rx-med-obs {
+        font-size: 10px;
+        color: #555;
+        font-style: italic;
+        margin-top: 2px;
+    }
+    .rx-ctrl-grid {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 10px;
+        page-break-inside: avoid;
+    }
+    .rx-ctrl-grid td {
+        border: 1px solid #888;
+        padding: 6px 8px;
+        vertical-align: top;
+        width: 50%;
+    }
+    .rx-ctrl-title {
+        font-weight: bold;
+        text-transform: uppercase;
+        font-size: 9.5px;
+        border-bottom: 1px solid #bbb;
+        padding-bottom: 3px;
+        margin-bottom: 5px;
+        color: #222;
+    }
+    .rx-field-line {
+        margin-bottom: 4px;
+        line-height: 1.45;
+    }
+</style>
+
+@foreach($vias as $viaIdx => $viaLabel)
+<div class="{{ $prescription->is_controlled ? 'rx-via-page' : '' }}">
+    @if($viaIdx > 0)
+        <x-report-header title="Receituário de Controle Especial" subtitle="{{ ($prescription->prescription_number ?? ('Receita #' . $prescription->id)) . ' — Emitida em ' . $issueDate->format('d/m/Y') }}" />
+    @endif
+
+    @if(!empty($branch) && ($branchAddress || $branch->phone || $branch->cnpj))
+    <div style="text-align: center; font-size: 9.5px; color: #555; margin-top: -8px; margin-bottom: 10px;">
+        @if($branchAddress) {{ $branchAddress }} @endif
+        @if($branch->phone) • Tel: {{ $branch->phone }} @endif
+        @if($branch->cnpj) • CNPJ: {{ $branch->cnpj }} @endif
+    </div>
+    @endif
+
+    @if($viaLabel)
+        <div class="rx-via-banner">
+            {{ $viaLabel }}
+            @if($prescription->validity_days)
+                &nbsp;|&nbsp; VALIDADE: {{ $prescription->validity_days }} DIAS A PARTIR DA EMISSÃO
+            @endif
+        </div>
+    @endif
+
+    <div class="section-box">
+        <div class="section-title">Identificação do Paciente e Proprietário / Tutor</div>
+        <div class="section-body">
+            <table style="width: 100%; border: none; font-size: 11px;">
+                <tr>
+                    <td style="width: 30%;"><span class="info-label">Paciente:</span><br><strong style="font-size: 13px;">{{ $petName }}</strong></td>
+                    <td style="width: 28%;"><span class="info-label">Espécie / Raça:</span><br>{{ $petSpecies }} / {{ $petBreed }}</td>
+                    <td style="width: 22%;"><span class="info-label">Idade:</span><br>{{ $petAge }}</td>
+                    <td style="width: 20%;"><span class="info-label">Peso:</span><br>{{ $petWeight ? number_format((float) $petWeight, 2, ',', '.') . ' kg' : '-' }}</td>
+                </tr>
+                <tr>
+                    <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor / Proprietário:</span><br><strong>{{ $tutorName }}</strong></td>
+                    <td style="padding-top: 6px;"><span class="info-label">CPF / RG:</span><br>{{ $tutorDoc }}</td>
+                    <td style="padding-top: 6px;"><span class="info-label">Telefone:</span><br>{{ $tutorPhone }}</td>
+                </tr>
+                @if($prescription->is_controlled && $tutorAddress && $tutorAddress !== '-')
+                <tr>
+                    <td colspan="4" style="padding-top: 4px;"><span class="info-label">Endereço do Tutor:</span> {{ $tutorAddress }}</td>
+                </tr>
+                @endif
+            </table>
+        </div>
     </div>
 
-    <x-report-header title="Receituário Veterinário" subtitle="Resp. Técnica: Dra. Joelma Scarabelli Neves — CRMV-PR 08147" />
+    <div class="section-box">
+        <div class="section-title">Prescrição Veterinária ({{ $items->count() }} {{ $items->count() === 1 ? 'item' : 'itens' }})</div>
+        <div class="section-body" style="padding: 8px 12px;">
+            @foreach($items as $i => $item)
+                @php
+                    $posologyText = method_exists($item, 'buildPosologyText')
+                        ? $item->buildPosologyText()
+                        : ($item->posology_text ?? '');
+                @endphp
+                <div class="rx-med-item">
+                    @if(!empty($item->route))
+                        <div class="rx-med-route">Uso {{ $item->route }}</div>
+                    @endif
+                    <div class="rx-med-head">
+                        <div class="rx-med-name">{{ $i + 1 }}. {{ $item->display_header }}</div>
+                        @if(!empty($item->quantity))
+                            <div class="rx-med-qty">{{ $item->quantity }}</div>
+                        @endif
+                    </div>
+                    @if($posologyText !== '')
+                        <div class="rx-med-posology">{{ $posologyText }}</div>
+                    @endif
+                    @if(!empty($item->instructions))
+                        <div class="rx-med-obs">Obs.: {{ $item->instructions }}</div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    @if(!empty($prescription->general_instructions))
+    <div class="section-box">
+        <div class="section-title">Orientações Gerais do Tratamento</div>
+        <div class="section-body" style="font-size: 11px; line-height: 1.55;">
+            {!! strip_tags($prescription->general_instructions, '<p><br><b><strong><i><em><u><ul><ol><li>') !!}
+        </div>
+    </div>
+    @endif
 
     @if($prescription->is_controlled)
-    <div class="controlled-watermark">SUBSTÂNCIA CONTROLADA</div>
-    <div style="text-align: right; margin-bottom: 1rem;">
-        <span class="controlled-badge">Substância Controlada - ANVISA</span>
-    </div>
+    <table class="rx-ctrl-grid">
+        <tr>
+            <td>
+                <div class="rx-ctrl-title">Identificação do Comprador</div>
+                <div class="rx-field-line"><strong>Nome:</strong> {{ $prescription->buyer_name ?: '__________________________________________' }}</div>
+                <div class="rx-field-line"><strong>Identidade / CPF:</strong> {{ $prescription->buyer_document ?: '______________________' }} &nbsp; <strong>Órgão:</strong> ________</div>
+                <div class="rx-field-line"><strong>Endereço:</strong> {{ $prescription->buyer_address ?: '_______________________________________' }}</div>
+                <div class="rx-field-line"><strong>Telefone:</strong> {{ $prescription->buyer_phone ?: '____________________' }}</div>
+            </td>
+            <td>
+                <div class="rx-ctrl-title">Identificação do Fornecedor (Farmácia)</div>
+                <div class="rx-field-line"><strong>Estabelecimento / CNPJ:</strong> ______________________________</div>
+                <div class="rx-field-line"><strong>Data da Dispensação:</strong> ____/____/________</div>
+                <div class="rx-field-line" style="margin-top: 18px; text-align: center;">
+                    _________________________________________<br>
+                    <span style="font-size: 9px; color: #555;">Assinatura e Carimbo do Farmacêutico</span>
+                </div>
+            </td>
+        </tr>
+    </table>
     @endif
 
-    <div class="section">
-        <div class="section-title">Dados do Paciente</div>
-        <div class="info-row">
-            <span class="info-label">Pet:</span>
-            <span>{{ $prescription->medicalRecord->pet->name ?? '-' }}</span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">Tutor:</span>
-            <span>{{ $prescription->medicalRecord->vet->name ?? $prescription->medicalRecord->pet->tutor->name ?? '-' }}</span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">Data:</span>
-            <span>{{ $prescription->created_at->format('d/m/Y') }}</span>
-        </div>
-    </div>
-
-    <div class="section">
-        <div class="section-title">Medicação Prescrita</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Medicamento</th>
-                    <th>Dosagem</th>
-                    <th>Frequência</th>
-                    <th>Duração</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>{{ $prescription->medication }}</td>
-                    <td>{{ $prescription->dosage }}</td>
-                    <td>{{ $prescription->frequency }}</td>
-                    <td>{{ $prescription->duration }}</td>
-                </tr>
-            </tbody>
+    <div class="signature-area" style="margin-top: 28px;">
+        <table style="width: 100%; border: none;">
+            <tr>
+                <td style="width: 22%; vertical-align: bottom; text-align: left;">
+                    @if($qrSvg)
+                        <div style="display: inline-block; text-align: center;">
+                            {!! $qrSvg !!}
+                            <div style="font-size: 8px; color: #555; margin-top: 2px;">Verificação digital</div>
+                        </div>
+                    @endif
+                </td>
+                <td style="width: 56%; text-align: center; vertical-align: bottom;">
+                    <div style="font-size: 10px; color: #444; margin-bottom: 24px;">
+                        {{ ($branch?->city ? $branch->city . ($branch->state ? '/' . $branch->state : '') . ', ' : '') . $issueDate->format('d/m/Y') }}
+                    </div>
+                    <div class="signature-line" style="width: 270px; margin: 0 auto 5px;"></div>
+                    <div class="signature-name">{{ $vet?->name ?? 'Médico(a) Veterinário(a)' }}</div>
+                    <div class="signature-sub">
+                        Médico(a) Veterinário(a)
+                        @if($vet?->crmv) — CRMV {{ $vet->crmv }} @endif
+                    </div>
+                    <div class="signature-sub">{{ branding_clinic_name() }}</div>
+                </td>
+                <td style="width: 22%; vertical-align: bottom; text-align: right; font-size: 8.5px; color: #666;">
+                    @if(!empty($prescription->verification_hash))
+                        Cód.: {{ substr($prescription->verification_hash, 0, 12) }}
+                    @endif
+                </td>
+            </tr>
         </table>
     </div>
-
-    @if($prescription->instructions)
-    <div class="section">
-        <div class="section-title">Instruções</div>
-        <p>{!! $prescription->instructions !!}</p>
+    <div style="text-align: center; font-size: 8.5px; color: #777; margin-top: 10px;">
+        Documento sujeito à assinatura e carimbo do profissional responsável.
     </div>
-    @endif
-
-    @if($prescription->notes)
-    <div class="section">
-        <div class="section-title">Observações</div>
-        <p>{!! $prescription->notes !!}</p>
-    </div>
-    @endif
-
-    <div class="signature-area">
-        <p>_________________________________________________________</p>
-        <p class="name">{{ $prescription->medicalRecord->vet->name ?? 'Médico Veterinário' }}</p>
-        <p>CRM/V: {{ optional($prescription->medicalRecord->vet)->crmv ?? '___________________' }}</p>
-        <p>Assinatura e Carimbo</p>
-        @if($prescription->isSigned())
-        <p style="font-size: 8pt; color: #666; margin-top: 0.5rem;">
-            Assinatura digital: {{ $prescription->signed_at->format('d/m/Y H:i:s') }}
-        </p>
-        @endif
-    </div>
-
-    @if($prescription->verification_hash)
-    <div class="section" style="text-align: center; margin-top: 2rem;">
-        <div class="section-title">Verificação Digital</div>
-        <div style="display: inline-block;">{!! QrCode::size(200)->generate($prescription->verify_url) !!}</div>
-        <p style="font-size: 9pt; margin-top: 0.5rem;">
-            Escaneie para verificar a autenticidade<br>
-            <span style="font-size: 8pt; color: #666;">
-                {{ $prescription->verify_url }}
-            </span>
-        </p>
-    </div>
-    @endif
-
-    <div class="footer">
-        <p>Documento gerado em {{ now()->format('d/m/Y H:i:s') }} - {{ branding('clinic_name', config('app.name', 'Amigo Bicho')) }}</p>
-        <p>Este documento é válido apenas com assinatura e carrimbo do profissional responsável.</p>
-    </div>
-</body>
-</html>
+</div>
+@endforeach
+@endsection

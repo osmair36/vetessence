@@ -66,10 +66,12 @@ trait AutoInvoicesEntity
             'item_type' => 'service',
         ]);
 
-        $convenioService = app(ConvenioService::class);
-        $subscription = $convenioService->findActiveSubscription($tutor, $pet);
-        if ($subscription) {
-            $convenioService->applyDiscount($invoice, $subscription);
+        if (feature_enabled('convenios')) {
+            $convenioService = app(ConvenioService::class);
+            $subscription = $convenioService->findActiveSubscription($tutor, $pet);
+            if ($subscription) {
+                $convenioService->applyDiscount($invoice, $subscription);
+            }
         }
 
         $invoice->refresh();

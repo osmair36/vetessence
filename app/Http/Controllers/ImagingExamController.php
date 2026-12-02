@@ -41,11 +41,13 @@ class ImagingExamController extends Controller
         return view('imaging-exams.index', compact('exams'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $pets = Pet::where('is_active', true)->orderBy('name')->get();
+        $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = User::where('is_active', true)->orderBy('name')->get();
-        return view('imaging-exams.create', compact('pets', 'veterinarians'));
+        $selectedPetId = $request->query('pet_id');
+        $returnTo = $request->query('return_to');
+        return view('imaging-exams.create', compact('pets', 'veterinarians', 'selectedPetId', 'returnTo'));
     }
 
     public function store(Request $request)
@@ -67,9 +69,10 @@ class ImagingExamController extends Controller
 
         $validated['exam_number'] = ImagingExam::generateNumber();
 
-        ImagingExam::create($validated);
+        $exam = ImagingExam::create($validated);
 
-        return redirect()->route('imaging-exams.index')->with('success', 'Exame de imagem cadastrado!');
+        $targetUrl = safe_return_to($request->input('return_to'), route('imaging-exams.index'), $exam->pet_id);
+        return redirect()->to($targetUrl)->with('success', 'Exame de imagem cadastrado!');
     }
 
     public function show(ImagingExam $imagingExam)

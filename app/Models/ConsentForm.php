@@ -31,7 +31,15 @@ class ConsentForm extends Model
 
     public static function generateNumber(): string
     {
-        return 'CON-' . date('Ymd') . '-' . str_pad(self::whereDate('created_at', today())->count() + 1, 4, '0', STR_PAD_LEFT);
+        $prefix = 'CON-' . date('Ymd') . '-';
+        $last = self::withoutGlobalScopes()
+            ->where('consent_number', 'like', $prefix . '%')
+            ->orderByDesc('consent_number')
+            ->value('consent_number');
+
+        $nextSeq = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+        return $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
     }
 
     public function pet(): BelongsTo { return $this->belongsTo(Pet::class); }

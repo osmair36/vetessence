@@ -215,26 +215,44 @@
     appDateEl.addEventListener('change', () => scheduleCalculate(true));
     if (petEl) petEl.addEventListener('change', () => scheduleCalculate(true));
     if (productEl) {
+        // Inicializa o nome do produto atualmente selecionado para permitir troca fluida também na edição
+        const initialProdVal = getFieldValue(productEl);
+        if (initialProdVal) {
+            const initialOpt = productEl.querySelector('option[value="' + CSS.escape(initialProdVal) + '"]');
+            if (initialOpt && initialOpt.getAttribute('data-name')) {
+                lastAutoProductName = initialOpt.getAttribute('data-name');
+            }
+        }
+
         productEl.addEventListener('change', () => {
             const selectedVal = getFieldValue(productEl);
             const opt = selectedVal ? productEl.querySelector('option[value="' + CSS.escape(selectedVal) + '"]') : null;
             if (opt && opt.value) {
                 const pName = opt.getAttribute('data-name') || '';
                 const pActive = opt.getAttribute('data-active-ingredient') || '';
-                const currentItem = getFieldValue(itemNameEl);
-                if (itemNameEl && pName && (currentItem === '' || currentItem === lastAutoProductName)) {
+                if (itemNameEl && pName) {
                     setFieldValue(itemNameEl, pName);
                     lastAutoProductName = pName;
                 }
-                if (activeIngredientEl && pActive && activeIngredientEl.value.trim() === '') {
+                if (activeIngredientEl && pActive) {
                     activeIngredientEl.value = pActive;
                 }
+                // Ao escolher explicitamente outro produto, recalcula se o usuário não travou manualmente depois
+                isManual = false;
+                syncManualFlag();
             }
             scheduleCalculate(true);
         });
     }
     if (itemNameEl) {
-        itemNameEl.addEventListener('input', () => scheduleCalculate(false));
+        itemNameEl.addEventListener('input', () => {
+            // Se o usuário digitou um nome diferente do produto selecionado, desvincula product_id para evitar divergência
+            if (productEl && lastAutoProductName && getFieldValue(itemNameEl) !== lastAutoProductName) {
+                setFieldValue(productEl, '');
+                lastAutoProductName = null;
+            }
+            scheduleCalculate(false);
+        });
         itemNameEl.addEventListener('change', () => scheduleCalculate(true));
     }
     if (doseEl) {

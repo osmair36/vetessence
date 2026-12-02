@@ -567,12 +567,26 @@ class VaccinationNotificationCenterService
 
         $professional = trim((string) ($appointment->groomer?->name ?? $appointment->vet?->name ?? 'Equipe de Estética'));
 
+        $packageInfo = '';
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id') && $appointment->pet_shop_subscription_id) {
+            $sub = $appointment->relationLoaded('petShopSubscription')
+                ? $appointment->petShopSubscription
+                : \App\Models\PetShopSubscription::with('package')->find($appointment->pet_shop_subscription_id);
+            if ($sub && $sub->package) {
+                $sessionPart = $appointment->package_session_number && $sub->total_uses
+                    ? " (Sessão {$appointment->package_session_number}/{$sub->total_uses})"
+                    : '';
+                $packageInfo = $sub->package->name . $sessionPart;
+            }
+        }
+
         $replacements = [
             '{NOME_TUTOR}' => $tutorName,
             '{NOME_ANIMAL}' => $petName,
             '{DATA_AGENDAMENTO}' => $appointment->date->format('d/m/Y'),
             '{HORARIO_AGENDAMENTO}' => $timeFormatted,
             '{SERVICO_BANHO_TOSA}' => $serviceNames,
+            '{PACOTE_BANHO_TOSA}' => $packageInfo,
             '{PROFISSIONAL}' => $professional,
             '{CLINICA}' => $clinicName,
             '{NOME_CLINICA}' => $clinicName,

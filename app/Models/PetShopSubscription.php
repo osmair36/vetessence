@@ -15,6 +15,7 @@ class PetShopSubscription extends Model
         'pet_id', 'package_id', 'branch_id', 'start_date', 'end_date',
         'remaining_uses', 'total_uses', 'total_savings', 'status',
         'recurrence_rule', 'auto_renew',
+        'preferred_weekday', 'preferred_time', 'groomer_id',
     ];
 
     protected $casts = [
@@ -39,9 +40,21 @@ class PetShopSubscription extends Model
         return $this->belongsTo(Branch::class);
     }
 
+    public function groomer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'groomer_id');
+    }
+
     public function consumptions(): HasMany
     {
         return $this->hasMany(PetShopConsumption::class, 'subscription_id');
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class, 'pet_shop_subscription_id')
+            ->orderBy('date')
+            ->orderBy('time');
     }
 
     public function scopeActive($query)

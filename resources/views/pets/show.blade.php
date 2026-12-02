@@ -155,37 +155,37 @@
         <div class="card mb-3 shadow-sm border-0 bg-light">
             <div class="card-body p-2 d-flex flex-wrap align-items-center">
                 <span class="small font-weight-bold text-muted mr-2 mb-1"><i class="fas fa-bolt text-warning mr-1"></i> Ações Rápidas:</span>
-                <a href="{{ route('medical-records.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-primary mr-1 mb-1">
+                <a href="{{ route('medical-records.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-primary mr-1 mb-1">
                     <i class="fas fa-file-medical mr-1"></i> Atendimento
                 </a>
-                <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-success mr-1 mb-1">
+                <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-success mr-1 mb-1">
                     <i class="fas fa-syringe mr-1"></i> Vacina
                 </a>
-                <a href="{{ route('parasite-controls.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-info mr-1 mb-1">
+                <a href="{{ route('parasite-controls.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-info mr-1 mb-1">
                     <i class="fas fa-shield-virus mr-1"></i> Vermífugo / Antiparasitário
                 </a>
-                <a href="{{ route('prescriptions.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-warning text-dark mr-1 mb-1">
+                <a href="{{ route('prescriptions.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-warning text-dark mr-1 mb-1">
                     <i class="fas fa-prescription mr-1"></i> Receita
                 </a>
-                <a href="{{ route('laboratory-orders.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-secondary mr-1 mb-1">
+                <a href="{{ route('laboratory-orders.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-secondary mr-1 mb-1">
                     <i class="fas fa-flask mr-1"></i> Pedido Exames
                 </a>
-                <a href="{{ route('imaging-exams.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-dark mr-1 mb-1">
+                <a href="{{ route('imaging-exams.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-dark mr-1 mb-1">
                     <i class="fas fa-x-ray mr-1"></i> Exame Imagem
                 </a>
-                <a href="{{ route('consent-forms.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-outline-primary mr-1 mb-1">
+                <a href="{{ route('consent-forms.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-outline-primary mr-1 mb-1">
                     <i class="fas fa-file-contract mr-1"></i> Emitir Termo
                 </a>
-                <a href="{{ route('health-certificates.create') }}?pet_id={{ $pet->id }}" class="btn btn-xs btn-outline-success mr-1 mb-1">
+                <a href="{{ route('health-certificates.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-outline-success mr-1 mb-1">
                     <i class="fas fa-plane mr-1"></i> Atestado Viagem
                 </a>
             </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-atendimentos">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-file-medical mr-2"></i>Últimos Atendimentos</h5>
-                <a href="{{ route('medical-records.create') }}?pet_id={{ $pet->id }}" class="btn btn-sm btn-primary">
+                <a href="{{ route('medical-records.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-primary">
                     <i class="fas fa-plus mr-1"></i> Novo
                 </a>
             </div>
@@ -211,10 +211,10 @@
             </div>
         </div>
 
-        <div class="card mt-3">
+        <div class="card mt-3" id="card-vacinas">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-syringe mr-2"></i>Vacinas</h5>
-                <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}" class="btn btn-sm btn-primary">
+                <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-primary">
                     <i class="fas fa-plus mr-1"></i> Nova
                 </a>
             </div>
@@ -245,8 +245,8 @@
                             <td data-order="{{ $vaccination->date ? $vaccination->date->format('Y-m-d') : '' }}">{{ $vaccination->date ? $vaccination->date->format('d/m/Y') : '-' }}</td>
                             <td data-order="{{ $vaccination->next_date ? $vaccination->next_date->format('Y-m-d') : '' }}">{{ $vaccination->next_date ? $vaccination->next_date->format('d/m/Y') : '-' }}</td>
                             <td>
-                                <a href="{{ route('vaccinations.show', $vaccination) }}" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
-                                <a href="{{ route('vaccinations.edit', $vaccination) }}" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                                <a href="{{ route('vaccinations.show', $vaccination) }}?return_to=pet" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
+                                <a href="{{ route('vaccinations.edit', $vaccination) }}?return_to=pet" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
                             </td>
                         </tr>
                         @endforeach
@@ -258,10 +258,10 @@
             </div>
         </div>
 
-        <div class="card mt-3">
+        <div class="card mt-3" id="card-parasitario">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-shield-virus mr-2"></i>Vermífugos e Antiparasitários (Simparic, etc.)</h5>
-                <a href="{{ route('parasite-controls.create') }}?pet_id={{ $pet->id }}" class="btn btn-sm btn-info">
+                <a href="{{ route('parasite-controls.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-info">
                     <i class="fas fa-plus mr-1"></i> Novo
                 </a>
             </div>
@@ -274,12 +274,21 @@
                             <th>Tipo</th>
                             <th>Aplicação</th>
                             <th>Próximo Reforço</th>
+                            <th style="width: 90px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($pet->parasiteControls as $pc)
+                        @foreach($pet->parasiteControls->sortByDesc(fn($pc) => $pc->application_date ?? $pc->scheduled_date ?? $pc->created_at) as $pc)
                         <tr>
-                            <td><strong>{{ $pc->product_name }}</strong> @if($pc->dose)<small class="text-muted">({{ $pc->dose }})</small>@endif</td>
+                            <td>
+                                <strong>{{ $pc->product_name }}</strong>
+                                @if($pc->dose)<small class="text-muted">({{ $pc->dose }})</small>@endif
+                                @if(($pc->status ?? 'applied') === 'scheduled')
+                                    <span class="badge badge-info ml-1">Planejada</span>
+                                @elseif(($pc->status ?? 'applied') === 'cancelled')
+                                    <span class="badge badge-secondary ml-1">Cancelada</span>
+                                @endif
+                            </td>
                             <td>
                                 @php
                                     $typeLabels = [
@@ -292,7 +301,7 @@
                                 @endphp
                                 <span class="badge badge-light border">{{ $typeLabels[$pc->type] ?? ucfirst($pc->type) }}</span>
                             </td>
-                            <td>{{ $pc->application_date ? $pc->application_date->format('d/m/Y') : '-' }}</td>
+                            <td>{{ $pc->application_date ? $pc->application_date->format('d/m/Y') : ($pc->scheduled_date ? 'Prev.: ' . $pc->scheduled_date->format('d/m/Y') : '-') }}</td>
                             <td>
                                 @if($pc->next_due_date)
                                     <span class="font-weight-bold {{ $pc->next_due_date->isPast() ? 'text-danger' : 'text-success' }}">
@@ -301,6 +310,10 @@
                                 @else
                                     <span class="text-muted">-</span>
                                 @endif
+                            </td>
+                            <td>
+                                <a href="{{ route('parasite-controls.show', $pc) }}?return_to=pet" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
+                                <a href="{{ route('parasite-controls.edit', $pc) }}?return_to=pet" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
                             </td>
                         </tr>
                         @endforeach

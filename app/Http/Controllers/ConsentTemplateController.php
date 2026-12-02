@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConsentTemplate;
+use App\Services\ConsentRenderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -15,7 +16,7 @@ class ConsentTemplateController extends Controller
 
     public function index(Request $request)
     {
-        $query = ConsentTemplate::query();
+        $query = ConsentTemplate::withCount('consentForms');
 
         if ($request->search) {
             $query->where('name', 'like', "%{$request->search}%");
@@ -36,7 +37,8 @@ class ConsentTemplateController extends Controller
 
     public function create()
     {
-        return redirect()->route('consent-templates.index');
+        $variables = ConsentRenderService::availableVariables();
+        return view('consent-templates.create', compact('variables'));
     }
 
     public function store(Request $request)
@@ -50,12 +52,23 @@ class ConsentTemplateController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $validated['slug'] = $validated['slug'] ?? Str::slug($validated['name']);
+        $render = app(ConsentRenderService::class);
+        $baseSlug = $validated['slug'] ?: Str::slug($validated['name']);
+        $slug = $baseSlug;
+        $counter = 2;
+        while (ConsentTemplate::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        $validated['slug'] = $slug;
+        $validated['content'] = $render->sanitizeHtml($validated['content']);
+        $validated['description'] = !empty($validated['description']) ? $render->sanitizeHtml($validated['description']) : null;
+        $validated['category'] = $validated['category'] ?: 'geral';
         $validated['is_active'] = $request->boolean('is_active', true);
 
         ConsentTemplate::create($validated);
 
-        return redirect()->route('consent-templates.index')->with('success', 'Template cadastrado com sucesso!');
+        return redirect()->route('consent-templates.index')->with('success', 'Modelo de termo cadastrado com sucesso!');
     }
 
     public function show(ConsentTemplate $consentTemplate)
@@ -64,9 +77,10 @@ class ConsentTemplateController extends Controller
         return view('consent-templates.show', compact('consentTemplate'));
     }
 
-    public function edit($consentTemplate)
+    public function edit(ConsentTemplate $consentTemplate)
     {
-        return redirect()->route('consent-templates.index');
+        $variables = ConsentRenderService::availableVariables();
+        return view('consent-templates.edit', compact('consentTemplate', 'variables'));
     }
 
     public function update(Request $request, ConsentTemplate $consentTemplate)
@@ -80,22 +94,33 @@ class ConsentTemplateController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $validated['slug'] = $validated['slug'] ?? Str::slug($validated['name']);
+        $render = app(ConsentRenderService::class);
+        $baseSlug = $validated['slug'] ?: Str::slug($validated['name']);
+        $slug = $baseSlug;
+        $counter = 2;
+        while (ConsentTemplate::where('slug', $slug)->where('id', '!=', $consentTemplate->id)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        $validated['slug'] = $slug;
+        $validated['content'] = $render->sanitizeHtml($validated['content']);
+        $validated['description'] = !empty($validated['description']) ? $render->sanitizeHtml($validated['description']) : null;
+        $validated['category'] = $validated['category'] ?: ($consentTemplate->category ?: 'geral');
         $validated['is_active'] = $request->boolean('is_active', true);
 
         $consentTemplate->update($validated);
 
-        return redirect()->route('consent-templates.index')->with('success', 'Template atualizado com sucesso!');
+        return redirect()->route('consent-templates.index')->with('success', 'Modelo de termo atualizado com sucesso! Termos já emitidos permanecem inalterados.');
     }
 
     public function destroy(ConsentTemplate $consentTemplate)
     {
         if ($consentTemplate->consentForms()->count() > 0) {
-            return back()->with('error', 'Não é possível excluir template vinculado a termos de consentimento.');
+            return back()->with('error', 'Não é possível excluir modelo vinculado a termos de consentimento emitidos.');
         }
 
         $consentTemplate->delete();
 
-        return redirect()->route('consent-templates.index')->with('success', 'Template excluído!');
+        return redirect()->route('consent-templates.index')->with('success', 'Modelo de termo excluído!');
     }
 }
