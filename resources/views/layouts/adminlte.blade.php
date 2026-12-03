@@ -490,6 +490,61 @@
                 </li>
             </ul>
             <ul class="navbar-nav ml-auto">
+                @if(Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
+                @php
+                    $navGroomTodayCount = 0;
+                    $navGroomTomorrowCount = 0;
+                    try {
+                        $navGroomCounts = \Illuminate\Support\Facades\Cache::remember('navbar_grooming_badge_' . now()->format('Y-m-d'), 30, function () {
+                            $todayStr = now()->toDateString();
+                            $tomorrowStr = now()->addDay()->toDateString();
+                            return [
+                                'today' => \App\Models\Appointment::where('type', 'grooming')
+                                    ->whereDate('date', $todayStr)
+                                    ->whereNotIn('status', ['cancelled', 'delivered'])
+                                    ->count(),
+                                'tomorrow' => \App\Models\Appointment::where('type', 'grooming')
+                                    ->whereDate('date', $tomorrowStr)
+                                    ->whereNotIn('status', ['cancelled'])
+                                    ->count(),
+                            ];
+                        });
+                        $navGroomTodayCount = (int) ($navGroomCounts['today'] ?? 0);
+                        $navGroomTomorrowCount = (int) ($navGroomCounts['tomorrow'] ?? 0);
+                    } catch (\Throwable $e) {
+                        $navGroomTodayCount = 0;
+                        $navGroomTomorrowCount = 0;
+                    }
+                    $navGroomTotalBadge = $navGroomTodayCount;
+                @endphp
+                <li class="nav-item dropdown">
+                    <a class="nav-link" data-toggle="dropdown" href="#" title="Lembretes de Banho & Tosa e Pacotes">
+                        <i class="fas fa-bell {{ $navGroomTodayCount > 0 ? 'text-warning' : '' }}"></i>
+                        @if($navGroomTotalBadge > 0)
+                            <span class="badge badge-danger navbar-badge">{{ $navGroomTotalBadge }}</span>
+                        @elseif($navGroomTomorrowCount > 0)
+                            <span class="badge badge-info navbar-badge">{{ $navGroomTomorrowCount }}</span>
+                        @endif
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+                        <span class="dropdown-item dropdown-header">
+                            <i class="fas fa-bath mr-1 text-teal"></i> Lembretes Banho &amp; Tosa
+                        </span>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ route('dashboard') }}#painel-banho-tosa" class="dropdown-item">
+                            <i class="fas fa-clock mr-2 text-danger"></i> {{ $navGroomTodayCount }} banho(s) pendente(s) hoje
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ route('dashboard') }}#painel-banho-tosa" class="dropdown-item">
+                            <i class="fas fa-calendar-day mr-2 text-info"></i> {{ $navGroomTomorrowCount }} previsto(s) para amanhã
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ route('grooming-board.index') }}" class="dropdown-item dropdown-footer font-weight-bold text-primary">
+                            Abrir Quadro Banho &amp; Tosa
+                        </a>
+                    </div>
+                </li>
+                @endif
                 <li class="nav-item">
                     <a class="nav-link" href="#">
                         <i class="far fa-user"></i> {{ Auth::user()->name ?? 'Usuário' }}

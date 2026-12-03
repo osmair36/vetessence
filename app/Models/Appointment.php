@@ -95,6 +95,11 @@ class Appointment extends Model
         return $this->hasOne(PetShopConsumption::class, 'appointment_id');
     }
 
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(VaccinationReminder::class, 'appointment_id');
+    }
+
     public function getTotalAttribute(): float
     {
         return $this->services->sum(function ($service) {

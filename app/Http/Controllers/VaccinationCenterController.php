@@ -17,7 +17,7 @@ class VaccinationCenterController extends Controller
     public function __construct(
         protected VaccinationNotificationCenterService $service,
     ) {
-        $this->middleware('can:lembrete-vacinas');
+        $this->middleware('can:lembrete-vacinas')->except(['previewGrooming', 'sendManualGrooming']);
     }
 
     public function index(Request $request)
@@ -356,7 +356,12 @@ class VaccinationCenterController extends Controller
      */
     public function previewGrooming(Request $request, Appointment $appointment): JsonResponse
     {
-        $appointment->load(['pet.tutors', 'groomer', 'vet', 'services.service']);
+        abort_unless(Gate::any(['lembrete-vacinas', 'atendimentos', 'pet-shop-subscriptions.view']), 403);
+        $relations = ['pet.tutors', 'groomer', 'vet', 'services.service'];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
+            $relations[] = 'petShopSubscription.package';
+        }
+        $appointment->load($relations);
         $tutors = $appointment->pet?->tutors ?? collect();
         $tutorId = $request->get('tutor_id');
         $tutor = $tutorId ? $tutors->firstWhere('id', (int) $tutorId) : $tutors->first();
@@ -406,6 +411,7 @@ class VaccinationCenterController extends Controller
      */
     public function sendManualGrooming(Request $request, Appointment $appointment)
     {
+        abort_unless(Gate::any(['lembrete-vacinas', 'atendimentos', 'pet-shop-subscriptions.view']), 403);
         $validated = $request->validate([
             'tutor_id' => 'required|exists:tutors,id',
             'message_body' => 'required|string|min:5|max:4000',

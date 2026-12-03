@@ -207,6 +207,9 @@ class PetShopSubscriptionController extends Controller
             }
         });
 
+        \Illuminate\Support\Facades\Cache::forget(\App\Services\Vaccination\VaccinationNotificationCenterService::CACHE_STATS_KEY);
+        \Illuminate\Support\Facades\Cache::forget('navbar_grooming_badge_' . now()->format('Y-m-d'));
+
         $msg = "{$created} horário(s) de Banho e Tosa agendado(s) na Agenda! Os lembretes automáticos da Central WhatsApp já cobrem estes agendamentos.";
         if ($skipped > 0) {
             $msg .= " ({$skipped} horário(s) já existente(s) foram ignorados para evitar duplicidade.)";

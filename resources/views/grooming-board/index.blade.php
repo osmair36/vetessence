@@ -37,11 +37,23 @@
                     </div>
                     <div class="card-body p-2" style="min-height:200px">
                         @foreach($appointments->get($key, collect()) as $appt)
+                        @php
+                            $tutor = $appt->pet?->tutors?->first();
+                            $sub = $appt->relationLoaded('petShopSubscription') ? $appt->petShopSubscription : null;
+                            $waSent = $appt->relationLoaded('reminders')
+                                ? $appt->reminders->first(fn($r) => in_array($r->status, ['sent_to_api', 'sent', 'delivered', 'read'], true))
+                                : null;
+                        @endphp
                         <div class="card card-sm mb-2 shadow-sm border-left-{{ $meta['color'] }}">
                             <div class="card-body p-2">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <strong class="d-block">{{ $appt->pet->name ?? '—' }}</strong>
                                     <div class="btn-group btn-group-xs">
+                                        @if($tutor)
+                                        <button type="button" onclick="openGroomingWhatsAppModal({{ $appt->id }}, {{ $tutor->id }})" class="btn btn-xs {{ $waSent ? 'btn-success' : 'btn-outline-success' }}" title="{{ $waSent ? 'WhatsApp já enviado — clique para reenviar' : 'Enviar Lembrete via WhatsApp' }}">
+                                            <i class="fab fa-whatsapp"></i>
+                                        </button>
+                                        @endif
                                         <a href="{{ route('grooming.order.print', $appt) }}" target="_blank" class="btn btn-xs btn-default text-dark" title="Imprimir OS Banho & Tosa">
                                             <i class="fas fa-print"></i>
                                         </a>
@@ -50,10 +62,21 @@
                                         </a>
                                     </div>
                                 </div>
-                                <small class="text-muted">
-                                    {{ $appt->pet->tutors->first()->name ?? '' }}<br>
+                                @if($sub && $sub->package)
+                                    <span class="badge badge-purple mb-1" style="font-size: 0.7rem;">
+                                        <i class="fas fa-box-open mr-1"></i>{{ $sub->package->name }}
+                                        @if($appt->package_session_number && $sub->total_uses)
+                                            ({{ $appt->package_session_number }}/{{ $sub->total_uses }})
+                                        @endif
+                                    </span>
+                                @endif
+                                <small class="text-muted d-block">
+                                    {{ $tutor->name ?? '' }}<br>
                                     {{ \Carbon\Carbon::parse($appt->time)->format('H:i') }}
                                     @if($appt->groomer) · {{ $appt->groomer->name }} @endif
+                                    @if($waSent)
+                                        <span class="text-success ml-1" title="Tutor avisado via WhatsApp"><i class="fab fa-whatsapp"></i> Avisado</span>
+                                    @endif
                                 </small>
                                 <div class="mt-1 d-flex flex-wrap gap-1">
                                     @foreach(array_keys($statuses) as $s)
@@ -76,6 +99,7 @@
         </div>
     </div>
 </div>
+@include('vaccination-center._modals')
 @endsection
 
 @push('scripts')

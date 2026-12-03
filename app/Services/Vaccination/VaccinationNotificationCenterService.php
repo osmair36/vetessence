@@ -295,13 +295,125 @@ class VaccinationNotificationCenterService
      */
     public function getTodayGroomingAppointments(int $limit = 15): Collection
     {
-        return Appointment::with(['pet.tutors', 'groomer', 'services.service'])
+        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3)];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
+            $relations[] = 'petShopSubscription.package';
+        }
+
+        return Appointment::with($relations)
             ->where('type', 'grooming')
             ->whereDate('date', Carbon::today())
             ->whereNotIn('status', ['cancelled'])
             ->orderBy('time')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Dados completos de alertas e notificacoes internas de Banho e Tosa / Pacotes para o Dashboard.
+     */
+    public function getDashboardGroomingAlerts(): array
+    {
+        $today = Carbon::today();
+        $tomorrow = Carbon::tomorrow();
+        $in7Days = $today->copy()->addDays(7);
+        $hasSubCol = \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id');
+
+        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3)];
+        if ($hasSubCol) {
+            $relations[] = 'petShopSubscription.package';
+        }
+
+        $todayItems = Appointment::with($relations)
+            ->where('type', 'grooming')
+            ->whereDate('date', $today->toDateString())
+            ->whereNotIn('status', ['cancelled'])
+            ->orderBy('time')
+            ->get();
+
+        $tomorrowItems = Appointment::with($relations)
+            ->where('type', 'grooming')
+            ->whereDate('date', $tomorrow->toDateString())
+            ->whereNotIn('status', ['cancelled'])
+            ->orderBy('time')
+            ->get();
+
+        $upcomingItems = Appointment::with($relations)
+            ->where('type', 'grooming')
+            ->whereBetween('date', [$tomorrow->toDateString(), $in7Days->toDateString()])
+            ->whereNotIn('status', ['cancelled'])
+            ->orderBy('date')
+            ->orderBy('time')
+            ->limit(25)
+            ->get();
+
+        // Assinaturas ativas de pacotes de Banho e Tosa que ainda tem sessoes mas nenhum horario futuro agendado
+        $unscheduledPackages = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('pet_shop_subscriptions')) {
+            $activeSubs = \App\Models\PetShopSubscription::with(['pet.tutors', 'package', 'groomer'])
+                ->where('status', 'active')
+                ->where('remaining_uses', '>', 0)
+                ->where(function ($q) use ($today) {
+                    $q->whereNull('end_date')->orWhereDate('end_date', '>=', $today->toDateString());
+                })
+                ->orderBy('end_date')
+                ->get();
+
+            if ($hasSubCol && $activeSubs->isNotEmpty()) {
+                $scheduledSubIds = Appointment::whereIn('pet_shop_subscription_id', $activeSubs->pluck('id'))
+                    ->whereDate('date', '>=', $today->toDateString())
+                    ->whereNotIn('status', ['cancelled', 'completed', 'delivered'])
+                    ->pluck('pet_shop_subscription_id')
+                    ->unique()
+                    ->all();
+
+                $unscheduledPackages = $activeSubs
+                    ->reject(fn ($sub) => in_array($sub->id, $scheduledSubIds, true))
+                    ->values();
+            } else {
+                $unscheduledPackages = $activeSubs;
+            }
+        }
+
+        $nowTime = Carbon::now()->format('H:i');
+        $todayPending = $todayItems->whereIn('status', ['scheduled', 'confirmed'])->count();
+        $todayInProgress = $todayItems->whereIn('status', ['checked_in', 'in_progress'])->count();
+        $todayReady = $todayItems->where('status', 'completed')->count();
+        $todayDelivered = $todayItems->where('status', 'delivered')->count();
+        $todayLate = $todayItems->filter(function ($apt) use ($nowTime) {
+            if (!in_array($apt->status, ['scheduled', 'confirmed'], true) || !$apt->time) {
+                return false;
+            }
+            $t = $apt->time instanceof Carbon ? $apt->time->format('H:i') : substr((string) $apt->time, 0, 5);
+            return $t < $nowTime;
+        })->count();
+
+        $todayNotNotified = $todayItems->filter(function ($apt) {
+            if (in_array($apt->status, ['completed', 'delivered'], true)) {
+                return false;
+            }
+            return !$apt->reminders->contains(fn ($r) => in_array($r->status, ['sent_to_api', 'sent', 'delivered', 'read'], true));
+        })->count();
+
+        return [
+            'today' => $todayItems,
+            'tomorrow' => $tomorrowItems,
+            'upcoming' => $upcomingItems,
+            'unscheduled_packages' => $unscheduledPackages,
+            'counts' => [
+                'today_total' => $todayItems->count(),
+                'today_pending' => $todayPending,
+                'today_in_progress' => $todayInProgress,
+                'today_ready' => $todayReady,
+                'today_delivered' => $todayDelivered,
+                'today_late' => $todayLate,
+                'today_active' => $todayPending + $todayInProgress + $todayReady,
+                'today_not_notified' => $todayNotNotified,
+                'tomorrow_total' => $tomorrowItems->count(),
+                'upcoming_total' => $upcomingItems->count(),
+                'unscheduled_packages' => $unscheduledPackages->count(),
+            ],
+        ];
     }
 
     /**
@@ -313,7 +425,12 @@ class VaccinationNotificationCenterService
         $tomorrow = Carbon::tomorrow()->toDateString();
         $in7 = Carbon::today()->addDays(7)->toDateString();
 
-        $query = Appointment::with(['pet.tutors', 'groomer', 'services.service'])
+        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3)];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
+            $relations[] = 'petShopSubscription.package';
+        }
+
+        $query = Appointment::with($relations)
             ->where('type', 'grooming')
             ->whereNotIn('status', ['cancelled']);
 
@@ -580,12 +697,17 @@ class VaccinationNotificationCenterService
             }
         }
 
+        $serviceDisplay = $serviceNames;
+        if ($packageInfo !== '' && !str_contains($template, '{PACOTE_BANHO_TOSA}') && !str_contains(mb_strtolower($serviceDisplay), mb_strtolower($packageInfo))) {
+            $serviceDisplay .= " — Pacote: {$packageInfo}";
+        }
+
         $replacements = [
             '{NOME_TUTOR}' => $tutorName,
             '{NOME_ANIMAL}' => $petName,
             '{DATA_AGENDAMENTO}' => $appointment->date->format('d/m/Y'),
             '{HORARIO_AGENDAMENTO}' => $timeFormatted,
-            '{SERVICO_BANHO_TOSA}' => $serviceNames,
+            '{SERVICO_BANHO_TOSA}' => $serviceDisplay,
             '{PACOTE_BANHO_TOSA}' => $packageInfo,
             '{PROFISSIONAL}' => $professional,
             '{CLINICA}' => $clinicName,

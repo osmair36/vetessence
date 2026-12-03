@@ -170,6 +170,10 @@
                             <td>{{ $apt->groomer?->name ?? '-' }}</td>
                             <td><span class="badge badge-{{ $stInfo['badge'] }}">{{ $stInfo['label'] }}</span></td>
                             <td>
+                                @php $subTutor = $petShopSubscription->pet?->tutors?->first(); @endphp
+                                @if($subTutor && !in_array($apt->status, ['cancelled', 'delivered'], true))
+                                    <button type="button" onclick="openGroomingWhatsAppModal({{ $apt->id }}, {{ $subTutor->id }})" class="btn btn-xs btn-success" title="Enviar Lembrete WhatsApp"><i class="fab fa-whatsapp"></i></button>
+                                @endif
                                 <a href="{{ route('grooming-board.index', ['date' => $apt->date?->format('Y-m-d')]) }}" class="btn btn-xs btn-info" title="Ver no Quadro"><i class="fas fa-columns"></i></a>
                                 <a href="{{ route('appointments.edit', $apt) }}" class="btn btn-xs btn-primary" title="Reagendar / Cancelar"><i class="fas fa-edit"></i></a>
                             </td>
@@ -228,4 +232,5 @@
         </div>
     </div>
 </div>
+@include('vaccination-center._modals')
 @endsection

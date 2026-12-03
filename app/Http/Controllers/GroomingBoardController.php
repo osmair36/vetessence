@@ -27,7 +27,12 @@ class GroomingBoardController extends Controller
             'cancelled'  => ['label' => 'Cancelado',   'color' => 'red'],
         ];
 
-        $appointments = Appointment::with(['pet.tutors', 'groomer', 'vet'])
+        $relations = ['pet.tutors', 'groomer', 'vet', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(2)];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
+            $relations[] = 'petShopSubscription.package';
+        }
+
+        $appointments = Appointment::with($relations)
             ->where('type', 'grooming')
             ->whereDate('date', $date)
             ->orderBy('time')
@@ -91,6 +96,9 @@ class GroomingBoardController extends Controller
                 }
             }
         }
+
+        \Illuminate\Support\Facades\Cache::forget(\App\Services\Vaccination\VaccinationNotificationCenterService::CACHE_STATS_KEY);
+        \Illuminate\Support\Facades\Cache::forget('navbar_grooming_badge_' . now()->format('Y-m-d'));
 
         return response()->json(['success' => true]);
     }

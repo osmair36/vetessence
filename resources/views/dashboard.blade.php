@@ -1,6 +1,50 @@
 @extends('layouts.adminlte', ['title' => 'Dashboard'])
 
 @section('content')
+@php
+    $gcTop = $groomingAlerts['counts'] ?? null;
+    $hasGroomingAlertTop = $gcTop && (
+        ($gcTop['today_active'] ?? 0) > 0
+        || ($gcTop['tomorrow_total'] ?? 0) > 0
+        || ($gcTop['unscheduled_packages'] ?? 0) > 0
+    );
+@endphp
+
+@if($hasGroomingAlertTop && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
+<div class="alert alert-light border-left border-info shadow-sm d-flex justify-content-between align-items-center flex-wrap mb-3" style="border-left-width: 5px !important; background: #eef9f7;">
+    <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+        <span class="badge badge-info p-2"><i class="fas fa-bell fa-lg"></i></span>
+        <div>
+            <strong class="text-dark"><i class="fas fa-bath text-teal mr-1"></i> Lembrete de Banho &amp; Tosa / Pacotes:</strong>
+            <span class="ml-1">
+                @if(($gcTop['today_active'] ?? 0) > 0)
+                    <span class="badge badge-danger">{{ $gcTop['today_active'] }} banho(s) ativo(s) hoje</span>
+                @endif
+                @if(($gcTop['today_late'] ?? 0) > 0)
+                    <span class="badge badge-warning">{{ $gcTop['today_late'] }} aguardando chegada</span>
+                @endif
+                @if(($gcTop['tomorrow_total'] ?? 0) > 0)
+                    <span class="badge badge-info">{{ $gcTop['tomorrow_total'] }} previsto(s) amanhã</span>
+                @endif
+                @if(($gcTop['unscheduled_packages'] ?? 0) > 0)
+                    <span class="badge badge-purple">{{ $gcTop['unscheduled_packages'] }} pacote(s) sem horário agendado</span>
+                @endif
+            </span>
+        </div>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a href="#painel-banho-tosa" class="btn btn-xs btn-info mr-1">
+            <i class="fas fa-arrow-down mr-1"></i> Ver Lembretes
+        </a>
+        @can('atendimentos')
+        <a href="{{ route('grooming-board.index') }}" class="btn btn-xs btn-primary">
+            <i class="fas fa-columns mr-1"></i> Abrir Quadro
+        </a>
+        @endcan
+    </div>
+</div>
+@endif
+
 <div class="row">
     <div class="col-lg-3 col-6">
         <div class="small-box bg-info">
@@ -84,6 +128,7 @@
     </div>
 </div>
 
+@include('dashboard._grooming_alerts')
 @include('dashboard._vaccination_panel')
 @include('vaccination-center._modals')
 

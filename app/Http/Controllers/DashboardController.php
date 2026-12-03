@@ -21,6 +21,7 @@ class DashboardController extends Controller
         $todayVaccinations = $vaccineCenter->getTodayVaccinations(15);
         $todayBirthdays = $vaccineCenter->getTodayBirthdays(10);
         $todayGroomings = $vaccineCenter->getTodayGroomingAppointments(10);
+        $groomingAlerts = $vaccineCenter->getDashboardGroomingAlerts();
         // Stats
         $stats = [
             'todayAppointments' => Appointment::where('date', today())
@@ -49,7 +50,8 @@ class DashboardController extends Controller
             'vaccineStats',
             'todayVaccinations',
             'todayBirthdays',
-            'todayGroomings'
+            'todayGroomings',
+            'groomingAlerts'
         ));
     }
 }

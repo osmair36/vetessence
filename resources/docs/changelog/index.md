@@ -2,6 +2,17 @@
 
 ## [Não versionado] — 2026-12-02
 
+## [v1.17.0] — 2026-12-02
+
+### Adicionado e Otimizado
+- **Notificações internas no Dashboard e na barra superior para Banho & Tosa e Pacotes**:
+  - Criado o painel dedicado `resources/views/dashboard/_grooming_alerts.blade.php` visível para toda a equipe de atendimento (`atendimentos`, `lembrete-vacinas` ou `pet-shop-subscriptions.view`), com faixa de alerta no topo do Dashboard quando há banhos ativos hoje, atrasados/aguardando chegada, previstos para amanhã ou pacotes ativos sem próximo horário agendado.
+  - Painel organizado em 3 abas: **Hoje** (com alerta visual de atraso/horário próximo, badge de Pacote e sessão, status do WhatsApp e avanço rápido de status em 1 clique), **Amanhã e Próx. 7 Dias** e **Pacotes Sem Horário** (evita esquecer clientes com sessões pagas ainda sem agendamento).
+  - Adicionado ícone de sino com contador na barra superior (`layouts/adminlte.blade.php`) visível em todas as telas do sistema.
+- **Integração WhatsApp de Banho & Tosa e Pacotes otimizada**:
+  - Mensagens WhatsApp de Banho & Tosa agora incluem automaticamente o nome do pacote e o número da sessão (`Pacote — Sessão X/Y`) quando vinculados a uma assinatura.
+  - Adicionados badge do pacote, indicador de envio WhatsApp e botão de envio rápido (`openGroomingWhatsAppModal`) diretamente no **Dashboard**, no **Quadro Banho & Tosa** (`grooming-board/index.blade.php`) e na tela da **Assinatura do Pacote** (`pet-shop-subscriptions/show.blade.php`), liberado também para perfis com permissão de `atendimentos`.
+
 ## [v1.16.2] — 2026-12-02
 
 ### Melhorado

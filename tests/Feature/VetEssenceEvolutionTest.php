@@ -688,4 +688,122 @@ class VetEssenceEvolutionTest extends TestCase
             ->call('save')
             ->assertRedirect(route('pets.show', $this->pet->id) . '#card-atendimentos');
     }
+
+    // ===== LEMBRETES E NOTIFICAÇÕES DE BANHO & TOSA / PACOTES NO DASHBOARD + WHATSAPP =====
+    public function test_grooming_package_dashboard_notifications_and_whatsapp_integration(): void
+    {
+        $service = Service::create([
+            'name' => 'Banho e Tosa Completo',
+            'price' => 90.00,
+            'duration' => 60,
+            'is_active' => true,
+        ]);
+
+        $package = PetShopPackage::create([
+            'name' => 'Pacote Mensal VIP',
+            'type' => 'grooming',
+            'branch_id' => $this->branch->id,
+            'total_price' => 280.00,
+            'original_price' => 360.00,
+            'validity_days' => 35,
+            'max_uses' => 4,
+            'default_frequency' => 'weekly',
+            'services' => [['service_id' => $service->id, 'quantity' => 1]],
+            'is_active' => true,
+        ]);
+
+        // Assinatura 1: COM horário agendado para hoje e amanhã
+        $subScheduled = PetShopSubscription::create([
+            'pet_id' => $this->pet->id,
+            'package_id' => $package->id,
+            'branch_id' => $this->branch->id,
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->addDays(35)->toDateString(),
+            'remaining_uses' => 4,
+            'total_uses' => 4,
+            'total_savings' => 0,
+            'status' => 'active',
+            'auto_renew' => false,
+        ]);
+
+        $aptToday = Appointment::create([
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'groomer_id' => $this->vet->id,
+            'branch_id' => $this->branch->id,
+            'date' => today()->toDateString(),
+            'time' => '15:00',
+            'type' => 'grooming',
+            'status' => 'scheduled',
+            'reason' => 'Pacote Mensal VIP — Sessão 1/4',
+            'pet_shop_subscription_id' => $subScheduled->id,
+            'package_session_number' => 1,
+        ]);
+
+        Appointment::create([
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'groomer_id' => $this->vet->id,
+            'branch_id' => $this->branch->id,
+            'date' => today()->addDay()->toDateString(),
+            'time' => '10:30',
+            'type' => 'grooming',
+            'status' => 'scheduled',
+            'reason' => 'Pacote Mensal VIP — Sessão 2/4',
+            'pet_shop_subscription_id' => $subScheduled->id,
+            'package_session_number' => 2,
+        ]);
+
+        // Assinatura 2: ATIVA mas SEM nenhum horário futuro agendado
+        $pet2 = Pet::create([
+            'name' => 'Luna',
+            'species' => 'felino',
+            'breed' => 'Persa',
+            'is_active' => true,
+        ]);
+        $pet2->tutors()->attach($this->tutor->id, ['is_primary' => true]);
+
+        PetShopSubscription::create([
+            'pet_id' => $pet2->id,
+            'package_id' => $package->id,
+            'branch_id' => $this->branch->id,
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->addDays(30)->toDateString(),
+            'remaining_uses' => 3,
+            'total_uses' => 4,
+            'total_savings' => 0,
+            'status' => 'active',
+            'auto_renew' => false,
+        ]);
+
+        // 1. Dashboard exibe faixa de alerta, painel dedicado, badge do pacote e pacote sem horário
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk();
+        $dash->assertSee('Lembrete de Banho &amp; Tosa / Pacotes', false);
+        $dash->assertSee('Lembretes e Notificações — Banho &amp; Tosa e Pacotes', false);
+        $dash->assertSee('Pacote Mensal VIP');
+        $dash->assertSee('Luna');
+        $dash->assertSee('Pacotes Sem Horário');
+
+        // 2. Pré-visualização WhatsApp inclui os dados do Pacote e da Sessão automaticamente
+        $this->tutor->update(['phone' => '(44) 99988-7766', 'whatsapp_opt_in' => true, 'notify_whatsapp' => true]);
+        $preview = $this->getJson(route('vaccination-center.preview-grooming', $aptToday));
+        $preview->assertOk();
+        $preview->assertJsonPath('ok', true);
+        $this->assertStringContainsString('Pacote Mensal VIP', (string) $preview->json('message'));
+        $this->assertStringContainsString('15:00', (string) $preview->json('message'));
+
+        // 3. Rotina automática da Central WhatsApp prepara lembretes para hoje e amanhã (1 dia antes)
+        $center = app(\App\Services\Vaccination\VaccinationNotificationCenterService::class);
+        $prep = $center->prepareReminders(false);
+        $this->assertGreaterThanOrEqual(1, $prep['checked_grooming_today']);
+        $this->assertGreaterThanOrEqual(1, $prep['checked_grooming_1_day']);
+        $this->assertGreaterThanOrEqual(2, $prep['prepared']);
+
+        // 4. Quadro Banho & Tosa exibe o badge do pacote e o botão WhatsApp
+        $board = $this->get(route('grooming-board.index', ['date' => today()->toDateString()]));
+        $board->assertOk();
+        $board->assertSee('Pacote Mensal VIP');
+        $board->assertSee('openGroomingWhatsAppModal');
+    }
 }
