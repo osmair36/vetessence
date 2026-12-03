@@ -46,8 +46,9 @@ class ImagingExamController extends Controller
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = User::where('is_active', true)->orderBy('name')->get();
         $selectedPetId = $request->query('pet_id');
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
-        return view('imaging-exams.create', compact('pets', 'veterinarians', 'selectedPetId', 'returnTo'));
+        return view('imaging-exams.create', compact('pets', 'veterinarians', 'selectedPetId', 'selectedPet', 'returnTo'));
     }
 
     public function store(Request $request)
@@ -107,10 +108,13 @@ class ImagingExamController extends Controller
         ], $filename);
     }
 
-    public function edit(ImagingExam $imagingExam)
+    public function edit(Request $request, ImagingExam $imagingExam)
     {
+        $imagingExam->load(['pet.tutors', 'vet']);
+        $exam = $imagingExam;
         $veterinarians = User::where('is_active', true)->orderBy('name')->get();
-        return view('imaging-exams.edit', compact('imagingExam', 'veterinarians'));
+        $returnTo = $request->query('return_to');
+        return view('imaging-exams.edit', compact('imagingExam', 'exam', 'veterinarians', 'returnTo'));
     }
 
     public function update(Request $request, ImagingExam $imagingExam)
@@ -142,7 +146,8 @@ class ImagingExamController extends Controller
             );
         }
 
-        return redirect()->route('imaging-exams.index')->with('success', 'Exame de imagem atualizado!');
+        $targetUrl = safe_return_to($request->input('return_to'), route('imaging-exams.index'), $imagingExam->pet_id);
+        return redirect()->to($targetUrl)->with('success', 'Exame de imagem atualizado!');
     }
 
     public function destroy(ImagingExam $imagingExam)

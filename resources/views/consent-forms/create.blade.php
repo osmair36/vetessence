@@ -24,19 +24,12 @@
         @csrf
         <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
         <div class="card-body">
+            @php
+                $preTutor = ($selectedPet ?? null)?->tutors?->first();
+            @endphp
             <div class="row">
                 <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="pet_id">Animal *</label>
-                        <x-tom-select name="pet_id" id="pet_id" :value="$prePetId" required>
-                            @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>
-                                    {{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}
-                                </option>
-                            @endforeach
-                        </x-tom-select>
-                        @error('pet_id')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
-                    </div>
+                    <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$prePetId" label="Animal *" />
                 </div>
                 <div class="col-md-6">
                     <div class="form-group">
@@ -57,14 +50,14 @@
                 <div class="col-md-4">
                     <div class="form-group">
                         <label for="client_name">Nome do Tutor (para assinatura) *</label>
-                        <input type="text" name="client_name" id="client_name" class="form-control @error('client_name') is-invalid @enderror" value="{{ old('client_name') }}" required>
+                        <input type="text" name="client_name" id="client_name" class="form-control @error('client_name') is-invalid @enderror" value="{{ old('client_name', $preTutor?->name ?? '') }}" required>
                         @error('client_name')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">
                         <label for="client_document">CPF/RG do Tutor</label>
-                        <input type="text" name="client_document" id="client_document" class="form-control @error('client_document') is-invalid @enderror" value="{{ old('client_document') }}">
+                        <input type="text" name="client_document" id="client_document" class="form-control @error('client_document') is-invalid @enderror" value="{{ old('client_document', $preTutor?->cpf ?: ($preTutor?->rg ?: '')) }}">
                         @error('client_document')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
@@ -152,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
     const templateSelect = document.getElementById('consent_template_id');
-    const petSelect = document.getElementById('pet_id');
+    const getPetField = () => document.querySelector('[name="pet_id"]');
     const vetSelect = document.getElementById('veterinarian_id');
     const nameInput = document.getElementById('client_name');
     const docInput = document.getElementById('client_document');
@@ -194,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 },
                 body: JSON.stringify({
                     template_id: templateId,
-                    pet_id: petSelect?.value || null,
+                    pet_id: getPetField()?.value || null,
                     veterinarian_id: vetSelect?.value || null,
                     client_name: nameInput?.value || null,
                     client_document: docInput?.value || null
@@ -213,16 +206,17 @@ document.addEventListener('DOMContentLoaded', function() {
     if (templateSelect) {
         templateSelect.addEventListener('change', loadResolvedTemplate);
     }
-    if (petSelect) {
-        petSelect.addEventListener('change', function() {
-            updateTutorData(this.value);
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.name === 'pet_id') {
+            updateTutorData(e.target.value);
             if (templateSelect && templateSelect.value) {
                 loadResolvedTemplate();
             }
-        });
-        if (petSelect.value && (!nameInput || !nameInput.value)) {
-            updateTutorData(petSelect.value);
         }
+    });
+    const initialPetField = getPetField();
+    if (initialPetField && initialPetField.value && (!nameInput || !nameInput.value)) {
+        updateTutorData(initialPetField.value);
     }
     const btnReapply = document.getElementById('btnReapplyTemplate');
     if (btnReapply) {

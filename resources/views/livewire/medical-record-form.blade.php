@@ -8,12 +8,36 @@
                 <div class="row">
                     <div class="col-md-4">
                         <div class="form-group">
-                            <label>Pet *</label>
-                            <x-tom-select wire="pet_id" :value="$pet_id" required>
-                                @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}">{{ $pet->name }} - {{ $pet->tutors->first()->name ?? '' }}</option>
-                                @endforeach
-                            </x-tom-select>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="mb-0">Pet *</label>
+                                @if($petLocked && $lockedPetInfo && !$editMode)
+                                    <button type="button" wire:click="unlockPet" class="btn btn-link btn-xs p-0 text-muted">
+                                        <i class="fas fa-exchange-alt mr-1"></i>Trocar animal
+                                    </button>
+                                @endif
+                            </div>
+                            @if($petLocked && $lockedPetInfo)
+                                <div class="border rounded px-2 py-2 d-flex align-items-center" style="background: #f0f7f2; border-color: #82b594 !important;">
+                                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center mr-2 flex-shrink-0" style="width: 32px; height: 32px; background: #455e36; color: #fff;">
+                                        <i class="fas fa-paw small"></i>
+                                    </div>
+                                    <div style="min-width: 0;">
+                                        <div class="font-weight-bold text-dark text-truncate" style="font-size: 0.9rem;">
+                                            {{ $lockedPetInfo['name'] }}
+                                            <span class="badge badge-success ml-1" style="font-size: 0.65rem; font-weight: 500;">Em foco</span>
+                                        </div>
+                                        <div class="small text-muted text-truncate">
+                                            {{ $lockedPetInfo['species'] }} • {{ $lockedPetInfo['breed'] }}@if(!empty($lockedPetInfo['tutor'])) | {{ $lockedPetInfo['tutor'] }}@endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <x-tom-select wire="pet_id" :value="$pet_id" required>
+                                    @foreach($pets as $pet)
+                                    <option value="{{ $pet->id }}" {{ (string) $pet_id === (string) $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? '' }}</option>
+                                    @endforeach
+                                </x-tom-select>
+                            @endif
                             @error('pet_id') <span class="text-danger small">{{ $message }}</span> @enderror
                         </div>
                     </div>
@@ -287,9 +311,14 @@
             </div>
         </div>
 
+        @php
+            $cancelUrl = safe_return_to($returnTo, route('medical-records.index'), $pet_id ? (int) $pet_id : null, 'card-atendimentos');
+        @endphp
         <div class="text-right">
-            <a href="{{ route('medical-records.index') }}" class="btn btn-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
+            <a href="{{ $cancelUrl }}" class="btn btn-secondary">{{ $returnTo === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}</a>
+            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
+                <i class="fas fa-save mr-1"></i> {{ $returnTo === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar' }}
+            </button>
         </div>
     </form>
 </div>

@@ -63,9 +63,10 @@ class ParasiteControlController extends Controller
         $veterinarians = $this->getVeterinarians();
         $products = Product::where('is_active', true)->orderBy('name')->get();
         $selectedPetId = $request->query('pet_id');
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
 
-        return view('parasite-controls.create', compact('pets', 'veterinarians', 'products', 'selectedPetId', 'returnTo'));
+        return view('parasite-controls.create', compact('pets', 'veterinarians', 'products', 'selectedPetId', 'selectedPet', 'returnTo'));
     }
 
     public function store(Request $request)
@@ -154,6 +155,13 @@ class ParasiteControlController extends Controller
             }
 
             $created = ParasiteControl::create($data);
+
+            if ($request->boolean('save_and_new')) {
+                return redirect()->route('parasite-controls.create', array_filter([
+                    'pet_id' => $created->pet_id,
+                    'return_to' => $request->input('return_to'),
+                ]))->with('success', "Controle parasitário \"{$created->product_name}\" registrado! Você já pode lançar o próximo.");
+            }
 
             $targetUrl = safe_return_to(
                 $request->input('return_to'),

@@ -65,8 +65,9 @@ class InvoiceController extends Controller
         
         $tutorId = $request->tutor_id;
         $tutor = $tutorId ? Tutor::with('primaryPets')->find($tutorId) : null;
+        $returnTo = $request->query('return_to');
 
-        return view('invoices.create', compact('tutors', 'services', 'products', 'tutor'));
+        return view('invoices.create', compact('tutors', 'services', 'products', 'tutor', 'returnTo'));
     }
 
     public function store(Request $request)
@@ -120,7 +121,8 @@ class InvoiceController extends Controller
             }
 
             DB::commit();
-            return redirect()->route('invoices.index')->with('success', 'Fatura criada com sucesso!');
+            $targetUrl = safe_return_to($request->input('return_to'), route('invoices.index'), $invoice->pet_id, null, $invoice->tutor_id);
+            return redirect()->to($targetUrl)->with('success', 'Fatura criada com sucesso!');
         } catch (\Exception $e) {
             DB::rollBack();
             logger()->error('Erro ao criar fatura', [

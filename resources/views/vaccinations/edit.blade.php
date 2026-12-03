@@ -8,10 +8,7 @@
             <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
             <div class="card">
                 <div class="card-body">
-                    <div class="form-group">
-                        <label>Pet</label>
-                        <input type="text" value="{{ $vaccination->pet->name ?? '-' }}" class="form-control" readonly>
-                    </div>
+                    <x-pet-context-field :pet="$vaccination->pet" :pets="$pets" :allowSwitch="false" label="Pet" />
                     <div class="row">
                         <div class="col-md-8">
                             <div class="form-group">

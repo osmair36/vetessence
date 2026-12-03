@@ -36,15 +36,7 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-5">
-                    <div class="form-group">
-                        <label for="pet_id">Animal *</label>
-                        <x-tom-select name="pet_id" id="pet_id" :value="$prePetId" required>
-                            @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                            @endforeach
-                        </x-tom-select>
-                        @error('pet_id')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
-                    </div>
+                    <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$prePetId" label="Animal *" />
                 </div>
                 <div class="col-md-4">
                     <div class="form-group">
@@ -170,11 +162,12 @@
 <script>
 (function() {
     const petsData = @json($petsJson);
-    const petSelect = document.getElementById('pet_id');
+    const getPetField = () => document.querySelector('[name="pet_id"]');
     const summaryBox = document.getElementById('pet-summary-box');
 
     function updatePetSummary() {
-        const id = petSelect ? petSelect.value : '';
+        const pf = getPetField();
+        const id = pf ? pf.value : '';
         const info = petsData[id];
         if (!info) {
             summaryBox.style.display = 'none';
@@ -192,10 +185,12 @@
         summaryBox.style.display = 'block';
     }
 
-    if (petSelect) {
-        petSelect.addEventListener('change', updatePetSummary);
-        setTimeout(updatePetSummary, 100);
-    }
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.name === 'pet_id') {
+            updatePetSummary();
+        }
+    });
+    setTimeout(updatePetSummary, 100);
 
     let testIndex = document.querySelectorAll('#tests-container .test-row').length;
     const container = document.getElementById('tests-container');
@@ -260,4 +255,3 @@
 })();
 </script>
 @endpush
-@endsection

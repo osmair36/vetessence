@@ -59,6 +59,8 @@ class AppointmentController extends Controller
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
         $selectedType = $request->query('type');
         $selectedPetId = $request->query('pet_id');
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
+        $returnTo = $request->query('return_to');
         $activeSubscriptions = \App\Models\PetShopSubscription::with('package')
             ->where('status', 'active')
             ->where('remaining_uses', '>', 0)
@@ -73,6 +75,8 @@ class AppointmentController extends Controller
             'branches',
             'selectedType',
             'selectedPetId',
+            'selectedPet',
+            'returnTo',
             'activeSubscriptions'
         ));
     }
@@ -164,7 +168,8 @@ class AppointmentController extends Controller
                     ->with('success', 'Banho e Tosa agendado com sucesso!');
             }
 
-            return redirect()->route('appointments.index')->with('success', 'Agendamento registrado com sucesso!');
+            $targetUrl = safe_return_to($request->input('return_to'), route('appointments.index'), $appointment->pet_id);
+            return redirect()->to($targetUrl)->with('success', 'Agendamento registrado com sucesso!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Erro ao registrar agendamento.')->withInput();

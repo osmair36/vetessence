@@ -3,7 +3,11 @@
 @section('content')
 <div class="row justify-content-center">
     <div class="col-lg-10">
-        @livewire('medical-record-form', ['petId' => $selectedPet->id ?? null])
+        @livewire('medical-record-form', [
+            'petId' => $selectedPet->id ?? null,
+            'appointmentId' => $appointmentId ?? null,
+            'returnTo' => $returnTo ?? request('return_to'),
+        ])
     </div>
 </div>
 @endsection

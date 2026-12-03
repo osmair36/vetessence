@@ -10,17 +10,11 @@
     </div>
     <form action="{{ route('health-certificates.update', $healthCertificate) }}" method="POST">
         @csrf @method('PUT')
+        <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="pet_id">Pet *</label>
-                        <x-tom-select name="pet_id" id="pet_id" :value="old('pet_id', $healthCertificate->pet_id)" required>
-                            @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ old('pet_id', $healthCertificate->pet_id) == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                            @endforeach
-                        </x-tom-select>
-                    </div>
+                    <x-pet-context-field :pet="$healthCertificate->pet" :pets="$pets" :selectedId="$healthCertificate->pet_id" />
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">

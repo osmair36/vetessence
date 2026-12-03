@@ -18,15 +18,22 @@
 
     if (!vaccineSelect) return;
 
+    function getCurrentPetEl() {
+        return document.querySelector('[name="pet_id"]');
+    }
+
     function getSelectedPetSpecies() {
         if (fixedSpecies) return String(fixedSpecies).toLowerCase();
-        if (!petSelect) return '';
-        const val = petSelect.tomselect ? petSelect.tomselect.getValue() : petSelect.value;
+        const petEl = getCurrentPetEl();
+        if (!petEl) return '';
+        const val = petEl.tomselect ? petEl.tomselect.getValue() : petEl.value;
         if (!val) return '';
+        const directSp = petEl.getAttribute('data-species');
+        if (directSp) return String(directSp).toLowerCase();
         if (petSpeciesMap && Object.prototype.hasOwnProperty.call(petSpeciesMap, String(val))) {
             return String(petSpeciesMap[String(val)] || '').toLowerCase();
         }
-        const opt = petSelect.querySelector('option[value="' + CSS.escape(String(val)) + '"]');
+        const opt = petEl.querySelector ? petEl.querySelector('option[value="' + CSS.escape(String(val)) + '"]') : null;
         return opt ? String(opt.getAttribute('data-species') || '').toLowerCase() : '';
     }
 

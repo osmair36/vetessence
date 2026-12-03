@@ -5,19 +5,12 @@
     <div class="col-md-10">
         <form action="{{ route('invoices.store') }}" method="POST" id="invoiceForm">
             @csrf
+            <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
             <div class="card">
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Tutor *</label>
-                                <x-tom-select name="tutor_id" :value="old('tutor_id', $tutor->id ?? '')" required>
-                                    <option value="">Selecione...</option>
-                                    @foreach($tutors as $t)
-                                        <option value="{{ $t->id }}">{{ $t->name }}</option>
-                                    @endforeach
-                                </x-tom-select>
-                            </div>
+                            <x-tutor-context-field :tutor="$tutor ?? null" :tutors="$tutors" />
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">

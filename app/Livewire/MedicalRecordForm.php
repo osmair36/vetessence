@@ -42,6 +42,9 @@ class MedicalRecordForm extends Component
 
     public $suggestingDiagnosis = false;
     public $suggestionError = '';
+    public $returnTo = null;
+    public $petLocked = false;
+    public $lockedPetInfo = null;
 
     public $pets = [];
     public $veterinarians = [];
@@ -83,24 +86,31 @@ class MedicalRecordForm extends Component
         'selectedDiseases.*.is_suspected' => 'boolean',
     ];
 
-    public function mount($recordId = null, $petId = null, $appointmentId = null)
+    public function mount($recordId = null, $petId = null, $appointmentId = null, $returnTo = null)
     {
         $this->pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $this->veterinarians = $this->getVeterinarians();
         $this->zoonoticDiseases = ZoonoticDisease::active()->orderBy('name')->get();
         $this->date = date('Y-m-d');
         $this->time = date('H:i');
+        $this->returnTo = $returnTo;
+
+        if (auth()->user()?->is_veterinarian) {
+            $this->vet_id = auth()->id();
+        }
 
         if ($petId) {
             $this->pet_id = $petId;
+            $this->lockPetContext((int) $petId);
         }
 
         if ($appointmentId) {
             $this->appointment_id = $appointmentId;
-            $appointment = Appointment::with('pet')->find($appointmentId);
+            $appointment = Appointment::with('pet.tutors')->find($appointmentId);
             if ($appointment) {
                 $this->pet_id = $appointment->pet_id;
-                $this->vet_id = $appointment->vet_id;
+                $this->vet_id = $appointment->vet_id ?: $this->vet_id;
+                $this->lockPetContext((int) $appointment->pet_id);
             }
         }
 
@@ -115,7 +125,32 @@ class MedicalRecordForm extends Component
             }
 
             $this->loadRecord();
+            if ($this->pet_id) {
+                $this->lockPetContext((int) $this->pet_id);
+            }
         }
+    }
+
+    protected function lockPetContext(int $petId): void
+    {
+        $pet = Pet::with('tutors')->find($petId);
+        if (!$pet) {
+            return;
+        }
+        $this->petLocked = true;
+        $this->lockedPetInfo = [
+            'id' => $pet->id,
+            'name' => $pet->name,
+            'species' => ucfirst((string) ($pet->species ?? '')),
+            'breed' => $pet->breed ?: 'SRD',
+            'age' => $pet->age,
+            'tutor' => $pet->tutors->first()?->name,
+        ];
+    }
+
+    public function unlockPet(): void
+    {
+        $this->petLocked = false;
     }
 
     protected function getVeterinarians()
@@ -296,6 +331,14 @@ class MedicalRecordForm extends Component
             session()->flash('success', $this->editMode
                 ? 'Prontuário atualizado com sucesso!'
                 : 'Prontuário criado com sucesso!');
+
+            if ($this->returnTo === 'pet' && $record->pet_id) {
+                return redirect()->to(route('pets.show', $record->pet_id) . '#card-atendimentos');
+            }
+
+            if ($this->returnTo === 'appointment' && $record->appointment_id) {
+                return redirect()->route('appointments.show', $record->appointment_id);
+            }
 
             return redirect()->route('medical-records.show', $record);
         } catch (\Exception $e) {

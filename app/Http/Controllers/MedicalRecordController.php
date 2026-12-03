@@ -54,10 +54,12 @@ class MedicalRecordController extends Controller
     {
         $pets = Pet::where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
-        
-        $selectedPet = $request->pet_id ? Pet::find($request->pet_id) : null;
 
-        return view('medical-records.create', compact('pets', 'veterinarians', 'selectedPet'));
+        $selectedPet = $request->pet_id ? Pet::with('tutors')->find($request->pet_id) : null;
+        $appointmentId = $request->query('appointment_id');
+        $returnTo = $request->query('return_to');
+
+        return view('medical-records.create', compact('pets', 'veterinarians', 'selectedPet', 'appointmentId', 'returnTo'));
     }
 
     public function store(Request $request)

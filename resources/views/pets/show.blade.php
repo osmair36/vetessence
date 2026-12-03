@@ -179,6 +179,9 @@
                 <a href="{{ route('health-certificates.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-outline-success mr-1 mb-1">
                     <i class="fas fa-plane mr-1"></i> Atestado Viagem
                 </a>
+                <a href="{{ route('appointments.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-outline-info mr-1 mb-1">
+                    <i class="fas fa-calendar-plus mr-1"></i> Agendar
+                </a>
             </div>
         </div>
 

@@ -68,10 +68,11 @@ class LaboratoryOrderController extends Controller
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $selectedPetId = $request->query('pet_id');
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
         $commonExams = self::COMMON_EXAMS;
 
-        return view('laboratory-orders.create', compact('pets', 'veterinarians', 'selectedPetId', 'returnTo', 'commonExams'));
+        return view('laboratory-orders.create', compact('pets', 'veterinarians', 'selectedPetId', 'selectedPet', 'returnTo', 'commonExams'));
     }
 
     public function store(Request $request)

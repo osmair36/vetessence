@@ -61,10 +61,10 @@ class VaccinationController extends Controller
         $pets = Pet::where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $completingVaccination = $request->complete_vaccination_id
-            ? Vaccination::with('pet')->find($request->complete_vaccination_id)
+            ? Vaccination::with('pet.tutors')->find($request->complete_vaccination_id)
             : null;
         $selectedPet = $completingVaccination?->pet
-            ?? ($request->pet_id ? Pet::find($request->pet_id) : null);
+            ?? ($request->pet_id ? Pet::with('tutors')->find($request->pet_id) : null);
         $products = \App\Models\Product::where('is_active', true)->orderBy('name')->get();
         $laboratories = $this->getKnownLaboratories();
         $vaccineOptions = $this->getKnownVaccineOptions();

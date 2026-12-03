@@ -1,11 +1,15 @@
 @extends('layouts.adminlte', ['title' => 'Editar Exame de Imagem'])
 
 @section('content')
+@php
+    $resolvedReturnTo = old('return_to', $returnTo ?? request('return_to'));
+    $backUrl = safe_return_to($resolvedReturnTo, route('imaging-exams.index'), $exam->pet_id, 'card-exames');
+@endphp
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Editar Exame - {{ $exam->exam_number }}</h3>
         <div class="card-tools">
-            <a href="{{ route('imaging-exams.index') }}" class="btn btn-default btn-sm">
+            <a href="{{ $backUrl }}" class="btn btn-default btn-sm">
                 <i class="fas fa-arrow-left"></i> Voltar
             </a>
         </div>
@@ -13,7 +17,13 @@
     <form action="{{ route('imaging-exams.update', $exam) }}" method="POST">
         @csrf
         @method('PUT')
+        <input type="hidden" name="return_to" value="{{ $resolvedReturnTo }}">
         <div class="card-body">
+            @if($exam->pet)
+                <x-pet-context-field :pet="$exam->pet" :allowSwitch="false" label="Pet" />
+            @else
+                <input type="hidden" name="pet_id" value="{{ $exam->pet_id }}">
+            @endif
             <div class="row">
                 <div class="col-md-4">
                     <div class="form-group">
@@ -57,6 +67,16 @@
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">
+                        <label for="vet_id">Veterinário Solicitante *</label>
+                        <x-tom-select name="vet_id" id="vet_id" :value="old('vet_id', $exam->vet_id)" required>
+                            @foreach($veterinarians as $vet)
+                                <option value="{{ $vet->id }}" {{ old('vet_id', $exam->vet_id) == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
+                            @endforeach
+                        </x-tom-select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
                         <label for="radiologist_id">Radiologista</label>
                         <x-tom-select name="radiologist_id" id="radiologist_id" :value="old('radiologist_id', $exam->radiologist_id)">
                             @foreach($veterinarians as $vet)
@@ -84,8 +104,9 @@
         </div>
         <div class="card-footer">
             <button type="submit" class="btn btn-primary">
-                <i class="fas fa-save"></i> Salvar
+                <i class="fas fa-save"></i> {{ $resolvedReturnTo === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar' }}
             </button>
+            <a href="{{ $backUrl }}" class="btn btn-default">Cancelar</a>
         </div>
     </form>
 </div>

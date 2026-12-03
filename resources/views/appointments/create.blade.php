@@ -16,7 +16,7 @@
     <div class="col-md-8">
         <form action="{{ route('appointments.store') }}" method="POST">
             @csrf
-            <input type="hidden" name="return_to" value="{{ old('return_to', $isGrooming ? 'grooming' : '') }}">
+            <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to') ?? ($isGrooming ? 'grooming' : '')) }}">
             <div class="card">
                 <div class="card-body">
                     <div class="row">
@@ -32,17 +32,7 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Pet *</label>
-                                <x-tom-select name="pet_id" id="apt_pet_id" :value="$prePetId" required>
-                                    @foreach($pets as $pet)
-                                    <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>
-                                        {{ $pet->name }}
-                                        @if($pet->tutors->first()) - {{ $pet->tutors->first()->name }} @endif
-                                    </option>
-                                    @endforeach
-                                </x-tom-select>
-                            </div>
+                            <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$prePetId" id="apt_pet_id" />
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">

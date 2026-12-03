@@ -501,4 +501,155 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
         $this->assertTrue(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
     }
+
+    // ===== HERANÇA INTELIGENTE DE CADASTRO EM FOCO + RETORNO À FICHA =====
+    public function test_context_inheritance_shows_focused_card_when_opened_from_pet_or_tutor_and_search_when_standalone(): void
+    {
+        $petRoutes = [
+            'vaccinations.create',
+            'parasite-controls.create',
+            'prescriptions.create',
+            'laboratory-orders.create',
+            'imaging-exams.create',
+            'consent-forms.create',
+            'health-certificates.create',
+            'appointments.create',
+        ];
+
+        foreach ($petRoutes as $routeName) {
+            // 1. Abrindo a partir da ficha do animal → herda automaticamente sem exigir busca
+            $fromPet = $this->get(route($routeName, ['pet_id' => $this->pet->id, 'return_to' => 'pet']));
+            $fromPet->assertOk();
+            $fromPet->assertSee('Cadastro em foco');
+            $fromPet->assertSee('Thor');
+            $fromPet->assertSee('Trocar animal');
+            $fromPet->assertSee('data-locked-pet="1"', false);
+            $fromPet->assertSee('value="' . $this->pet->id . '"', false);
+
+            // 2. Abrindo de forma avulsa pelo menu lateral → exibe busca normal
+            $standalone = $this->get(route($routeName));
+            $standalone->assertOk();
+            $standalone->assertDontSee('Cadastro em foco');
+            $standalone->assertSee('name="pet_id"', false);
+        }
+
+        // Fatura a partir da ficha do tutor
+        $fromTutor = $this->get(route('invoices.create', ['tutor_id' => $this->tutor->id, 'return_to' => 'tutor']));
+        $fromTutor->assertOk();
+        $fromTutor->assertSee('Cadastro em foco');
+        $fromTutor->assertSee('Maria Tutora');
+        $fromTutor->assertSee('Trocar tutor');
+        $fromTutor->assertSee('data-locked-tutor="1"', false);
+
+        $standaloneInvoice = $this->get(route('invoices.create'));
+        $standaloneInvoice->assertOk();
+        $standaloneInvoice->assertDontSee('Cadastro em foco');
+    }
+
+    public function test_return_to_sheet_and_consecutive_launch_across_modules(): void
+    {
+        // 1. Vacina: Salvar e lançar outra mantém o animal em foco; Salvar normal volta à ficha
+        $this->post(route('vaccinations.store'), [
+            'pet_id' => $this->pet->id,
+            'vaccine' => 'V10',
+            'date' => today()->toDateString(),
+            'vet_id' => $this->vet->id,
+            'return_to' => 'pet',
+            'save_and_new' => '1',
+        ])->assertRedirect(route('vaccinations.create', [
+            'pet_id' => $this->pet->id,
+            'return_to' => 'pet',
+        ]));
+
+        // 2. Controle parasitário: Salvar e lançar outro mantém pet_id + return_to=pet; Salvar normal volta à ficha
+        $this->post(route('parasite-controls.store'), [
+            'pet_id' => $this->pet->id,
+            'product_name' => 'Drontal Plus',
+            'type' => 'dewormer',
+            'application_date' => today()->toDateString(),
+            'vet_id' => $this->vet->id,
+            'return_to' => 'pet',
+            'save_and_new' => '1',
+        ])->assertRedirect(route('parasite-controls.create', [
+            'pet_id' => $this->pet->id,
+            'return_to' => 'pet',
+        ]));
+
+        $this->post(route('parasite-controls.store'), [
+            'pet_id' => $this->pet->id,
+            'product_name' => 'Bravecto',
+            'type' => 'flea',
+            'application_date' => today()->toDateString(),
+            'vet_id' => $this->vet->id,
+            'return_to' => 'pet',
+        ])->assertRedirect(route('pets.show', $this->pet->id) . '#card-parasitario');
+
+        // 3. Agendamento a partir da ficha volta à ficha do animal
+        $this->post(route('appointments.store'), [
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'date' => today()->addDays(2)->toDateString(),
+            'time' => '14:30',
+            'type' => 'consulta',
+            'return_to' => 'pet',
+        ])->assertRedirect(route('pets.show', $this->pet->id));
+
+        // 4. Exame de imagem: criação e edição com return_to=pet voltam à ficha (e edição não quebra com $exam)
+        $this->post(route('imaging-exams.store'), [
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'exam_type' => 'xray',
+            'exam_date' => today()->toDateString(),
+            'region' => 'Tórax',
+            'status' => 'scheduled',
+            'return_to' => 'pet',
+        ])->assertRedirect(route('pets.show', $this->pet->id));
+
+        $exam = \App\Models\ImagingExam::firstOrFail();
+        $this->get(route('imaging-exams.edit', ['imaging_exam' => $exam->id, 'return_to' => 'pet']))
+            ->assertOk()
+            ->assertSee('Cadastro em foco')
+            ->assertSee('Thor');
+
+        $this->put(route('imaging-exams.update', $exam), [
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'exam_type' => 'xray',
+            'exam_date' => today()->toDateString(),
+            'region' => 'Tórax lateral',
+            'status' => 'performed',
+            'return_to' => 'pet',
+        ])->assertRedirect(route('pets.show', $this->pet->id));
+
+        // 5. Fatura aberta pela ficha do tutor volta à ficha do tutor
+        $this->post(route('invoices.store'), [
+            'tutor_id' => $this->tutor->id,
+            'issue_date' => today()->toDateString(),
+            'due_date' => today()->addDays(7)->toDateString(),
+            'return_to' => 'tutor',
+            'items' => [
+                [
+                    'description' => 'Consulta Clínica',
+                    'quantity' => 1,
+                    'unit_price' => 120.00,
+                    'item_type' => 'avulso',
+                ],
+            ],
+        ])->assertRedirect(route('tutors.show', $this->tutor->id));
+
+        // 6. Prontuário Livewire aberto pela ficha do animal trava o pet em foco e volta à ficha ao salvar
+        \Livewire\Livewire::test(\App\Livewire\MedicalRecordForm::class, [
+            'petId' => $this->pet->id,
+            'returnTo' => 'pet',
+        ])
+            ->assertSet('pet_id', $this->pet->id)
+            ->assertSet('petLocked', true)
+            ->assertSee('Em foco')
+            ->assertSee('Thor')
+            ->set('vet_id', $this->vet->id)
+            ->set('type', 'consulta')
+            ->set('chief_complaint', 'Check-up anual')
+            ->call('save')
+            ->assertRedirect(route('pets.show', $this->pet->id) . '#card-atendimentos');
+    }
 }

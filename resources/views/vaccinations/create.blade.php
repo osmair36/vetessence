@@ -18,15 +18,7 @@
             @endif
             <div class="card">
                 <div class="card-body">
-                    <div class="form-group">
-                        <label>Pet *</label>
-                        <x-tom-select name="pet_id" :value="old('pet_id', $selectedPet->id ?? '')" required>
-                            @foreach($pets as $pet)
-                            <option value="{{ $pet->id }}" data-species="{{ $pet->species ?? '' }}" {{ old('pet_id', $selectedPet->id ?? '') == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                            @endforeach
-                        </x-tom-select>
-                        @error('pet_id')<span class="text-danger small">{{ $message }}</span>@enderror
-                    </div>
+                    <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$selectedPet->id ?? null" />
                     <div class="row">
                         <div class="col-md-8">
                             <div class="form-group">
@@ -142,7 +134,7 @@
                             <i class="fas fa-plus-circle mr-1"></i> Salvar e lançar outra
                         </button>
                         <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-save mr-1"></i> Salvar
+                            <i class="fas fa-save mr-1"></i> {{ ($returnTo ?? request('return_to')) === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar' }}
                         </button>
                     </div>
                 </div>

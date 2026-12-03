@@ -77,19 +77,12 @@
 <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
 
 {{-- Cabeçalho da Receita --}}
+@php
+    $contextPet = $isEdit ? $prescription->resolved_pet : ($selectedPet ?? null);
+@endphp
 <div class="row">
     <div class="col-md-5">
-        <div class="form-group">
-            <label for="rx_pet_id">Animal *</label>
-            <x-tom-select name="pet_id" id="rx_pet_id" :value="$prePetId" required>
-                @foreach($pets as $pet)
-                    <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>
-                        {{ $pet->name }} — {{ $pet->tutors->first()->name ?? 'Sem tutor' }}
-                    </option>
-                @endforeach
-            </x-tom-select>
-            @error('pet_id')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
-        </div>
+        <x-pet-context-field :pet="$contextPet" :pets="$pets" :selectedId="$prePetId" id="rx_pet_id" label="Animal *" />
     </div>
     <div class="col-md-4">
         <div class="form-group">
@@ -331,7 +324,7 @@
     const petsSummary = @json($petsSummary);
     const catalogItems = @json($catalogItems);
     const container = document.getElementById('rx_items_container');
-    const petSelect = document.getElementById('rx_pet_id');
+    const getPetField = () => document.querySelector('[name="pet_id"]');
     const summaryEl = document.getElementById('rx_pet_summary');
     const rxTypeEl = document.getElementById('rx_type');
     const controlledPanel = document.getElementById('rx_controlled_panel');
@@ -339,7 +332,8 @@
     let nextIdx = container.querySelectorAll('.rx-item-card').length;
 
     function updatePetSummary() {
-        const info = petSelect ? petsSummary[petSelect.value] : null;
+        const pf = getPetField();
+        const info = pf ? petsSummary[pf.value] : null;
         if (!info) {
             summaryEl.style.display = 'none';
             return;
@@ -502,10 +496,12 @@
         picker.value = '';
     });
 
-    if (petSelect) {
-        petSelect.addEventListener('change', updatePetSummary);
-        setTimeout(updatePetSummary, 100);
-    }
+    document.addEventListener('change', (e) => {
+        if (e.target && e.target.name === 'pet_id') {
+            updatePetSummary();
+        }
+    });
+    setTimeout(updatePetSummary, 100);
     if (rxTypeEl) {
         rxTypeEl.addEventListener('change', syncControlledUI);
         syncControlledUI();

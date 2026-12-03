@@ -2,6 +2,18 @@
 
 ## [Não versionado] — 2026-12-02
 
+## [v1.16.1] — 2026-12-02
+
+### Corrigido e Otimizado
+- **Herança inteligente do cadastro em foco ("Cadastro em foco")**:
+  - Corrigida a causa raiz no `TomSelect` (`public/js/global-autocomplete.js`), que exibia campos pré-selecionados em branco em bases grandes (acima de `maxOptions = 80`) por não sincronizar `setValue(initialValue, true)` após a inicialização.
+  - Criados os componentes reutilizáveis `<x-pet-context-field>` e `<x-tutor-context-field>`: ao abrir qualquer ação a partir da ficha do animal ou do tutor (ou em modo de edição), o sistema reconhece automaticamente o cadastro aberto, exibe um card visual de destaque **"Cadastro em foco"** (com nome, espécie, raça, idade e tutor) e oferece o botão discreto **"Trocar animal" / "Trocar tutor"** caso seja necessário redirecionar para outro cadastro. Ao abrir de forma avulsa pelo menu lateral, o campo de busca completa continua funcionando normalmente.
+  - Aplicado em todos os módulos integrados à ficha: Vacinas, Controle Parasitário, Prontuários (Livewire `MedicalRecordForm`), Receituário, Solicitação de Exames Laboratoriais, Exames de Imagem (criação e edição), Termos de Consentimento, Atestados de Saúde, Agendamentos e Faturas (a partir da ficha do tutor).
+- **Retorno automático à ficha e lançamentos consecutivos sem perder o foco**:
+  - Expandido o helper `safe_return_to()` para retornar diretamente à ficha do animal (`pets.show` + âncora da seção), ficha do tutor (`tutors.show`) ou agendamento (`appointments.show`).
+  - Adicionado botão **"Salvar e lançar outro"** em Controle Parasitário (igual ao de Vacinas), mantendo o mesmo animal em foco para lançamentos em sequência; **"Salvar e voltar à ficha"** retorna imediatamente para a ficha aberta.
+  - Corrigidos bugs pré-existentes descobertos durante a auditoria: `ImagingExamController::edit()` / `imaging-exams/edit.blade.php` (variável `$exam` indefinida e ausência dos campos `pet_id`/`vet_id`) e `@endsection` duplicado em `laboratory-orders/create.blade.php`.
+
 ## [v1.16.0] — 2026-12-02
 ## [v1.15.0] — 2026-11-23
 ## [v1.14.3] — 2026-11-23

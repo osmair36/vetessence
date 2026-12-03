@@ -89,10 +89,12 @@ class PrescriptionController extends Controller
         if (!$selectedPetId && $selectedMedicalRecordId) {
             $selectedPetId = MedicalRecord::where('id', $selectedMedicalRecordId)->value('pet_id');
         }
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
 
         return view('prescriptions.create', array_merge($formData, compact(
             'selectedPetId',
+            'selectedPet',
             'selectedMedicalRecordId',
             'returnTo'
         )));

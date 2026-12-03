@@ -5,7 +5,9 @@
     const endpoint = "{{ route('application-schedule.calculate') }}";
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || "{{ csrf_token() }}";
 
-    const petEl = config.petSelector ? document.querySelector(config.petSelector) : null;
+    function getPetEl() {
+        return config.petSelector ? document.querySelector(config.petSelector) : null;
+    }
     const productEl = config.productSelector ? document.querySelector(config.productSelector) : null;
     const itemNameEl = config.itemNameSelector ? document.querySelector(config.itemNameSelector) : null;
     const activeIngredientEl = config.activeIngredientSelector ? document.querySelector(config.activeIngredientSelector) : null;
@@ -84,7 +86,7 @@
 
     function getPetId() {
         if (config.fixedPetId) return config.fixedPetId;
-        return getFieldValue(petEl);
+        return getFieldValue(getPetEl());
     }
 
     function calculate(forceApply = false) {
@@ -211,9 +213,15 @@
         }
     });
 
-    // Gatilhos de recálculo (compatível com inputs nativos e TomSelect)
+    // Gatilhos de recálculo (compatível com inputs nativos, TomSelect e campo de contexto com troca de animal)
     appDateEl.addEventListener('change', () => scheduleCalculate(true));
-    if (petEl) petEl.addEventListener('change', () => scheduleCalculate(true));
+    if (config.petSelector) {
+        document.addEventListener('change', (e) => {
+            if (e.target && e.target.matches(config.petSelector)) {
+                scheduleCalculate(true);
+            }
+        });
+    }
     if (productEl) {
         // Inicializa o nome do produto atualmente selecionado para permitir troca fluida também na edição
         const initialProdVal = getFieldValue(productEl);

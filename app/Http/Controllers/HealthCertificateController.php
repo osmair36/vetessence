@@ -40,8 +40,9 @@ class HealthCertificateController extends Controller
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $selectedPetId = $request->query('pet_id');
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
-        return view('health-certificates.create', compact('pets', 'veterinarians', 'selectedPetId', 'returnTo'));
+        return view('health-certificates.create', compact('pets', 'veterinarians', 'selectedPetId', 'selectedPet', 'returnTo'));
     }
 
     public function store(Request $request)
@@ -74,11 +75,13 @@ class HealthCertificateController extends Controller
         return view('health-certificates.show', compact('healthCertificate'));
     }
 
-    public function edit(HealthCertificate $healthCertificate)
+    public function edit(Request $request, HealthCertificate $healthCertificate)
     {
+        $healthCertificate->load('pet.tutors');
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
-        return view('health-certificates.edit', compact('healthCertificate', 'pets', 'veterinarians'));
+        $returnTo = $request->query('return_to');
+        return view('health-certificates.edit', compact('healthCertificate', 'pets', 'veterinarians', 'returnTo'));
     }
 
     public function update(Request $request, HealthCertificate $healthCertificate)
@@ -98,7 +101,8 @@ class HealthCertificateController extends Controller
 
         $healthCertificate->update($validated);
 
-        return redirect()->route('health-certificates.index')
+        $targetUrl = safe_return_to($request->input('return_to'), route('health-certificates.index'), $healthCertificate->pet_id);
+        return redirect()->to($targetUrl)
             ->with('success', 'Certificado atualizado!');
     }
 

@@ -18,18 +18,12 @@
         <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
         <div class="card-body">
             <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="pet_id">Pet *</label>
-                        <x-tom-select name="pet_id" id="pet_id" :value="$prePetId" required>
-                            @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                            @endforeach
-                        </x-tom-select>
-                        @error('pet_id')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
-                    </div>
+                <div class="col-md-12">
+                    <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$prePetId" />
                 </div>
-                <div class="col-md-4">
+            </div>
+            <div class="row">
+                <div class="col-md-6">
                     <div class="form-group">
                         <label for="product_id">Produto Cadastrado (opcional)</label>
                         <select name="product_id" id="product_id" class="form-control @error('product_id') is-invalid @enderror">
@@ -43,7 +37,7 @@
                         @error('product_id')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="form-group">
                         <label for="product_name">Nome do Produto *</label>
                         <input type="text" name="product_name" id="product_name" class="form-control @error('product_name') is-invalid @enderror" value="{{ old('product_name') }}" placeholder="Ex: Drontal Plus, NexGard, Simparic" required>
@@ -171,9 +165,16 @@
                 @error('notes')<span class="invalid-feedback">{{ $message }}</span>@enderror
             </div>
         </div>
-        <div class="card-footer d-flex justify-content-between">
-            <a href="{{ $backUrl }}" class="btn btn-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <a href="{{ $backUrl }}" class="btn btn-secondary">{{ ($returnTo ?? request('return_to')) === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}</a>
+            <div>
+                <button type="submit" name="save_and_new" value="1" class="btn btn-outline-primary mr-1">
+                    <i class="fas fa-plus-circle mr-1"></i> Salvar e lançar outro
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-1"></i> {{ ($returnTo ?? request('return_to')) === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar' }}
+                </button>
+            </div>
         </div>
     </form>
 </div>

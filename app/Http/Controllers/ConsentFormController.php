@@ -54,9 +54,10 @@ class ConsentFormController extends Controller
             ->get();
         $users = User::where('is_active', true)->orderBy('name')->get();
         $selectedPetId = $request->query('pet_id');
+        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
 
-        return view('consent-forms.create', compact('pets', 'templates', 'veterinarians', 'users', 'selectedPetId', 'returnTo'));
+        return view('consent-forms.create', compact('pets', 'templates', 'veterinarians', 'users', 'selectedPetId', 'selectedPet', 'returnTo'));
     }
 
     public function store(Request $request)

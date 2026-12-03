@@ -14,15 +14,8 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="pet_id">Pet *</label>
-                        @php $prePetId = old('pet_id', $selectedPetId ?? request('pet_id')); @endphp
-                        <x-tom-select name="pet_id" id="pet_id" :value="$prePetId" required>
-                            @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ $prePetId == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                            @endforeach
-                        </x-tom-select>
-                    </div>
+                    @php $prePetId = old('pet_id', $selectedPetId ?? request('pet_id')); @endphp
+                    <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$prePetId" />
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">

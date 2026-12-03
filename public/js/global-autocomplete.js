@@ -152,7 +152,15 @@
         if (el.closest('.ts-wrapper')) return;
 
         var wrapper = el.closest('.tom-select-wrapper');
-        var initialValue = wrapper ? wrapper.dataset.value : '';
+        var initialValue = wrapper && wrapper.dataset.value ? String(wrapper.dataset.value) : '';
+        if (!initialValue) {
+            var selectedOpt = el.querySelector('option[selected]');
+            if (selectedOpt && selectedOpt.value !== '') {
+                initialValue = String(selectedOpt.value);
+            } else if (el.value !== '') {
+                initialValue = String(el.value);
+            }
+        }
         if (initialValue) {
             el.value = initialValue;
         }
@@ -160,6 +168,11 @@
         el.dataset.tsReady = '1';
         try {
             var instance = new window.TomSelect(el, buildTomSelectConfig(el));
+
+            // Garante que o valor pré-selecionado permaneça ativo mesmo em listas com milhares de registros (> maxOptions)
+            if (instance && initialValue !== '' && instance.options && instance.options[initialValue]) {
+                instance.setValue(initialValue, true);
+            }
 
             // Previne que o TomSelect feche o dropdown imediatamente no mesmo clique que o abriu
             if (instance && instance.control) {

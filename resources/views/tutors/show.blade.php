@@ -175,7 +175,7 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-file-invoice mr-2"></i>Faturas</h5>
-                <a href="{{ route('invoices.create') }}?tutor_id={{ $tutor->id }}" class="btn btn-sm btn-primary">
+                <a href="{{ route('invoices.create') }}?tutor_id={{ $tutor->id }}&return_to=tutor" class="btn btn-sm btn-primary">
                     <i class="fas fa-plus mr-1"></i> Nova Fatura
                 </a>
             </div>

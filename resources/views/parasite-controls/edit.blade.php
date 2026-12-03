@@ -27,18 +27,12 @@
         <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
         <div class="card-body">
             <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="pet_id">Pet *</label>
-                        <x-tom-select name="pet_id" id="pet_id" :value="old('pet_id', $parasiteControl->pet_id)" required>
-                            @foreach($pets as $pet)
-                                <option value="{{ $pet->id }}" {{ old('pet_id', $parasiteControl->pet_id) == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                            @endforeach
-                        </x-tom-select>
-                        @error('pet_id')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
-                    </div>
+                <div class="col-md-12">
+                    <x-pet-context-field :pet="$parasiteControl->pet" :pets="$pets" :selectedId="$parasiteControl->pet_id" />
                 </div>
-                <div class="col-md-4">
+            </div>
+            <div class="row">
+                <div class="col-md-6">
                     <div class="form-group">
                         <label for="product_id">Produto Cadastrado (opcional)</label>
                         <select name="product_id" id="product_id" class="form-control @error('product_id') is-invalid @enderror">
@@ -52,7 +46,7 @@
                         @error('product_id')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="form-group">
                         <label for="product_name">Nome do Produto *</label>
                         <input type="text" name="product_name" id="product_name" class="form-control @error('product_name') is-invalid @enderror" value="{{ old('product_name', $parasiteControl->product_name) }}" required>
