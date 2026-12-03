@@ -388,8 +388,11 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertEquals('Amoxicilina Vet 250mg', $rx->items->first()->medication_name);
 
         // Impressão em 2 vias com dados reais do Tutor e CRMV real (sem hardcode nem bug de tutor=vet)
-        $printResp = $this->get(route('prescriptions.print', $rx));
+        $printResp = $this->get(route('prescriptions.print', ['prescription' => $rx, 'return_to' => 'pet']));
         $printResp->assertOk();
+        $printResp->assertSee('closePrintDocument()', false);
+        $printResp->assertDontSee('onclick="window.close()"', false);
+        $printResp->assertSee(route('pets.show', $this->pet->id));
         $printResp->assertSee('1ª VIA — RETENÇÃO DA FARMÁCIA');
         $printResp->assertSee('2ª VIA — ORIENTAÇÃO AO TUTOR');
         $printResp->assertSee('Maria Tutora');
@@ -435,8 +438,11 @@ class VetEssenceEvolutionTest extends TestCase
         // Alterar o modelo posteriormente NÃO altera o documento já emitido/assinado
         $template->update(['content' => '<p>TEXTO COMPLETAMENTE NOVO DO MODELO</p>']);
 
-        $printResp = $this->get(route('consent-forms.print', $form));
+        $printResp = $this->get(route('consent-forms.print', ['consentForm' => $form, 'return_to' => 'pet']));
         $printResp->assertOk();
+        $printResp->assertSee('closePrintDocument()', false);
+        $printResp->assertDontSee('onclick="window.close()"', false);
+        $printResp->assertSee(route('pets.show', $this->pet->id));
         $printResp->assertSee('Maria Tutora');
         $printResp->assertDontSee('TEXTO COMPLETAMENTE NOVO DO MODELO');
         $printResp->assertDontSee('Dra. Joelma');

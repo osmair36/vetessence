@@ -3,6 +3,7 @@
     'subtitle' => ($prescription->prescription_number ?? ('Receita #' . $prescription->id)) . ' — Emitida em ' . (($prescription->prescription_date ?? $prescription->created_at)?->format('d/m/Y') ?? date('d/m/Y')),
     'docTitle' => ($prescription->is_controlled ? 'Receita Controle Especial ' : 'Receituário ') . ($prescription->prescription_number ?? $prescription->id),
     'pdfUrl' => $pdfUrl ?? null,
+    'backUrl' => $backUrl ?? null,
 ])
 
 @section('content')

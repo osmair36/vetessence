@@ -117,7 +117,11 @@ class ConsentFormController extends Controller
         $consentForm = ConsentForm::create($validated);
 
         if ($request->boolean('open_print')) {
-            return redirect()->route('consent-forms.print', $consentForm);
+            $printParams = ['consentForm' => $consentForm];
+            if ($request->filled('return_to')) {
+                $printParams['return_to'] = $request->input('return_to');
+            }
+            return redirect()->route('consent-forms.print', $printParams);
         }
 
         $targetUrl = safe_return_to(
@@ -255,16 +259,22 @@ class ConsentFormController extends Controller
         ]);
     }
 
-    public function print(ConsentForm $consentForm)
+    public function print(Request $request, ConsentForm $consentForm)
     {
         $consentForm->load(['pet.tutors', 'tutor', 'template', 'veterinarian', 'witness']);
         $branch = Branch::where('id', $consentForm->branch_id)->first()
             ?? Branch::where('is_active', true)->first();
+        $backUrl = safe_return_to(
+            $request->query('return_to'),
+            route('consent-forms.show', $consentForm),
+            $consentForm->pet_id
+        );
 
         return view('consent-forms.print', [
             'consentForm' => $consentForm,
             'branch' => $branch,
             'pdfUrl' => route('consent-forms.pdf', $consentForm),
+            'backUrl' => $backUrl,
         ]);
     }
 

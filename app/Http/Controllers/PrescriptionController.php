@@ -239,7 +239,11 @@ class PrescriptionController extends Controller
         });
 
         if ($request->boolean('open_print')) {
-            return redirect()->route('prescriptions.print', $prescription);
+            $printParams = ['prescription' => $prescription];
+            if ($request->filled('return_to')) {
+                $printParams['return_to'] = $request->input('return_to');
+            }
+            return redirect()->route('prescriptions.print', $printParams);
         }
 
         $targetUrl = safe_return_to(
@@ -373,7 +377,11 @@ class PrescriptionController extends Controller
         });
 
         if ($request->boolean('open_print')) {
-            return redirect()->route('prescriptions.print', $prescription);
+            $printParams = ['prescription' => $prescription];
+            if ($request->filled('return_to')) {
+                $printParams['return_to'] = $request->input('return_to');
+            }
+            return redirect()->route('prescriptions.print', $printParams);
         }
 
         $targetUrl = safe_return_to(
@@ -391,14 +399,19 @@ class PrescriptionController extends Controller
         return redirect()->back()->with('success', 'Prescrição excluída!');
     }
 
-    public function print(Prescription $prescription)
+    public function print(Request $request, Prescription $prescription)
     {
         $this->loadPrescriptionRelations($prescription);
         $branch = Branch::where('id', $prescription->branch_id)->first()
             ?? Branch::where('is_active', true)->first();
         $pdfUrl = route('prescriptions.pdf', $prescription);
+        $backUrl = safe_return_to(
+            $request->query('return_to'),
+            route('prescriptions.show', $prescription),
+            $prescription->resolved_pet?->id
+        );
 
-        return view('prescriptions.print', compact('prescription', 'branch', 'pdfUrl'));
+        return view('prescriptions.print', compact('prescription', 'branch', 'pdfUrl', 'backUrl'));
     }
 
     public function pdf(Prescription $prescription)

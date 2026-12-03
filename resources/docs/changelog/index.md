@@ -1,6 +1,14 @@
 # Changelog
 
-## [Não versionado] — 2026-12-02
+## [Não versionado] — 2026-12-03
+
+## [v1.17.1] — 2026-12-03
+
+### Corrigido
+- **Botão "✕ Fechar" em todas as telas de impressão do sistema (`layouts/print.blade.php`)**:
+  - Corrigida a falha em que clicar em **✕ Fechar** nas 34 telas de visualização/impressão (Receituário, Termo de Consentimento, Solicitação de Exames, Ficha do Pet/Tutor, Prontuário, Vacinas, Faturas, etc.) não fazia nada quando a página era aberta na mesma aba (ex.: via "Salvar e Imprimir") ou quando o navegador bloqueava `window.close()`.
+  - Implementada a função `closePrintDocument()` com fechamento nativo da aba quando permitido (`window.opener`) e fallback automático garantido para a tela de origem (`$backUrl` / `document.referrer` / histórico / `dashboard`).
+  - Propagado `return_to` e `$backUrl` em `PrescriptionController` e `ConsentFormController` (além de `LaboratoryOrderController`), exibindo também o botão **← Voltar** na barra superior ao abrir via "Salvar e Imprimir".
 
 ## [v1.17.0] — 2026-12-02
 

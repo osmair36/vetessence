@@ -3,6 +3,7 @@
     'subtitle' => 'Nº ' . $consentForm->consent_number . ' — ' . ($consentForm->template?->name ?? 'Termo Livre e Esclarecido'),
     'docTitle' => 'Termo de Consentimento ' . $consentForm->consent_number,
     'pdfUrl' => $pdfUrl ?? route('consent-forms.pdf', $consentForm),
+    'backUrl' => $backUrl ?? null,
 ])
 
 @section('content')

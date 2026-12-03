@@ -236,6 +236,19 @@
 </head>
 <body>
     @if(!isset($isPdf) || !$isPdf)
+    @php
+        $resolvedBackUrl = $backUrl ?? null;
+        if (!$resolvedBackUrl) {
+            $prevUrl = url()->previous();
+            $currUrl = url()->current();
+            if ($prevUrl && $prevUrl !== $currUrl && str_starts_with($prevUrl, url('/'))) {
+                $resolvedBackUrl = $prevUrl;
+            }
+        }
+        $dashboardFallbackUrl = \Illuminate\Support\Facades\Route::has('dashboard')
+            ? route('dashboard')
+            : url('/');
+    @endphp
     <div class="no-print-bar no-print">
         <div class="brand-title">
             <span>🐾 {{ branding_clinic_name() }}</span>
@@ -247,7 +260,7 @@
                 ← Voltar
             </a>
             @endif
-            <button onclick="window.print()" class="btn-action">
+            <button type="button" onclick="window.print()" class="btn-action">
                 🖨️ Imprimir
             </button>
             @if(isset($pdfUrl) && $pdfUrl)
@@ -255,11 +268,55 @@
                 📥 Baixar PDF
             </a>
             @endif
-            <button onclick="window.close()" class="btn-action btn-action-close">
+            <button type="button" onclick="closePrintDocument()" class="btn-action btn-action-close">
                 ✕ Fechar
             </button>
         </div>
     </div>
+    <script>
+        function closePrintDocument() {
+            var fallbackUrl = @json($resolvedBackUrl);
+            var dashboardUrl = @json($dashboardFallbackUrl);
+
+            function goBack() {
+                if (fallbackUrl && fallbackUrl !== window.location.href) {
+                    window.location.href = fallbackUrl;
+                    return;
+                }
+                if (document.referrer && document.referrer.indexOf(window.location.origin) === 0 && document.referrer !== window.location.href) {
+                    window.location.href = document.referrer;
+                    return;
+                }
+                if (window.history.length > 1) {
+                    window.history.back();
+                    return;
+                }
+                window.location.href = dashboardUrl;
+            }
+
+            if (window.opener && !window.opener.closed) {
+                window.close();
+                setTimeout(function () {
+                    if (!window.closed) {
+                        goBack();
+                    }
+                }, 150);
+                return;
+            }
+
+            if (window.history.length <= 1) {
+                window.close();
+                setTimeout(function () {
+                    if (!window.closed) {
+                        goBack();
+                    }
+                }, 150);
+                return;
+            }
+
+            goBack();
+        }
+    </script>
     @endif
 
     <div class="document-container">
