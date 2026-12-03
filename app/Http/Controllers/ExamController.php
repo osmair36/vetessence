@@ -60,8 +60,68 @@ class ExamController extends Controller
 
     public function show(Exam $exam)
     {
-        $exam->load(['pet', 'vet']);
+        $exam->load(['pet.tutors', 'vet']);
         return view('exams.show', compact('exam'));
+    }
+
+    public function print(Exam $exam)
+    {
+        $exam->load(['pet.tutors', 'vet']);
+        $branch = \App\Models\Branch::where('id', $exam->branch_id)->first()
+            ?? \App\Models\Branch::where('is_active', true)->first();
+
+        $virtualOrder = new \App\Models\LaboratoryOrder([
+            'order_number' => 'EXM-' . str_pad((string) $exam->id, 4, '0', STR_PAD_LEFT),
+            'order_date' => $exam->requested_date,
+            'urgency' => 'routine',
+            'notes' => $exam->notes,
+        ]);
+        $virtualOrder->setRelation('pet', $exam->pet);
+        $virtualOrder->setRelation('vet', $exam->vet);
+        $virtualOrder->setRelation('tests', collect([
+            new \App\Models\LaboratoryTest([
+                'test_name' => $exam->type,
+                'observations' => null,
+            ]),
+        ]));
+
+        return view('laboratory-orders.print', [
+            'order' => $virtualOrder,
+            'branch' => $branch,
+            'title' => 'Solicitação de Exames Veterinários',
+            'subtitle' => 'Pedido Nº ' . $virtualOrder->order_number . ' — Emitido em ' . ($exam->requested_date ? $exam->requested_date->format('d/m/Y') : now()->format('d/m/Y')),
+            'pdfUrl' => route('exams.pdf', $exam),
+            'backUrl' => route('exams.show', $exam),
+        ]);
+    }
+
+    public function pdf(Exam $exam)
+    {
+        $exam->load(['pet.tutors', 'vet']);
+        $branch = \App\Models\Branch::where('id', $exam->branch_id)->first()
+            ?? \App\Models\Branch::where('is_active', true)->first();
+
+        $virtualOrder = new \App\Models\LaboratoryOrder([
+            'order_number' => 'EXM-' . str_pad((string) $exam->id, 4, '0', STR_PAD_LEFT),
+            'order_date' => $exam->requested_date,
+            'urgency' => 'routine',
+            'notes' => $exam->notes,
+        ]);
+        $virtualOrder->setRelation('pet', $exam->pet);
+        $virtualOrder->setRelation('vet', $exam->vet);
+        $virtualOrder->setRelation('tests', collect([
+            new \App\Models\LaboratoryTest([
+                'test_name' => $exam->type,
+                'observations' => null,
+            ]),
+        ]));
+
+        return \App\Services\DocumentPdfService::download('laboratory-orders.print', [
+            'order' => $virtualOrder,
+            'branch' => $branch,
+            'title' => 'Solicitação de Exames Veterinários',
+            'subtitle' => 'Pedido Nº ' . $virtualOrder->order_number . ' — Emitido em ' . ($exam->requested_date ? $exam->requested_date->format('d/m/Y') : now()->format('d/m/Y')),
+        ], 'solicitacao-exame-' . $exam->id);
     }
 
     public function edit(Exam $exam)

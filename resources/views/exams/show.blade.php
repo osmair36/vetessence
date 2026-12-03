@@ -37,7 +37,11 @@
         </div>
         <div class="d-flex justify-content-between mt-3">
             <a href="{{ route('exams.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Voltar</a>
-            <a href="{{ route('exams.edit', $exam) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+            <div>
+                <a href="{{ route('exams.print', $exam) }}" target="_blank" class="btn btn-success mr-1"><i class="fas fa-print mr-1"></i>Imprimir Pedido</a>
+                <a href="{{ route('exams.pdf', $exam) }}" class="btn btn-outline-danger mr-1"><i class="fas fa-file-pdf mr-1"></i>PDF</a>
+                <a href="{{ route('exams.edit', $exam) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+            </div>
         </div>
     </div>
 </div>

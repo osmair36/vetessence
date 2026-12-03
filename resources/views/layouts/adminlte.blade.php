@@ -749,8 +749,8 @@
                                 @can('laboratorio')
                                 <li class="nav-item">
                                     <a href="{{ route('laboratory-orders.index') }}" class="nav-link {{ request()->routeIs('laboratory-orders.*') ? 'active' : '' }}">
-                                        <i class="fas fa-microscope nav-icon"></i>
-                                        <p>Laboratório</p>
+                                        <i class="fas fa-file-medical-alt nav-icon"></i>
+                                        <p>Solicitação de Exames</p>
                                     </a>
                                 </li>
                                 @endcan

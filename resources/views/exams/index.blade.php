@@ -5,8 +5,11 @@
     <div class="card-header">
         <h3 class="card-title">Exames</h3>
         <div class="card-tools">
-            <a href="{{ route('exams.create') }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> Novo
+            <a href="{{ route('laboratory-orders.create') }}" class="btn btn-primary btn-sm mr-1">
+                <i class="fas fa-print"></i> Nova Solicitação Impressa
+            </a>
+            <a href="{{ route('exams.create') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-plus"></i> Registro Simples
             </a>
         </div>
     </div>
@@ -54,6 +57,9 @@
                         </span>
                     </td>
                     <td>
+                        <a href="{{ route('exams.print', $exam) }}" target="_blank" class="btn btn-action btn-success" title="Imprimir Pedido">
+                            <i class="fas fa-print"></i>
+                        </a>
                         <a href="{{ route('exams.show', $exam) }}" class="btn btn-action btn-info" title="Visualizar">
                             <i class="fas fa-eye"></i>
                         </a>

@@ -79,7 +79,16 @@ class PetController extends Controller
 
     public function show(Pet $pet)
     {
-        $pet->load(['tutors', 'appointments', 'medicalRecords', 'vaccinations', 'parasiteControls', 'weightRecords']);
+        $pet->load([
+            'tutors',
+            'appointments',
+            'medicalRecords',
+            'vaccinations',
+            'parasiteControls',
+            'laboratoryOrders.tests',
+            'laboratoryOrders.vet',
+            'weightRecords',
+        ]);
         return view('pets.show', compact('pet'));
     }
 

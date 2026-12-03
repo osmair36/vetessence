@@ -14,6 +14,53 @@ class LaboratoryOrderController extends Controller
 {
     use Traits\AutoInvoicesEntity;
 
+    public const COMMON_EXAM_GROUPS = [
+        'Hematologia' => [
+            'Hemograma Completo',
+            'Contagem de Plaquetas',
+            'Reticulócitos',
+            'Coagulograma (TP / TTPA)',
+            'Pesquisa de Hemoparasitas',
+            'Tipagem Sanguínea',
+        ],
+        'Bioquímica' => [
+            'Bioquímico Renal (Ureia e Creatinina)',
+            'SDMA',
+            'Bioquímico Hepático (ALT, FA, GGT)',
+            'Bilirrubinas Totais e Frações',
+            'Proteínas Totais e Frações',
+            'Glicemia',
+            'Frutosamina',
+            'Colesterol e Triglicerídeos',
+            'Eletrólitos (Na / K / Cl / Ca / P)',
+            'Lipase Pancreática Específica (cPL / fPL)',
+        ],
+        'Urina e Fezes' => [
+            'Urinálise (EAS)',
+            'Relação Proteína/Creatinina Urinária (UPC)',
+            'Urocultura com Antibiograma',
+            'Coproparasitológico',
+            'Pesquisa de Giardia',
+        ],
+        'Sorologia e Hormônios' => [
+            'Teste Rápido FIV / FeLV',
+            'Sorologia 4Dx (Erliquiose / Anaplasmose / Dirofilariose / Lyme)',
+            'Sorologia Leishmaniose',
+            'Perfil Tireoidiano (T4 Livre / TSH)',
+            'Cortisol Basal / Teste de Supressão',
+            'Cultura e Antibiograma',
+            'Raspado de Pele (Pesquisa de Ácaros / Fungos)',
+        ],
+        'Citologia e Imagem' => [
+            'Citologia Aspirativa (PAAF)',
+            'Histopatológico (Biópsia)',
+            'Ultrassonografia Abdominal',
+            'Radiografia (Raio-X)',
+            'Ecocardiograma',
+            'Eletrocardiograma (ECG)',
+        ],
+    ];
+
     public const COMMON_EXAMS = [
         'Hemograma Completo',
         'Bioquímico Renal (Ureia e Creatinina)',
@@ -23,14 +70,21 @@ class LaboratoryOrderController extends Controller
         'Urinálise (EAS)',
         'Relação Proteína/Creatinina Urinária (UPC)',
         'Coproparasitológico',
-        'Citologia',
-        'Histopatológico',
+        'Citologia Aspirativa (PAAF)',
+        'Histopatológico (Biópsia)',
         'Teste Rápido FIV / FeLV',
         'Sorologia 4Dx (Erliquiose / Anaplasmose / Dirofilariose / Lyme)',
         'Sorologia Leishmaniose',
         'Perfil Tireoidiano (T4 Livre / TSH)',
         'Cultura e Antibiograma',
         'Coagulograma (TP / TTPA)',
+    ];
+
+    public const FASTING_PRESETS = [
+        'Jejum alimentar de 8 a 12 horas (água à vontade)',
+        'Jejum alimentar de 12 horas (água à vontade)',
+        'Sem necessidade de jejum',
+        'Trazer primeira urina da manhã / amostra de fezes fresca',
     ];
 
     public function __construct()
@@ -51,10 +105,13 @@ class LaboratoryOrderController extends Controller
         }
 
         if ($request->search) {
-            $query->where(function ($q) use ($request) {
-                $q->where('order_number', 'like', "%{$request->search}%")
-                  ->orWhere('lab_name', 'like', "%{$request->search}%")
-                  ->orWhereHas('pet', fn($pq) => $pq->where('name', 'like', "%{$request->search}%"));
+            $term = trim((string) $request->search);
+            $query->where(function ($q) use ($term) {
+                $q->where('order_number', 'like', "%{$term}%")
+                  ->orWhere('clinical_indication', 'like', "%{$term}%")
+                  ->orWhereHas('pet', fn($pq) => $pq->where('name', 'like', "%{$term}%"))
+                  ->orWhereHas('pet.tutors', fn($tq) => $tq->where('name', 'like', "%{$term}%"))
+                  ->orWhereHas('tests', fn($eq) => $eq->where('test_name', 'like', "%{$term}%"));
             });
         }
 
@@ -71,8 +128,19 @@ class LaboratoryOrderController extends Controller
         $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
         $commonExams = self::COMMON_EXAMS;
+        $commonExamGroups = self::COMMON_EXAM_GROUPS;
+        $fastingPresets = self::FASTING_PRESETS;
 
-        return view('laboratory-orders.create', compact('pets', 'veterinarians', 'selectedPetId', 'selectedPet', 'returnTo', 'commonExams'));
+        return view('laboratory-orders.create', compact(
+            'pets',
+            'veterinarians',
+            'selectedPetId',
+            'selectedPet',
+            'returnTo',
+            'commonExams',
+            'commonExamGroups',
+            'fastingPresets'
+        ));
     }
 
     public function store(Request $request)
@@ -85,6 +153,7 @@ class LaboratoryOrderController extends Controller
         $request->merge([
             'tests' => $rawTests,
             'status' => $request->input('status', 'requested'),
+            'urgency' => $request->input('urgency', 'routine'),
         ]);
 
         $validated = $request->validate([
@@ -93,15 +162,21 @@ class LaboratoryOrderController extends Controller
             'appointment_id' => 'nullable|exists:appointments,id',
             'lab_name' => 'nullable|string|max:255',
             'order_date' => 'required|date',
+            'urgency' => 'required|in:routine,urgent',
+            'clinical_indication' => 'nullable|string|max:2000',
+            'fasting_instructions' => 'nullable|string|max:255',
             'result_date' => 'nullable|date|after_or_equal:order_date',
             'status' => 'required|string|max:50',
             'notes' => 'nullable|string',
-            'tests' => 'nullable|array',
+            'tests' => 'required|array|min:1',
             'tests.*.test_name' => 'required|string|max:255',
             'tests.*.test_code' => 'nullable|string|max:50',
             'tests.*.reference_range' => 'nullable|string',
             'tests.*.unit' => 'nullable|string|max:50',
             'tests.*.observations' => 'nullable|string',
+        ], [
+            'tests.required' => 'Informe pelo menos um exame para emitir a solicitação.',
+            'tests.min' => 'Informe pelo menos um exame para emitir a solicitação.',
         ]);
 
         DB::beginTransaction();
@@ -120,19 +195,24 @@ class LaboratoryOrderController extends Controller
             DB::commit();
 
             if ($request->boolean('open_print')) {
-                return redirect()->route('laboratory-orders.print', $order);
+                $printParams = ['laboratoryOrder' => $order];
+                if ($request->filled('return_to')) {
+                    $printParams['return_to'] = $request->input('return_to');
+                }
+                return redirect()->route('laboratory-orders.print', $printParams);
             }
 
             $targetUrl = safe_return_to(
                 $request->input('return_to'),
                 route('laboratory-orders.index'),
-                $order->pet_id
+                $order->pet_id,
+                'card-exames'
             );
 
-            return redirect()->to($targetUrl)->with('success', "Solicitação de exames {$order->order_number} cadastrada com sucesso!");
+            return redirect()->to($targetUrl)->with('success', "Solicitação de exames {$order->order_number} emitida com sucesso!");
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Erro ao cadastrar solicitação de exames.')->withInput();
+            return back()->with('error', 'Erro ao emitir solicitação de exames.')->withInput();
         }
     }
 
@@ -144,18 +224,26 @@ class LaboratoryOrderController extends Controller
         return view('laboratory-orders.show', compact('order', 'returnTo'));
     }
 
-    public function print(LaboratoryOrder $laboratoryOrder)
+    public function print(Request $request, LaboratoryOrder $laboratoryOrder)
     {
         $laboratoryOrder->load(['pet.tutors', 'vet', 'tests']);
         $branch = Branch::where('id', $laboratoryOrder->branch_id)->first()
             ?? Branch::where('is_active', true)->first();
 
+        $backUrl = safe_return_to(
+            $request->query('return_to'),
+            route('laboratory-orders.show', $laboratoryOrder),
+            $laboratoryOrder->pet_id,
+            'card-exames'
+        );
+
         return view('laboratory-orders.print', [
             'order' => $laboratoryOrder,
             'branch' => $branch,
-            'title' => 'Solicitação de Exames Laboratoriais',
-            'subtitle' => 'Solicitação ' . $laboratoryOrder->order_number . ' — Paciente: ' . ($laboratoryOrder->pet->name ?? '-'),
+            'title' => 'Solicitação de Exames Veterinários',
+            'subtitle' => 'Pedido Nº ' . $laboratoryOrder->order_number . ' — Emitido em ' . ($laboratoryOrder->order_date ? $laboratoryOrder->order_date->format('d/m/Y') : now()->format('d/m/Y')),
             'pdfUrl' => route('laboratory-orders.pdf', $laboratoryOrder),
+            'backUrl' => $backUrl,
         ]);
     }
 
@@ -170,8 +258,8 @@ class LaboratoryOrderController extends Controller
         return \App\Services\DocumentPdfService::download('laboratory-orders.print', [
             'order' => $laboratoryOrder,
             'branch' => $branch,
-            'title' => 'Solicitação de Exames Laboratoriais',
-            'subtitle' => 'Solicitação ' . $laboratoryOrder->order_number . ' — Paciente: ' . ($laboratoryOrder->pet->name ?? '-'),
+            'title' => 'Solicitação de Exames Veterinários',
+            'subtitle' => 'Pedido Nº ' . $laboratoryOrder->order_number . ' — Emitido em ' . ($laboratoryOrder->order_date ? $laboratoryOrder->order_date->format('d/m/Y') : now()->format('d/m/Y')),
         ], $filename);
     }
 
@@ -181,15 +269,32 @@ class LaboratoryOrderController extends Controller
         $order->load(['pet.tutors', 'vet', 'tests']);
         $veterinarians = $this->getVeterinarians();
         $commonExams = self::COMMON_EXAMS;
+        $commonExamGroups = self::COMMON_EXAM_GROUPS;
+        $fastingPresets = self::FASTING_PRESETS;
         $returnTo = $request->query('return_to');
 
-        return view('laboratory-orders.edit', compact('order', 'veterinarians', 'commonExams', 'returnTo'));
+        return view('laboratory-orders.edit', compact(
+            'order',
+            'veterinarians',
+            'commonExams',
+            'commonExamGroups',
+            'fastingPresets',
+            'returnTo'
+        ));
     }
 
     public function update(Request $request, LaboratoryOrder $laboratoryOrder)
     {
+        $request->merge([
+            'status' => $request->input('status', $laboratoryOrder->status ?? 'requested'),
+            'urgency' => $request->input('urgency', $laboratoryOrder->urgency ?? 'routine'),
+        ]);
+
         $rules = [
             'status' => 'required|string|max:50',
+            'urgency' => 'required|in:routine,urgent',
+            'clinical_indication' => 'nullable|string|max:2000',
+            'fasting_instructions' => 'nullable|string|max:255',
             'result_date' => 'nullable|date',
             'lab_name' => 'nullable|string|max:255',
             'order_date' => 'nullable|date',
@@ -204,22 +309,25 @@ class LaboratoryOrderController extends Controller
                 ->values()
                 ->all();
             $request->merge(['tests' => $rawTests]);
-            $rules['tests'] = 'nullable|array';
+            $rules['tests'] = 'required|array|min:1';
             $rules['tests.*.test_name'] = 'required|string|max:255';
             $rules['tests.*.observations'] = 'nullable|string';
         }
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'tests.required' => 'Informe pelo menos um exame na solicitação.',
+            'tests.min' => 'Informe pelo menos um exame na solicitação.',
+        ]);
 
         $validated['result_date'] = $request->status === 'completed'
-            ? $request->validate(['result_date' => 'required|date'])['result_date']
+            ? ($request->filled('result_date') ? $request->validate(['result_date' => 'date'])['result_date'] : now()->toDateString())
             : ($request->result_date ?? null);
 
         $tests = $validated['tests'] ?? null;
         unset($validated['tests']);
 
-        // Preserva campos existentes caso não tenham sido enviados na requisição (ex: atualização rápida de status)
-        foreach (['lab_name', 'order_date', 'vet_id', 'notes'] as $optionalField) {
+        // Preserva campos existentes caso não tenham sido enviados na requisição
+        foreach (['lab_name', 'order_date', 'vet_id', 'notes', 'clinical_indication', 'fasting_instructions'] as $optionalField) {
             if (!$request->has($optionalField)) {
                 unset($validated[$optionalField]);
             }
@@ -248,10 +356,19 @@ class LaboratoryOrderController extends Controller
             );
         }
 
+        if ($request->boolean('open_print')) {
+            $printParams = ['laboratoryOrder' => $laboratoryOrder];
+            if ($request->filled('return_to')) {
+                $printParams['return_to'] = $request->input('return_to');
+            }
+            return redirect()->route('laboratory-orders.print', $printParams);
+        }
+
         $targetUrl = safe_return_to(
             $request->input('return_to'),
             route('laboratory-orders.index'),
-            $laboratoryOrder->pet_id
+            $laboratoryOrder->pet_id,
+            'card-exames'
         );
 
         return redirect()->to($targetUrl)->with('success', 'Solicitação de exames atualizada!');

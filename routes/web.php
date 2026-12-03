@@ -137,6 +137,8 @@ Route::middleware(['auth'])->group(function () {
     ]);
 
     // Exams
+    Route::get('exams/{exam}/print', 'App\Http\Controllers\ExamController@print')->name('exams.print');
+    Route::get('exams/{exam}/pdf', 'App\Http\Controllers\ExamController@pdf')->name('exams.pdf');
     Route::resource('exams', 'App\Http\Controllers\ExamController')->names([
         'index' => 'exams.index',
         'create' => 'exams.create',

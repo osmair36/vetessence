@@ -15,13 +15,22 @@ class LaboratoryOrder extends Model
 
     protected $fillable = [
         'order_number', 'pet_id', 'vet_id', 'appointment_id',
-        'lab_name', 'order_date', 'result_date', 'status', 'notes', 'branch_id',
+        'lab_name', 'order_date', 'urgency', 'clinical_indication',
+        'fasting_instructions', 'result_date', 'status', 'notes', 'branch_id',
     ];
 
     protected $casts = [
         'order_date' => 'date',
         'result_date' => 'date',
     ];
+
+    public function getUrgencyLabelAttribute(): string
+    {
+        return match ($this->urgency ?? 'routine') {
+            'urgent' => 'Urgente',
+            default => 'Rotina / Eletivo',
+        };
+    }
 
     public static function generateNumber(): string
     {

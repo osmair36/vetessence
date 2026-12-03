@@ -242,6 +242,11 @@
             <span style="opacity: 0.6; font-size: 12px;">| {{ $title ?? 'Visualização de Documento' }}</span>
         </div>
         <div class="actions">
+            @if(isset($backUrl) && $backUrl)
+            <a href="{{ $backUrl }}" class="btn-action btn-action-close">
+                ← Voltar
+            </a>
+            @endif
             <button onclick="window.print()" class="btn-action">
                 🖨️ Imprimir
             </button>

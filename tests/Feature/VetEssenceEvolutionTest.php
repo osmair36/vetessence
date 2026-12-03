@@ -269,38 +269,67 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertEquals('Troca de protocolo', $third->cancellation_reason);
     }
 
-    // ===== ITEM 4.5: Solicitação de Exames Laboratoriais sem Responsável Técnico Laboratorial =====
+    // ===== ITEM 4.5: Solicitação de Exames Veterinários para impressão e entrega em mãos (sem laboratórios vinculados) =====
     public function test_4_5_laboratory_order_request_print_and_pdf(): void
     {
+        // Valida que exige ao menos 1 exame
+        $this->post(route('laboratory-orders.store'), [
+            'pet_id' => $this->pet->id,
+            'vet_id' => $this->vet->id,
+            'order_date' => today()->toDateString(),
+            'tests' => [],
+        ])->assertSessionHasErrors('tests');
+
+        // Emissão com "Salvar e Imprimir Pedido" a partir da ficha do animal
         $resp = $this->post(route('laboratory-orders.store'), [
             'pet_id' => $this->pet->id,
             'vet_id' => $this->vet->id,
             'order_date' => today()->toDateString(),
-            'lab_name' => 'LabVet Externo',
-            'notes' => '<p>Jejum alimentar de 8 horas.</p>',
+            'urgency' => 'urgent',
+            'clinical_indication' => 'Suspeita de hemoparasitose e avaliação pré-operatória',
+            'fasting_instructions' => 'Jejum alimentar de 8 a 12 horas (água à vontade)',
+            'notes' => '<p>Paciente em uso de dipirona há 2 dias.</p>',
+            'return_to' => 'pet',
+            'open_print' => '1',
             'tests' => [
                 ['test_name' => 'Hemograma Completo', 'observations' => 'Sangue total EDTA'],
                 ['test_name' => 'Ureia e Creatinina', 'observations' => 'Soro'],
             ],
         ]);
-        $resp->assertRedirect(route('laboratory-orders.index'));
 
         $order = LaboratoryOrder::with('tests')->firstOrFail();
+        $resp->assertRedirect(route('laboratory-orders.print', ['laboratoryOrder' => $order, 'return_to' => 'pet']));
         $this->assertCount(2, $order->tests);
+        $this->assertEquals('urgent', $order->urgency);
 
-        $printResp = $this->get(route('laboratory-orders.print', $order));
+        // Impressão oficial em padrão pedido de exame veterinário para entrega em mãos
+        $printResp = $this->get(route('laboratory-orders.print', ['laboratoryOrder' => $order, 'return_to' => 'pet']));
         $printResp->assertOk();
-        $printResp->assertSee('Solicitação de Exames Laboratoriais');
+        $printResp->assertSee('Solicitação de Exames Veterinários');
+        $printResp->assertSee('SOLICITAÇÃO DE CARÁTER URGENTE');
+        $printResp->assertSee('Suspeita de hemoparasitose e avaliação pré-operatória');
+        $printResp->assertSee('Jejum alimentar de 8 a 12 horas (água à vontade)');
         $printResp->assertSee('Hemograma Completo');
+        $printResp->assertSee('Ureia e Creatinina');
         $printResp->assertSee('Dr. Carlos Vet');
         $printResp->assertSee('SP-12345');
-        $printResp->assertSee('LabVet Externo');
+        $printResp->assertSee('Documento emitido para entrega em mãos ao tutor');
+        $printResp->assertSee(route('pets.show', $this->pet->id) . '#card-exames');
+        $printResp->assertDontSee('Laboratório de Destino');
         $printResp->assertDontSee('Responsável Técnico Laboratorial');
         $printResp->assertDontSee('Laboratório Próprio Amigo Bicho');
 
+        // PDF oficial
         $pdfResp = $this->get(route('laboratory-orders.pdf', $order));
         $pdfResp->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('content-type'));
+
+        // Ficha do animal lista a solicitação com atalho de impressão direta
+        $petShow = $this->get(route('pets.show', $this->pet));
+        $petShow->assertOk();
+        $petShow->assertSee('Solicitações de Exames');
+        $petShow->assertSee($order->order_number);
+        $petShow->assertSee('Hemograma Completo');
     }
 
     // ===== ITEM 4.6: Receituário multi-item (simples + controle especial) + imutabilidade =====
@@ -484,14 +513,18 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertDatabaseCount('communication_queue', 0);
     }
 
-    // ===== VERIFICAÇÃO DE ROLLBACK DAS 3 MIGRATIONS ADITIVAS =====
+    // ===== VERIFICAÇÃO DE ROLLBACK DAS 4 MIGRATIONS ADITIVAS =====
     public function test_additive_migrations_rollback_and_remigrate_cleanly(): void
     {
         $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
         $this->assertTrue(Schema::hasTable('prescription_items'));
         $this->assertTrue(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
+        $this->assertTrue(Schema::hasColumn('laboratory_orders', 'urgency'));
+        $this->assertTrue(Schema::hasColumn('laboratory_orders', 'clinical_indication'));
+        $this->assertTrue(Schema::hasColumn('laboratory_orders', 'fasting_instructions'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 3]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 4]));
+        $this->assertFalse(Schema::hasColumn('laboratory_orders', 'urgency'));
         $this->assertFalse(Schema::hasTable('prescription_items'));
         $this->assertFalse(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
         $this->assertFalse(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
@@ -500,6 +533,9 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasTable('prescription_items'));
         $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
         $this->assertTrue(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
+        $this->assertTrue(Schema::hasColumn('laboratory_orders', 'urgency'));
+        $this->assertTrue(Schema::hasColumn('laboratory_orders', 'clinical_indication'));
+        $this->assertTrue(Schema::hasColumn('laboratory_orders', 'fasting_instructions'));
     }
 
     // ===== HERANÇA INTELIGENTE DE CADASTRO EM FOCO + RETORNO À FICHA =====

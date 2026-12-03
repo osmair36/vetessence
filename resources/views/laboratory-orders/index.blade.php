@@ -1,12 +1,12 @@
-@extends('layouts.adminlte', ['title' => 'Pedidos de Laboratório'])
+@extends('layouts.adminlte', ['title' => 'Solicitações de Exames'])
 
 @section('content')
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title">Pedidos de Laboratório</h3>
+        <h3 class="card-title"><i class="fas fa-file-medical-alt mr-1"></i> Solicitações de Exames (Impressão e Entrega em Mãos)</h3>
         <div class="card-tools">
             <a href="{{ route('laboratory-orders.create') }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> Novo Pedido
+                <i class="fas fa-plus"></i> Nova Solicitação de Exames
             </a>
         </div>
     </div>
@@ -15,33 +15,58 @@
         <table class="table table-bordered table-striped">
             <thead>
                 <tr>
-                    <th>Nº do Pedido</th>
-                    <th>Pet</th>
-                    <th>Laboratório</th>
-                    <th>Data do Pedido</th>
-                    <th>Resultado</th>
-                    <th>Status</th>
-                    <th style="width: 120px;">Ações</th>
+                    <th>Nº Pedido</th>
+                    <th>Paciente / Tutor</th>
+                    <th>Veterinário(a)</th>
+                    <th>Exames Solicitados</th>
+                    <th>Data</th>
+                    <th>Caráter</th>
+                    <th style="width: 165px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($orders as $order)
                 <tr>
                     <td><strong>{{ $order->order_number }}</strong></td>
-                    <td>{{ $order->pet->name ?? '-' }}</td>
-                    <td>{{ $order->lab_name ?? '-' }}</td>
-                    <td data-order="{{ $order->order_date->format('Y-m-d') }}">{{ $order->order_date->format('d/m/Y') }}</td>
-                    <td data-order="{{ $order->result_date ? $order->result_date->format('Y-m-d') : '' }}">{{ $order->result_date ? $order->result_date->format('d/m/Y') : '-' }}</td>
                     <td>
-                        @php
-                            $statusLabels = ['requested' => 'Solicitado', 'collected' => 'Coletado', 'in_analysis' => 'Em Análise', 'completed' => 'Concluído', 'cancelled' => 'Cancelado'];
-                            $statusColors = ['requested' => 'primary', 'collected' => 'info', 'in_analysis' => 'warning', 'completed' => 'success', 'cancelled' => 'danger'];
-                        @endphp
-                        <span class="badge badge-{{ $statusColors[$order->status] ?? 'secondary' }}">
-                            {{ $statusLabels[$order->status] ?? $order->status }}
+                        @if($order->pet)
+                            <a href="{{ route('pets.show', $order->pet) }}" class="font-weight-bold">{{ $order->pet->name }}</a>
+                            @if($order->pet->tutors->first())
+                                <br><small class="text-muted">{{ $order->pet->tutors->first()->name }}</small>
+                            @endif
+                        @else
+                            -
+                        @endif
+                    </td>
+                    <td>
+                        {{ $order->vet->name ?? '-' }}
+                        @if($order->vet?->crmv)
+                            <br><small class="text-muted">CRMV {{ $order->vet->crmv }}</small>
+                        @endif
+                    </td>
+                    <td>
+                        @if($order->tests->count() > 0)
+                            {{ $order->tests->take(3)->pluck('test_name')->join(', ') }}
+                            @if($order->tests->count() > 3)
+                                <span class="badge badge-light border">+{{ $order->tests->count() - 3 }}</span>
+                            @endif
+                        @else
+                            <span class="text-muted">-</span>
+                        @endif
+                    </td>
+                    <td data-order="{{ $order->order_date?->format('Y-m-d') }}">{{ $order->order_date?->format('d/m/Y') ?? '-' }}</td>
+                    <td>
+                        <span class="badge {{ ($order->urgency ?? 'routine') === 'urgent' ? 'badge-danger' : 'badge-info' }}">
+                            {{ $order->urgency_label }}
                         </span>
                     </td>
                     <td>
+                        <a href="{{ route('laboratory-orders.print', $order) }}" target="_blank" class="btn btn-action btn-success" title="Imprimir Pedido">
+                            <i class="fas fa-print"></i>
+                        </a>
+                        <a href="{{ route('laboratory-orders.pdf', $order) }}" class="btn btn-action btn-danger" title="Baixar PDF">
+                            <i class="fas fa-file-pdf"></i>
+                        </a>
                         <a href="{{ route('laboratory-orders.show', $order) }}" class="btn btn-action btn-info" title="Visualizar">
                             <i class="fas fa-eye"></i>
                         </a>
@@ -54,7 +79,13 @@
             </tbody>
         </table>
         @else
-        <p class="text-center text-muted">Nenhum pedido de laboratório encontrado.</p>
+        <div class="text-center py-4 text-muted">
+            <i class="fas fa-file-medical-alt fa-2x mb-2 opacity-50"></i>
+            <p class="mb-2">Nenhuma solicitação de exames emitida até o momento.</p>
+            <a href="{{ route('laboratory-orders.create') }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus mr-1"></i> Emitir Primeira Solicitação
+            </a>
+        </div>
         @endif
     </div>
 </div>

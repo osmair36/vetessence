@@ -327,6 +327,58 @@
                 @endif
             </div>
         </div>
+
+        <div class="card mt-3" id="card-exames">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-file-medical-alt mr-2"></i>Solicitações de Exames</h5>
+                <a href="{{ route('laboratory-orders.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus mr-1"></i> Novo Pedido
+                </a>
+            </div>
+            <div class="card-body p-0">
+                @if($pet->laboratoryOrders && $pet->laboratoryOrders->count() > 0)
+                <table class="table table-bordered table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>Pedido</th>
+                            <th>Data</th>
+                            <th>Exames Solicitados</th>
+                            <th>Veterinário(a)</th>
+                            <th style="width: 155px;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pet->laboratoryOrders->sortByDesc('order_date')->sortByDesc('id') as $labOrder)
+                        <tr>
+                            <td>
+                                <strong>{{ $labOrder->order_number }}</strong>
+                                @if(($labOrder->urgency ?? 'routine') === 'urgent')
+                                    <br><span class="badge badge-danger">Urgente</span>
+                                @endif
+                            </td>
+                            <td>{{ $labOrder->order_date?->format('d/m/Y') ?? '-' }}</td>
+                            <td>
+                                {{ $labOrder->tests->pluck('test_name')->join(', ') ?: '-' }}
+                                @if($labOrder->clinical_indication)
+                                    <br><small class="text-muted">{{ Str::limit($labOrder->clinical_indication, 60) }}</small>
+                                @endif
+                            </td>
+                            <td>{{ $labOrder->vet->name ?? '-' }}</td>
+                            <td>
+                                <a href="{{ route('laboratory-orders.print', [$labOrder, 'return_to' => 'pet']) }}" target="_blank" class="btn btn-action btn-success" title="Imprimir Pedido"><i class="fas fa-print"></i></a>
+                                <a href="{{ route('laboratory-orders.pdf', $labOrder) }}" class="btn btn-action btn-danger" title="Baixar PDF"><i class="fas fa-file-pdf"></i></a>
+                                <a href="{{ route('laboratory-orders.show', [$labOrder, 'return_to' => 'pet']) }}" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
+                                <a href="{{ route('laboratory-orders.edit', [$labOrder, 'return_to' => 'pet']) }}" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                @else
+                <p class="text-muted text-center mb-0 py-4">Nenhuma solicitação de exames registrada.</p>
+                @endif
+            </div>
+        </div>
     </div>
 </div>
 @endsection

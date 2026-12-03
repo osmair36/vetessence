@@ -2,6 +2,17 @@
 
 ## [Não versionado] — 2026-12-02
 
+## [v1.16.2] — 2026-12-02
+
+### Melhorado
+- **Solicitação de Exames Veterinários para impressão e entrega em mãos (sem laboratórios vinculados)**:
+  - Removida a dependência visual de "Laboratório Externo / Destino", status de fluxo laboratorial e colunas de resultado no módulo de Solicitação de Exames (`laboratory-orders`), renomeado no menu lateral para **Solicitação de Exames**.
+  - Migration aditiva e reversível (`2026_12_02_230000_add_veterinary_request_fields_to_laboratory_orders`) adicionando os campos padrão de pedido veterinário: **Caráter / Urgência** (`urgency`: Rotina ou Urgente), **Indicação Clínica / Suspeita Diagnóstica** (`clinical_indication`) e **Preparo / Orientação de Jejum ao Tutor** (`fasting_instructions`).
+  - Formulário de criação/edição reorganizado com atalhos rápidos categorizados (Hematologia, Bioquímica, Urina e Fezes, Sorologia/Hormônios, Citologia/Imagem), botões rápidos de orientação de jejum e ação principal **"Salvar e Imprimir Pedido"**.
+  - Documento impresso e PDF oficial (`laboratory-orders/print.blade.php`) reestruturado no padrão de **Solicitação de Exames Veterinários** com cabeçalho oficial da clínica, identificação completa do paciente e tutor, indicação clínica, tabela de exames com caixa de conferência (`☐`), destaque de preparo/jejum, observações clínicas, local/data, área de assinatura e carimbo do veterinário solicitante (CRMV) e nota de entrega em mãos ao tutor.
+  - Adicionado card **Solicitações de Exames** (`#card-exames`) diretamente na ficha do animal (`pets/show.blade.php`) com atalhos de 1 clique para imprimir, baixar PDF, visualizar e editar.
+  - Adicionadas rotas de impressão e PDF (`exams.print` e `exams.pdf`) também para registros legados de `/exams`, reutilizando o mesmo layout oficial.
+
 ## [v1.16.1] — 2026-12-02
 
 ### Corrigido e Otimizado
