@@ -153,9 +153,9 @@ class BackupController extends Controller
             $originalName = $uploaded->getClientOriginalName();
             $ext = strtolower($uploaded->getClientOriginalExtension());
 
-            if (!in_array($ext, ['sqlite', 'sql', 'gz'])) {
+            if (!in_array($ext, ['sqlite', 'sql', 'gz', 'zip'])) {
                 return redirect()->route('backups.index')
-                    ->with('error', 'Formato de arquivo inválido. Formatos suportados: .sql, .sqlite, .gz.');
+                    ->with('error', 'Formato de arquivo inválido. Formatos suportados: .sql, .sqlite, .gz, .zip.');
             }
 
             // Salva na pasta de backups

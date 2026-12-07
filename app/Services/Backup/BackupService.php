@@ -98,9 +98,9 @@ class BackupService
     }
 
     /**
-     * Executa o backup da base de dados.
+     * Executa o backup da base de dados (e inclui automaticamente os anexos privados de exames em pacote .zip quando existirem).
      */
-    public function createBackup(?bool $compress = null, ?string $customDestination = null, string $prefix = 'backup'): array
+    public function createBackup(?bool $compress = null, ?string $customDestination = null, string $prefix = 'backup', bool $includeAttachments = true): array
     {
         $settings = $this->getSettings();
         $compress = $compress ?? $settings['compress'];
@@ -123,9 +123,42 @@ class BackupService
 
             $sourcePath = $result['path'];
             $finalFilename = $result['filename'];
+            $attachedFilesCount = 0;
 
-            // Compactação Gzip
-            if ($compress) {
+            // Se existirem anexos clínicos privados (PDFs de exames) e ZipArchive estiver disponível, gera pacote completo .zip (banco + PDFs)
+            $attachmentsRoot = storage_path('app/private/exam-attachments');
+            $attachmentFiles = $includeAttachments ? $this->collectPrivateAttachmentFiles($attachmentsRoot) : [];
+
+            if (!empty($attachmentFiles) && class_exists(\ZipArchive::class)) {
+                $zipFilename = pathinfo($finalFilename, PATHINFO_FILENAME) . '_full.zip';
+                $zipPath = $this->backupDir . DIRECTORY_SEPARATOR . $zipFilename;
+                $zip = new \ZipArchive();
+                if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
+                    $dbEntryName = 'database/' . basename($sourcePath);
+                    $zip->addFile($sourcePath, $dbEntryName);
+
+                    foreach ($attachmentFiles as $relPath => $absPath) {
+                        $zip->addFile($absPath, 'exam-attachments/' . $relPath);
+                        $attachedFilesCount++;
+                    }
+
+                    $manifest = json_encode([
+                        'format' => 'amigo-bicho-full-backup',
+                        'version' => 1,
+                        'created_at' => now()->toIso8601String(),
+                        'driver' => $driver,
+                        'database_entry' => $dbEntryName,
+                        'attachments_count' => $attachedFilesCount,
+                    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+                    $zip->addFromString('manifest.json', (string) $manifest);
+                    $zip->close();
+
+                    @unlink($sourcePath);
+                    $sourcePath = $zipPath;
+                    $finalFilename = $zipFilename;
+                }
+            } elseif ($compress) {
+                // Compactação Gzip padrão (quando não há arquivos anexos ou ZipArchive indisponível)
                 $gzFilename = $finalFilename . '.gz';
                 $gzPath = $this->backupDir . DIRECTORY_SEPARATOR . $gzFilename;
 
@@ -152,13 +185,16 @@ class BackupService
                 }
             }
 
+            $attachNote = $attachedFilesCount > 0 ? " (incluindo {$attachedFilesCount} documento(s) PDF de exames)" : '';
+
             return [
                 'success' => true,
                 'filename' => $finalFilename,
                 'path' => $sourcePath,
                 'size' => $size,
                 'formatted_size' => $this->formatBytes($size),
-                'message' => "Backup {$finalFilename} criado com sucesso ({$this->formatBytes($size)}){$destinationNote}.",
+                'attachments_count' => $attachedFilesCount,
+                'message' => "Backup {$finalFilename} criado com sucesso ({$this->formatBytes($size)}){$attachNote}{$destinationNote}.",
             ];
         } catch (\Throwable $e) {
             Log::error('Falha ao gerar backup: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
@@ -355,6 +391,11 @@ class BackupService
         $connection = config('database.default', 'sqlite');
         $driver = config("database.connections.{$connection}.driver", 'sqlite');
 
+        // Pacote completo .zip (base de dados + documentos privados de exames)
+        if (str_ends_with(strtolower($filePath), '.zip')) {
+            return $this->restoreZipBundle($filePath, $driver, $snapshotNote);
+        }
+
         // Se for comprimido em GZIP, descomprime para arquivo temporário
         $isGz = str_ends_with(strtolower($filePath), '.gz');
         $workFile = $filePath;
@@ -523,9 +564,148 @@ class BackupService
                 'last_modified' => $mtime,
                 'formatted_date' => Carbon::createFromTimestamp($mtime)->format('d/m/Y H:i:s'),
                 'type' => $type,
-                'is_compressed' => str_ends_with(strtolower($name), '.gz'),
+                'is_compressed' => str_ends_with(strtolower($name), '.gz') || str_ends_with(strtolower($name), '.zip'),
+                'includes_attachments' => str_ends_with(strtolower($name), '.zip'),
             ];
         })->sortByDesc('last_modified')->values();
+    }
+
+    /**
+     * Coleta todos os arquivos dentro de storage/app/private/exam-attachments para inclusão no backup.
+     *
+     * @return array<string, string> mapa [caminho_relativo_posix => caminho_absoluto]
+     */
+    protected function collectPrivateAttachmentFiles(string $rootDir): array
+    {
+        if (!is_dir($rootDir)) {
+            return [];
+        }
+
+        $result = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($rootDir, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $fileInfo) {
+            if (!$fileInfo->isFile()) {
+                continue;
+            }
+            $abs = $fileInfo->getPathname();
+            $rel = ltrim(str_replace('\\', '/', substr($abs, strlen($rootDir))), '/');
+            if ($rel !== '' && !str_contains($rel, '..')) {
+                $result[$rel] = $abs;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Restaura pacote completo .zip (banco de dados + anexos PDF privados de exames),
+     * protegendo contra Zip Slip.
+     */
+    protected function restoreZipBundle(string $zipPath, string $driver, string $snapshotNote): array
+    {
+        if (!class_exists(\ZipArchive::class)) {
+            return [
+                'success' => false,
+                'message' => 'A extensão PHP ZipArchive não está disponível para restaurar backups .zip.',
+            ];
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            return [
+                'success' => false,
+                'message' => 'Não foi possível abrir o arquivo de backup .zip (corrompido ou inválido).',
+            ];
+        }
+
+        $tempDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ab_restore_' . uniqid('', true);
+        @mkdir($tempDir, 0755, true);
+
+        try {
+            $dbEntry = null;
+            $manifestRaw = $zip->getFromName('manifest.json');
+            if (is_string($manifestRaw)) {
+                $manifest = json_decode($manifestRaw, true);
+                if (is_array($manifest) && !empty($manifest['database_entry'])) {
+                    $dbEntry = (string) $manifest['database_entry'];
+                }
+            }
+
+            if (!$dbEntry) {
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $name = (string) $zip->getNameIndex($i);
+                    if (str_starts_with($name, 'database/') && (str_ends_with($name, '.sqlite') || str_ends_with($name, '.sql'))) {
+                        $dbEntry = $name;
+                        break;
+                    }
+                }
+            }
+
+            if (!$dbEntry || $zip->locateName($dbEntry) === false) {
+                $zip->close();
+                return [
+                    'success' => false,
+                    'message' => 'Pacote de backup .zip não contém arquivo de base de dados válido.',
+                ];
+            }
+
+            $tempDbFile = $tempDir . DIRECTORY_SEPARATOR . basename($dbEntry);
+            file_put_contents($tempDbFile, (string) $zip->getFromName($dbEntry));
+
+            $res = $driver === 'sqlite'
+                ? $this->restoreSqlite($tempDbFile)
+                : $this->restoreMysql($tempDbFile);
+
+            if (!$res['success']) {
+                $zip->close();
+                return $res;
+            }
+
+            // Restaura anexos privados de exames preservando caminhos relativos seguros
+            $attachmentsRoot = storage_path('app/private/exam-attachments');
+            if (!is_dir($attachmentsRoot)) {
+                @mkdir($attachmentsRoot, 0775, true);
+            }
+
+            $restoredFiles = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+                if (!str_starts_with($entryName, 'exam-attachments/') || str_ends_with($entryName, '/')) {
+                    continue;
+                }
+                $relPath = substr($entryName, strlen('exam-attachments/'));
+                if ($relPath === '' || str_contains($relPath, '..') || str_starts_with($relPath, '/')) {
+                    continue;
+                }
+
+                $destPath = $attachmentsRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
+                $destDir = dirname($destPath);
+                if (!is_dir($destDir)) {
+                    @mkdir($destDir, 0775, true);
+                }
+
+                $content = $zip->getFromIndex($i);
+                if ($content !== false && @file_put_contents($destPath, $content) !== false) {
+                    $restoredFiles++;
+                }
+            }
+
+            $zip->close();
+
+            $res['restored_attachments'] = $restoredFiles;
+            $res['message'] = "Base de dados e {$restoredFiles} documento(s) PDF de exames restaurados com sucesso!" . $snapshotNote;
+            return $res;
+        } finally {
+            if (is_dir($tempDir)) {
+                foreach (glob($tempDir . DIRECTORY_SEPARATOR . '*') ?: [] as $f) {
+                    @unlink($f);
+                }
+                @rmdir($tempDir);
+            }
+        }
     }
 
     /**

@@ -111,6 +111,21 @@ class Pet extends Model
         return $this->hasMany(LaboratoryOrder::class);
     }
 
+    public function imagingExams(): HasMany
+    {
+        return $this->hasMany(ImagingExam::class);
+    }
+
+    public function examResults(): HasMany
+    {
+        return $this->hasMany(PetExamResult::class);
+    }
+
+    public function examAttachments(): HasMany
+    {
+        return $this->hasMany(PetExamAttachment::class);
+    }
+
     public function hospitalizations(): HasMany
     {
         return $this->hasMany(Hospitalization::class);

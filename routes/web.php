@@ -82,6 +82,28 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pets/{pet}/print', 'App\Http\Controllers\PetController@print')->name('pets.print');
     Route::get('pets/{pet}/pdf', 'App\Http\Controllers\PetController@pdf')->name('pets.pdf');
 
+    // Exames e Resultados em PDF na ficha do Pet (armazenamento privado, rotas autenticadas e autorizadas)
+    Route::post('pets/{pet}/exam-results', [\App\Http\Controllers\PetExamResultController::class, 'store'])
+        ->name('pets.exam-results.store');
+    Route::put('pets/{pet}/exam-results/{examResult}', [\App\Http\Controllers\PetExamResultController::class, 'update'])
+        ->name('pets.exam-results.update');
+    Route::post('pets/{pet}/exam-results/{examResult}/attachments', [\App\Http\Controllers\PetExamResultController::class, 'attachMore'])
+        ->name('pets.exam-results.attach-more');
+    Route::delete('pets/{pet}/exam-results/{examResult}', [\App\Http\Controllers\PetExamResultController::class, 'destroyResult'])
+        ->name('pets.exam-results.destroy');
+    Route::get('pets/{pet}/exam-results/{examResult}/history', [\App\Http\Controllers\PetExamResultController::class, 'history'])
+        ->name('pets.exam-results.history');
+    Route::get('pets/{pet}/exam-results/attachments/{attachment}/viewer', [\App\Http\Controllers\PetExamResultController::class, 'viewer'])
+        ->name('pets.exam-results.attachments.viewer');
+    Route::get('pets/{pet}/exam-results/attachments/{attachment}/stream', [\App\Http\Controllers\PetExamResultController::class, 'stream'])
+        ->name('pets.exam-results.attachments.stream');
+    Route::get('pets/{pet}/exam-results/attachments/{attachment}/download', [\App\Http\Controllers\PetExamResultController::class, 'download'])
+        ->name('pets.exam-results.attachments.download');
+    Route::post('pets/{pet}/exam-results/attachments/{attachment}/replace', [\App\Http\Controllers\PetExamResultController::class, 'replaceAttachment'])
+        ->name('pets.exam-results.attachments.replace');
+    Route::delete('pets/{pet}/exam-results/attachments/{attachment}', [\App\Http\Controllers\PetExamResultController::class, 'archiveAttachment'])
+        ->name('pets.exam-results.attachments.archive');
+
     // Patient Flow Board (must be before appointments resource)
     Route::get('appointments/flow-data', 'App\Http\Controllers\AppointmentController@flowData')->name('appointments.flow-data');
     Route::get('appointments/flow-board', 'App\Http\Controllers\AppointmentController@flowBoard')->name('appointments.flow-board');

@@ -5,7 +5,7 @@
 ; ============================================================
 
 #define AppName "Amigo Bicho"
-#define AppVersion "1.21.0"
+#define AppVersion "1.22.0"
 #define AppPublisher "Amigo Bicho - Clínica Veterinária"
 #define AppURL "https://github.com/osmair36/vetessence"
 #define AppExeName "iniciar.bat"
@@ -57,6 +57,8 @@ Name: "{app}"; Permissions: users-modify
 Name: "{app}\storage"; Permissions: users-modify
 Name: "{app}\storage\logs"; Permissions: users-modify
 Name: "{app}\storage\app\backups"; Permissions: users-modify
+Name: "{app}\storage\app\private"; Permissions: users-modify
+Name: "{app}\storage\app\private\exam-attachments"; Permissions: users-modify
 Name: "{app}\storage\app\public"; Permissions: users-modify
 Name: "{app}\storage\framework\cache"; Permissions: users-modify
 Name: "{app}\storage\framework\cache\data"; Permissions: users-modify
@@ -92,6 +94,8 @@ begin
   begin
     ForceDirectories(ExpandConstant('{app}\storage\logs'));
     ForceDirectories(ExpandConstant('{app}\storage\app\backups'));
+    ForceDirectories(ExpandConstant('{app}\storage\app\private'));
+    ForceDirectories(ExpandConstant('{app}\storage\app\private\exam-attachments'));
     ForceDirectories(ExpandConstant('{app}\storage\app\public'));
     ForceDirectories(ExpandConstant('{app}\storage\framework\cache\data'));
     ForceDirectories(ExpandConstant('{app}\storage\framework\sessions'));

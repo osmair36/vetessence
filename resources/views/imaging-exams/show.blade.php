@@ -103,6 +103,15 @@
                     </div>
                 </div>
                 @endif
+
+                @include('pets.partials._linked_exam_pdfs', [
+                    'pet' => $exam->pet,
+                    'examResult' => $exam->examResult,
+                    'linkedType' => 'imaging_exam',
+                    'linkedId' => $exam->id,
+                    'defaultLab' => '',
+                    'returnUrl' => route('imaging-exams.show', $exam),
+                ])
             </div>
         </div>
     </div>

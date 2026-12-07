@@ -41,4 +41,8 @@ class LaboratoryOrder extends Model
     public function vet(): BelongsTo { return $this->belongsTo(User::class, 'vet_id'); }
     public function appointment(): BelongsTo { return $this->belongsTo(Appointment::class); }
     public function tests(): HasMany { return $this->hasMany(LaboratoryTest::class); }
+    public function examResult(): \Illuminate\Database\Eloquent\Relations\MorphOne
+    {
+        return $this->morphOne(PetExamResult::class, 'examable');
+    }
 }

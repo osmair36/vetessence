@@ -72,6 +72,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hospitalizacao', fn($user) => $user->hasPermissionTo('hospitalizations.view'));
         Gate::define('laboratorio', fn($user) => $user->hasPermissionTo('laboratory.view'));
         Gate::define('imagem', fn($user) => $user->hasPermissionTo('imaging.view'));
+        Gate::define('exam-results.view', fn($user) => $user->hasPermissionTo('exam-results.view'));
+        Gate::define('exam-results.create', fn($user) => $user->hasPermissionTo('exam-results.create'));
+        Gate::define('exam-results.edit', fn($user) => $user->hasPermissionTo('exam-results.edit'));
+        Gate::define('exam-results.replace', fn($user) => $user->hasPermissionTo('exam-results.replace'));
+        Gate::define('exam-results.delete', fn($user) => $user->hasPermissionTo('exam-results.delete'));
+        Gate::define('exam-results.download', fn($user) => $user->hasPermissionTo('exam-results.download'));
         Gate::define('referral', fn($user) => $user->hasPermissionTo('referrals.view'));
         Gate::define('parasitario', fn($user) => $user->hasPermissionTo('parasite-controls.view'));
         Gate::define('protocolo-vacinas', fn($user) => $user->hasPermissionTo('vaccine-protocols.view'));

@@ -35,4 +35,9 @@ class Exam extends Model
     {
         return $this->belongsTo(Appointment::class);
     }
+
+    public function examResult(): \Illuminate\Database\Eloquent\Relations\MorphOne
+    {
+        return $this->morphOne(PetExamResult::class, 'examable');
+    }
 }

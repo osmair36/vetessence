@@ -78,7 +78,11 @@ class ImagingExamController extends Controller
 
     public function show(ImagingExam $imagingExam)
     {
-        $imagingExam->load(['pet', 'vet', 'appointment', 'radiologist']);
+        $relations = ['pet', 'vet', 'appointment', 'radiologist'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('pet_exam_results')) {
+            $relations[] = 'examResult.currentAttachments.uploader';
+        }
+        $imagingExam->load($relations);
         $exam = $imagingExam;
         return view('imaging-exams.show', compact('exam'));
     }

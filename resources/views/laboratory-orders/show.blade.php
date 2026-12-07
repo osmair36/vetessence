@@ -116,6 +116,15 @@
                     <div class="mt-1">{!! $order->notes !!}</div>
                 </div>
                 @endif
+
+                @include('pets.partials._linked_exam_pdfs', [
+                    'pet' => $order->pet,
+                    'examResult' => $order->examResult,
+                    'linkedType' => 'laboratory_order',
+                    'linkedId' => $order->id,
+                    'defaultLab' => $order->lab_name,
+                    'returnUrl' => route('laboratory-orders.show', [$order, 'return_to' => $returnTo ?? request('return_to')]),
+                ])
             </div>
         </div>
     </div>

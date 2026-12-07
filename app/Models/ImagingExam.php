@@ -32,4 +32,8 @@ class ImagingExam extends Model
     public function vet(): BelongsTo { return $this->belongsTo(User::class, 'vet_id'); }
     public function appointment(): BelongsTo { return $this->belongsTo(Appointment::class); }
     public function radiologist(): BelongsTo { return $this->belongsTo(User::class, 'radiologist_id'); }
+    public function examResult(): \Illuminate\Database\Eloquent\Relations\MorphOne
+    {
+        return $this->morphOne(PetExamResult::class, 'examable');
+    }
 }

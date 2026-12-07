@@ -218,7 +218,11 @@ class LaboratoryOrderController extends Controller
 
     public function show(Request $request, LaboratoryOrder $laboratoryOrder)
     {
-        $laboratoryOrder->load(['pet.tutors', 'vet', 'appointment', 'tests']);
+        $relations = ['pet.tutors', 'vet', 'appointment', 'tests'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('pet_exam_results')) {
+            $relations[] = 'examResult.currentAttachments.uploader';
+        }
+        $laboratoryOrder->load($relations);
         $order = $laboratoryOrder;
         $returnTo = $request->query('return_to');
         return view('laboratory-orders.show', compact('order', 'returnTo'));

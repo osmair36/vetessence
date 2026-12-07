@@ -59,6 +59,8 @@ $dirs = [
     'storage',
     'storage/app',
     'storage/app/backups',
+    'storage/app/private',
+    'storage/app/private/exam-attachments',
     'storage/app/public',
     'storage/framework',
     'storage/framework/cache',

@@ -77,7 +77,7 @@ class PetController extends Controller
         }
     }
 
-    public function show(Pet $pet)
+    public function show(Request $request, Pet $pet)
     {
         $pet->load([
             'tutors',
@@ -87,10 +87,75 @@ class PetController extends Controller
             'parasiteControls',
             'laboratoryOrders.tests',
             'laboratoryOrders.vet',
+            'laboratoryOrders.examResult.currentAttachments.uploader',
+            'imagingExams.vet',
+            'imagingExams.examResult.currentAttachments.uploader',
+            'exams.vet',
+            'exams.examResult.currentAttachments.uploader',
             'healthCertificates' => fn($q) => $q->with('issuerVet')->orderByDesc('issue_date')->orderByDesc('id'),
             'weightRecords',
         ]);
-        return view('pets.show', compact('pet'));
+
+        // Consulta filtrável, ordenável e paginada dos resultados/anexos de exames do paciente
+        $examResults = collect();
+        $examResultsTotal = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('pet_exam_results')) {
+            $erQuery = \App\Models\PetExamResult::with([
+                'currentAttachments.uploader',
+                'requestingVet',
+                'creator',
+                'examable',
+            ])->where('pet_id', $pet->id);
+
+            if ($request->filled('exam_search')) {
+                $term = trim((string) $request->input('exam_search'));
+                $erQuery->where(function ($q) use ($term) {
+                    $q->where('exam_name', 'like', "%{$term}%")
+                      ->orWhere('laboratory_name', 'like', "%{$term}%")
+                      ->orWhere('notes', 'like', "%{$term}%")
+                      ->orWhereHas('currentAttachments', fn ($aq) => $aq->where('original_name', 'like', "%{$term}%"));
+                });
+            }
+
+            if ($request->filled('exam_category') && array_key_exists($request->input('exam_category'), \App\Models\PetExamResult::CATEGORIES)) {
+                $erQuery->where('category', $request->input('exam_category'));
+            }
+
+            if ($request->filled('exam_from')) {
+                $erQuery->whereDate('exam_date', '>=', $request->input('exam_from'));
+            }
+
+            if ($request->filled('exam_to')) {
+                $erQuery->whereDate('exam_date', '<=', $request->input('exam_to'));
+            }
+
+            if ($request->input('exam_has_pdf') === '1') {
+                $erQuery->whereHas('currentAttachments');
+            } elseif ($request->input('exam_has_pdf') === '0') {
+                $erQuery->whereDoesntHave('currentAttachments');
+            }
+
+            $sortDir = $request->input('exam_sort') === 'asc' ? 'asc' : 'desc';
+            $erQuery->orderBy('exam_date', $sortDir)->orderBy('id', $sortDir);
+
+            $examResults = $erQuery->paginate(10, ['*'], 'exam_page')->withQueryString();
+            $examResultsTotal = \App\Models\PetExamResult::where('pet_id', $pet->id)->count();
+        }
+
+        $veterinarians = \App\Models\User::where('is_active', true)
+            ->where(fn ($q) => $q->whereHas('role', fn ($rq) => $rq->where('slug', 'veterinario'))->orWhere('is_veterinarian', true))
+            ->orderBy('name')
+            ->get();
+
+        $examSubmissionToken = (string) \Illuminate\Support\Str::uuid();
+
+        return view('pets.show', compact(
+            'pet',
+            'examResults',
+            'examResultsTotal',
+            'veterinarians',
+            'examSubmissionToken'
+        ));
     }
 
     public function print(Pet $pet)

@@ -2,6 +2,22 @@
 
 ## [Não versionado] — 2026-12-07
 
+## [v1.22.0] — 2026-12-07
+
+### Anexos de Exames e Resultados em PDF na Ficha do Paciente (Pet)
+- **Seção unificada "Exames e Resultados" na ficha do pet (`pets/show.blade.php`)**:
+  - Criadas as migrations aditivas e reversíveis `pet_exam_results`, `pet_exam_attachments` e permissões granulares `exam-results.*` (`view`, `create`, `edit`, `replace`, `delete`, `download`).
+  - Suporte completo aos **2 cenários**: **Cenário A** (anexar 1 ou mais PDFs a solicitações laboratoriais, exames de imagem ou exames legados já cadastrados sem duplicar registros) e **Cenário B** (registrar exames externos diretamente na ficha do pet com 1 ou múltiplos PDFs).
+  - Filtros na ficha por nome/laboratório/PDF, categoria, período, presença de PDF e alternância de ordenação cronológica com paginação.
+- **Armazenamento privado, validação rigorosa e visualizador integrado (`ExamAttachmentService`, `PetExamResultController`)**:
+  - Disco privado dedicado `private_exams` (`storage/app/private/exam-attachments`), fora de `public/`, com nomes internos UUID, integridade `SHA-256` e limite configurável em `config/exam_attachments.php` (`EXAM_PDF_MAX_SIZE_MB=20`).
+  - Validação combinada de extensão, MIME real (`finfo`), assinatura binária `%PDF-` / estrutura PDF e bloqueio de executáveis/scripts disfarçados (`MZ`, `ELF`, `<?php`, `PK`), além de proteção contra duplo clique e duplicidade acidental.
+  - Visualizador integrado em modal e página dedicada (`viewer`), streaming inline seguro (`stream` com `nosniff` e `Cache-Control: private, no-store`), download e impressão autenticados e autorizados via Policies (`PetExamResultPolicy`, `PetExamAttachmentPolicy`) com isolamento por paciente (`pet_id`) e filial (`BranchScoped`).
+  - Versionamento completo na substituição de PDFs (`v1`, `v2`, sem sobrescrever o anterior), arquivamento lógico (`SoftDeletes`) sem apagar o exame original, histórico de versões e auditoria integrada ao `AuditLog`.
+  - Portal do Tutor permanece 100% isolado (`shared_with_tutor = false` por padrão).
+- **Integração com Módulos de Exame, Timeline e Backup**:
+  - Anexos aparecem sincronizados em `laboratory-orders/show` e `imaging-exams/show` e enriquecem os eventos da Timeline (`PatientTimelineController`) com badge de PDF sem duplicar eventos.
+  - `BackupService` atualizado para incluir `storage/app/private/exam-attachments` nos backups em pacote `.zip` completo (banco + PDFs) com restauração íntegra e compatibilidade retroativa com `.sqlite`/`.gz`.
 ## [v1.21.0] — 2026-12-07
 
 ### Relatórios/PDFs e Segurança de Sessão

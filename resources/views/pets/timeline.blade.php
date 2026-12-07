@@ -31,14 +31,24 @@
                     <div class="col">
                         <div class="card card-{{ $event['color'] }} card-outline">
                             <div class="card-body py-2">
-                                <div class="d-flex justify-content-between">
-                                    <strong>{{ $event['type'] }}</strong>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                    <div>
+                                        <strong>{{ $event['type'] }}</strong>
+                                        @if(!empty($event['has_pdf']))
+                                            <span class="badge badge-danger ml-1"><i class="fas fa-file-pdf mr-1"></i>{{ ($event['pdf_count'] ?? 1) > 1 ? ($event['pdf_count'] . ' PDFs anexados') : 'Laudo PDF anexado' }}</span>
+                                        @endif
+                                    </div>
                                     <small class="text-muted">{{ \Carbon\Carbon::parse($event['date'])->format('d/m/Y H:i') }}</small>
                                 </div>
                                 <p class="mb-0">{{ $event['summary'] }}</p>
-                                @if($event['url'])
-                                    <a href="{{ $event['url'] }}" class="btn btn-xs btn-outline-{{ $event['color'] }} mt-1">Ver detalhes</a>
-                                @endif
+                                <div class="mt-1">
+                                    @if(!empty($event['url']))
+                                        <a href="{{ $event['url'] }}" class="btn btn-xs btn-outline-{{ $event['color'] }}">Ver detalhes</a>
+                                    @endif
+                                    @if(!empty($event['pdf_url']))
+                                        <a href="{{ $event['pdf_url'] }}" class="btn btn-xs btn-danger ml-1"><i class="fas fa-file-pdf mr-1"></i>Abrir PDF</a>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </div>

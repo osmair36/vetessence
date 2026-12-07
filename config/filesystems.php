@@ -35,6 +35,12 @@ return [
             'root' => storage_path('app'),
         ],
 
+        'private_exams' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/exam-attachments'),
+            'visibility' => 'private',
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
