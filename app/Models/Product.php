@@ -21,6 +21,18 @@ class Product extends Model
         'other' => 'Outro',
     ];
 
+    public const SCHEDULE_SINGLE = 'single';
+    public const SCHEDULE_FIXED_SERIES = 'fixed_series';
+    public const SCHEDULE_RECURRING = 'recurring';
+    public const SCHEDULE_SERIES_THEN_BOOSTER = 'series_then_booster';
+
+    public const SCHEDULE_MODES = [
+        self::SCHEDULE_SINGLE => 'Dose única (sem reaplicação)',
+        self::SCHEDULE_FIXED_SERIES => 'Série finita de doses (ex.: 3 doses e encerra)',
+        self::SCHEDULE_SERIES_THEN_BOOSTER => 'Série inicial + reforço periódico (ex.: 3 doses + anual)',
+        self::SCHEDULE_RECURRING => 'Uso recorrente contínuo (ex.: a cada 35 dias)',
+    ];
+
     protected $fillable = [
         'category_id', 'supplier_id', 'product_type', 'sku', 'barcode', 'batch_number',
         'lot_number', 'name', 'manufacturer', 'description', 'unit', 'cost_price',
@@ -29,6 +41,8 @@ class Product extends Model
         'requires_container_tracking', 'opened_use_days', 'reconstituted_use_days',
         'active_ingredient', 'presentation', 'usage_instructions',
         'target_species', 'reapplication_interval', 'reapplication_unit',
+        'dose_schedule_mode', 'total_doses', 'booster_interval_value',
+        'booster_interval_unit', 'auto_schedule_remaining_doses',
         'expiration_date', 'is_active',
         'ncm', 'cest', 'cfop', 'cst', 'csosn', 'ibpt_percentage',
         'weight_kg', 'icms_origin', 'icms_cst', 'icms_modbc',
@@ -51,6 +65,9 @@ class Product extends Model
         'opened_use_days' => 'integer',
         'reconstituted_use_days' => 'integer',
         'reapplication_interval' => 'integer',
+        'total_doses' => 'integer',
+        'booster_interval_value' => 'integer',
+        'auto_schedule_remaining_doses' => 'boolean',
         'expiration_date' => 'date',
         'is_active' => 'boolean',
         'ibpt_percentage' => 'decimal:2',
@@ -95,6 +112,54 @@ class Product extends Model
     public function getProductTypeLabelAttribute(): string
     {
         return self::PRODUCT_TYPES[$this->product_type] ?? ($this->category?->name ?? 'Geral');
+    }
+
+    public function getResolvedScheduleModeAttribute(): ?string
+    {
+        if (!empty($this->dose_schedule_mode)) {
+            return $this->dose_schedule_mode;
+        }
+        if (($this->total_doses ?? 0) > 1 && ($this->reapplication_interval ?? 0) > 0 && !empty($this->reapplication_unit)) {
+            if (($this->booster_interval_value ?? 0) > 0 && !empty($this->booster_interval_unit)) {
+                return self::SCHEDULE_SERIES_THEN_BOOSTER;
+            }
+            return self::SCHEDULE_FIXED_SERIES;
+        }
+        if (($this->reapplication_interval ?? 0) > 0 && !empty($this->reapplication_unit)) {
+            return self::SCHEDULE_RECURRING;
+        }
+        return null;
+    }
+
+    public function getDoseScheduleSummaryAttribute(): ?string
+    {
+        $mode = $this->resolved_schedule_mode;
+        if (!$mode) {
+            return null;
+        }
+
+        $fmt = function (?int $v, ?string $u): string {
+            if (!$v || !$u) return '';
+            return match ($u) {
+                'days' => $v === 1 ? '1 dia' : "{$v} dias",
+                'weeks' => $v === 1 ? '1 semana' : "{$v} semanas",
+                'months' => $v === 1 ? '1 mês' : "{$v} meses",
+                default => "{$v} {$u}",
+            };
+        };
+
+        $intLabel = $fmt($this->reapplication_interval, $this->reapplication_unit);
+        $boosterLabel = $fmt($this->booster_interval_value, $this->booster_interval_unit);
+
+        return match ($mode) {
+            self::SCHEDULE_SINGLE => 'Dose única',
+            self::SCHEDULE_FIXED_SERIES => ($this->total_doses ?: 1) . ' doses' . ($intLabel ? " a cada {$intLabel}" : ''),
+            self::SCHEDULE_SERIES_THEN_BOOSTER => ($this->total_doses ?: 1) . ' doses'
+                . ($intLabel ? " a cada {$intLabel}" : '')
+                . ($boosterLabel ? " + reforço a cada {$boosterLabel}" : ''),
+            self::SCHEDULE_RECURRING => 'Recorrente' . ($intLabel ? " a cada {$intLabel}" : ''),
+            default => null,
+        };
     }
 
     public function getIsExpiredAttribute(): bool

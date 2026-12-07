@@ -175,7 +175,7 @@ class VaccinationController extends Controller
 
         $rules = [
             'pet_id' => 'required|exists:pets,id',
-            'record_type' => 'required|in:vaccine,dewormer,antiparasitic',
+            'record_type' => 'required|in:vaccine,dewormer,antiparasitic,medication',
             'parasite_subtype' => 'nullable|string|max:50',
             'vaccine' => 'required|string|max:150',
             'active_ingredient' => 'nullable|string|max:200',
@@ -192,6 +192,8 @@ class VaccinationController extends Controller
             'medical_record_id' => 'nullable|exists:medical_records,id',
             'notes' => 'nullable|string',
             'complete_vaccination_id' => 'nullable|exists:vaccinations,id',
+            'planned_dates' => 'nullable|array',
+            'planned_dates.*' => 'nullable|date',
         ];
 
         if ($isSeriesMode) {
@@ -201,14 +203,18 @@ class VaccinationController extends Controller
         }
 
         $validated = $request->validate($rules, [
-            'record_type.required' => 'Selecione a classificação do registro (Vacina, Vermífugo ou Antiparasitário).',
-            'record_type.in' => 'Classificação inválida. Escolha Vacina, Vermífugo ou Antiparasitário.',
+            'record_type.required' => 'Selecione a classificação do registro (Vacina, Vermífugo, Antiparasitário ou Medicamento).',
+            'record_type.in' => 'Classificação inválida. Escolha Vacina, Vermífugo, Antiparasitário ou Medicamento.',
         ]);
 
         $explicitPendingId = $validated['complete_vaccination_id'] ?? null;
         $wasManual = (bool) ($validated['next_date_manual'] ?? false);
         $recordType = $validated['record_type'];
-        $scheduleContext = $recordType === Vaccination::TYPE_VACCINE ? 'vaccination' : 'parasite_control';
+        $scheduleContext = match ($recordType) {
+            Vaccination::TYPE_VACCINE => 'vaccination',
+            Vaccination::TYPE_MEDICATION => 'general',
+            default => 'parasite_control',
+        };
 
         $product = !empty($validated['product_id']) ? Product::find($validated['product_id']) : null;
         $pet = Pet::find($validated['pet_id']);
@@ -216,7 +222,7 @@ class VaccinationController extends Controller
 
         $lab = $validated['laboratory'] ?? $validated['manufacturer'] ?? null;
         $batch = $validated['batch'] ?? $validated['lot'] ?? null;
-        $parasiteSubtype = $recordType === Vaccination::TYPE_VACCINE
+        $parasiteSubtype = in_array($recordType, [Vaccination::TYPE_VACCINE, Vaccination::TYPE_MEDICATION], true)
             ? null
             : ($validated['parasite_subtype'] ?? ($recordType === Vaccination::TYPE_DEWORMER ? 'intestinal' : null));
 
@@ -295,9 +301,21 @@ class VaccinationController extends Controller
 
         $groupId = (string) Str::uuid();
         $baseDate = Carbon::parse($validated['date'])->startOfDay();
+        $customPlannedDates = collect($validated['planned_dates'] ?? [])
+            ->filter(fn ($d) => is_string($d) && trim($d) !== '')
+            ->values()
+            ->all();
         $createdCount = 0;
         $skippedDuplicates = 0;
         $firstAppliedModel = null;
+
+        $formatSeriesDose = function (?string $rawDose, int $seq, int $total): string {
+            $trimmed = trim((string) ($rawDose ?? ''));
+            if ($trimmed === '' || preg_match('/^\d+\s*ª\s*dose(\s*\(\d+\/\d+\))?$/iu', $trimmed)) {
+                return "{$seq}ª dose ({$seq}/{$total})";
+            }
+            return $trimmed;
+        };
 
         DB::transaction(function () use (
             $baseAttributes,
@@ -308,6 +326,8 @@ class VaccinationController extends Controller
             $intervalDaysApprox,
             $groupId,
             $firstAlreadyApplied,
+            $customPlannedDates,
+            $formatSeriesDose,
             $scheduleService,
             &$createdCount,
             &$skippedDuplicates,
@@ -315,16 +335,28 @@ class VaccinationController extends Controller
         ) {
             $dates = [];
             $cursor = $baseDate->copy();
+            $createdScheduledCount = 0;
 
             if ($firstAlreadyApplied) {
                 $total = $count + 1;
-                $firstNext = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit);
+                for ($i = 1; $i <= $count; $i++) {
+                    if (!empty($customPlannedDates[$i - 1])) {
+                        $cursor = Carbon::parse($customPlannedDates[$i - 1])->startOfDay();
+                    } else {
+                        $cursor = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit) ?? $cursor->copy()->addDays($intervalDaysApprox);
+                    }
+                    $dates[] = ['seq' => $i + 1, 'total' => $total, 'date' => $cursor->copy()];
+                }
+
+                $firstNext = $dates[0]['date'] ?? $scheduleService->addInterval($baseDate, $intervalVal, $intervalUnit);
 
                 $firstAppliedModel = Vaccination::create(array_merge($baseAttributes, [
-                    'date' => $cursor->format('Y-m-d'),
-                    'scheduled_date' => $cursor->format('Y-m-d'),
+                    'dose' => $formatSeriesDose($baseAttributes['dose'] ?? null, 1, $total),
+                    'date' => $baseDate->format('Y-m-d'),
+                    'scheduled_date' => $baseDate->format('Y-m-d'),
                     'next_date' => $firstNext?->format('Y-m-d'),
                     'status' => Vaccination::STATUS_APPLIED,
+                    'followup_status' => $firstNext ? Vaccination::FOLLOWUP_PENDING : Vaccination::FOLLOWUP_NONE,
                     'schedule_group_id' => $groupId,
                     'sequence_number' => 1,
                     'sequence_total' => $total,
@@ -332,14 +364,11 @@ class VaccinationController extends Controller
                     'completed_at' => now(),
                 ]));
                 $createdCount++;
-
-                for ($i = 1; $i <= $count; $i++) {
-                    $cursor = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit) ?? $cursor->copy()->addDays($intervalDaysApprox);
-                    $dates[] = ['seq' => $i + 1, 'total' => $total, 'date' => $cursor->copy()];
-                }
             } else {
                 for ($i = 0; $i < $count; $i++) {
-                    if ($i > 0) {
+                    if (!empty($customPlannedDates[$i])) {
+                        $cursor = Carbon::parse($customPlannedDates[$i])->startOfDay();
+                    } elseif ($i > 0) {
                         $cursor = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit) ?? $cursor->copy()->addDays($intervalDaysApprox);
                     }
                     $dates[] = ['seq' => $i + 1, 'total' => $count, 'date' => $cursor->copy()];
@@ -363,6 +392,7 @@ class VaccinationController extends Controller
                 }
 
                 Vaccination::create(array_merge($baseAttributes, [
+                    'dose' => $formatSeriesDose($baseAttributes['dose'] ?? null, (int) $entry['seq'], (int) $entry['total']),
                     'date' => null,
                     'scheduled_date' => $targetDateStr,
                     'next_date' => $nextInSeries,
@@ -376,6 +406,13 @@ class VaccinationController extends Controller
                     'interval_days' => $intervalDaysApprox,
                 ]));
                 $createdCount++;
+                $createdScheduledCount++;
+            }
+
+            // Anti-duplicação de notificação: quando as doses futuras planejadas existem como registros próprios (status=scheduled),
+            // a 1ª dose já aplicada marca followup_status=completed para que apenas a próxima dose planejada dispare lembretes.
+            if ($firstAppliedModel && $createdScheduledCount > 0) {
+                $firstAppliedModel->update(['followup_status' => Vaccination::FOLLOWUP_COMPLETED]);
             }
         });
 
@@ -436,7 +473,7 @@ class VaccinationController extends Controller
         }
 
         $validated = $request->validate([
-            'record_type' => 'nullable|in:vaccine,dewormer,antiparasitic',
+            'record_type' => 'nullable|in:vaccine,dewormer,antiparasitic,medication',
             'parasite_subtype' => 'nullable|string|max:50',
             'vaccine' => 'required|string|max:150',
             'active_ingredient' => 'nullable|string|max:200',
@@ -460,7 +497,7 @@ class VaccinationController extends Controller
         $validated['record_type'] = $validated['record_type'] ?? ($vaccination->record_type ?? Vaccination::TYPE_VACCINE);
         $validated['vaccine'] = trim($validated['vaccine']);
 
-        if ($validated['record_type'] === Vaccination::TYPE_VACCINE) {
+        if (in_array($validated['record_type'], [Vaccination::TYPE_VACCINE, Vaccination::TYPE_MEDICATION], true)) {
             $validated['parasite_subtype'] = null;
         }
 
@@ -477,7 +514,11 @@ class VaccinationController extends Controller
         if (!$isScheduled && !empty($validated['date'])) {
             $product = !empty($validated['product_id']) ? Product::find($validated['product_id']) : null;
             $pet = Pet::find($vaccination->pet_id);
-            $ctx = $validated['record_type'] === Vaccination::TYPE_VACCINE ? 'vaccination' : 'parasite_control';
+            $ctx = match ($validated['record_type']) {
+                Vaccination::TYPE_VACCINE => 'vaccination',
+                Vaccination::TYPE_MEDICATION => 'general',
+                default => 'parasite_control',
+            };
             $validated['next_date'] = app(ApplicationScheduleService::class)->resolveNextDateForPersistence(
                 $validated['next_date'] ?? null,
                 $wasManual,
@@ -505,6 +546,8 @@ class VaccinationController extends Controller
 
     /**
      * Confirma uma aplicação planejada como efetivamente realizada (sem alterar aplicações anteriores).
+     * Se houver doses futuras na mesma série e shift_subsequent estiver ativo, desloca proporcionalmente as próximas datas.
+     * Ao confirmar a última dose da série, agenda reforço pós-série apenas se configurado no produto; caso contrário encerra a série sem falsos alertas.
      */
     public function confirmApplication(Request $request, Vaccination $vaccination)
     {
@@ -518,24 +561,108 @@ class VaccinationController extends Controller
             'batch' => 'nullable|string|max:50',
             'dose' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
+            'shift_subsequent' => 'nullable|boolean',
         ]);
 
         $batch = $validated['batch'] ?? $vaccination->batch;
+        $appliedDate = Carbon::parse($validated['application_date'])->startOfDay();
+        $originalScheduled = $vaccination->scheduled_date ? $vaccination->scheduled_date->copy()->startOfDay() : null;
+        $shiftSubsequent = $request->boolean('shift_subsequent', false);
+        $scheduleService = app(ApplicationScheduleService::class);
+        $shiftedCount = 0;
 
-        $vaccination->update([
-            'status' => Vaccination::STATUS_APPLIED,
-            'date' => $validated['application_date'],
-            'vet_id' => $validated['vet_id'] ?? $vaccination->vet_id ?? auth()->id(),
-            'batch' => $batch,
-            'lot' => $batch,
-            'dose' => $validated['dose'] ?? $vaccination->dose,
-            'notes' => $validated['notes'] ?? $vaccination->notes,
-            'completed_at' => now(),
-            'followup_status' => $vaccination->next_date ? Vaccination::FOLLOWUP_PENDING : Vaccination::FOLLOWUP_NONE,
-        ]);
+        DB::transaction(function () use (
+            $vaccination,
+            $validated,
+            $batch,
+            $appliedDate,
+            $originalScheduled,
+            $shiftSubsequent,
+            $scheduleService,
+            &$shiftedCount
+        ) {
+            $subsequent = collect();
+            if ($vaccination->schedule_group_id) {
+                $subsequent = Vaccination::where('schedule_group_id', $vaccination->schedule_group_id)
+                    ->where('status', Vaccination::STATUS_SCHEDULED)
+                    ->where('id', '!=', $vaccination->id)
+                    ->when($vaccination->sequence_number, fn ($q) => $q->where('sequence_number', '>', $vaccination->sequence_number))
+                    ->orderBy('sequence_number')
+                    ->orderBy('scheduled_date')
+                    ->get();
+            }
+
+            if ($shiftSubsequent && $originalScheduled && $subsequent->isNotEmpty()) {
+                $deltaDays = (int) $originalScheduled->diffInDays($appliedDate, false);
+                if ($deltaDays !== 0) {
+                    foreach ($subsequent as $item) {
+                        if ($item->scheduled_date) {
+                            $newScheduled = $item->scheduled_date->copy()->addDays($deltaDays);
+                            $newNext = $item->next_date ? $item->next_date->copy()->addDays($deltaDays) : null;
+                            $item->update([
+                                'scheduled_date' => $newScheduled->format('Y-m-d'),
+                                'next_date' => $newNext?->format('Y-m-d'),
+                            ]);
+                            $shiftedCount++;
+                        }
+                    }
+                    $subsequent = $subsequent->fresh();
+                }
+            }
+
+            $finalNextDate = $vaccination->next_date?->format('Y-m-d');
+            $finalFollowupStatus = Vaccination::FOLLOWUP_COMPLETED;
+
+            if ($subsequent->isNotEmpty()) {
+                // Próxima dose planejada assume os lembretes (anti-duplicação)
+                $firstRemaining = $subsequent->first();
+                $finalNextDate = $firstRemaining?->scheduled_date?->format('Y-m-d') ?? $finalNextDate;
+                $finalFollowupStatus = Vaccination::FOLLOWUP_COMPLETED;
+            } else {
+                // Última dose da série (ou dose planejada avulsa)
+                $product = $vaccination->product_id ? Product::find($vaccination->product_id) : null;
+                $mode = $product?->resolved_schedule_mode;
+
+                if ($product && $product->booster_interval_value && $product->booster_interval_unit) {
+                    $boosterDate = $scheduleService->addInterval(
+                        $appliedDate,
+                        (int) $product->booster_interval_value,
+                        (string) $product->booster_interval_unit
+                    );
+                    $finalNextDate = $boosterDate?->format('Y-m-d');
+                    $finalFollowupStatus = $finalNextDate ? Vaccination::FOLLOWUP_PENDING : Vaccination::FOLLOWUP_COMPLETED;
+                } elseif ($product && $mode === Product::SCHEDULE_RECURRING && $product->reapplication_interval && $product->reapplication_unit) {
+                    $recDate = $scheduleService->addInterval(
+                        $appliedDate,
+                        (int) $product->reapplication_interval,
+                        (string) $product->reapplication_unit
+                    );
+                    $finalNextDate = $recDate?->format('Y-m-d');
+                    $finalFollowupStatus = $finalNextDate ? Vaccination::FOLLOWUP_PENDING : Vaccination::FOLLOWUP_COMPLETED;
+                } elseif ($product && in_array($mode, [Product::SCHEDULE_FIXED_SERIES, Product::SCHEDULE_SINGLE], true)) {
+                    $finalNextDate = null;
+                    $finalFollowupStatus = Vaccination::FOLLOWUP_COMPLETED;
+                } else {
+                    $finalFollowupStatus = $finalNextDate ? Vaccination::FOLLOWUP_PENDING : Vaccination::FOLLOWUP_COMPLETED;
+                }
+            }
+
+            $vaccination->update([
+                'status' => Vaccination::STATUS_APPLIED,
+                'date' => $appliedDate->format('Y-m-d'),
+                'next_date' => $finalNextDate,
+                'vet_id' => $validated['vet_id'] ?? $vaccination->vet_id ?? auth()->id(),
+                'batch' => $batch,
+                'lot' => $batch,
+                'dose' => $validated['dose'] ?? $vaccination->dose,
+                'notes' => $validated['notes'] ?? $vaccination->notes,
+                'completed_at' => now(),
+                'followup_status' => $finalFollowupStatus,
+            ]);
+        });
 
         // Baixa estoque no momento em que a aplicação planejada é efetivamente realizada
-        event(new ProcedurePerformed($vaccination));
+        event(new ProcedurePerformed($vaccination->fresh()));
 
         $targetUrl = safe_return_to(
             $request->input('return_to'),
@@ -544,7 +671,12 @@ class VaccinationController extends Controller
             'card-vacinas'
         );
 
-        return redirect()->to($targetUrl)->with('success', 'Aplicação confirmada e registrada no histórico do animal!');
+        $msg = 'Aplicação confirmada e registrada no histórico do animal!';
+        if ($shiftedCount > 0) {
+            $msg .= " {$shiftedCount} dose(s) futura(s) desta série foram recalculadas automaticamente.";
+        }
+
+        return redirect()->to($targetUrl)->with('success', $msg);
     }
 
     /**
@@ -727,8 +859,9 @@ class VaccinationController extends Controller
             'vaccine' => 'Histórico de Vacinação do Paciente',
             'dewormer' => 'Histórico de Vermifugação do Paciente',
             'antiparasitic' => 'Histórico de Controle Antiparasitário',
+            'medication' => 'Histórico de Aplicações de Medicamentos do Paciente',
             'parasites' => 'Histórico de Vermifugação e Controle de Parasitas',
-            default => 'Histórico Preventivo Unificado (Vacinas, Vermífugos e Antiparasitários)',
+            default => 'Histórico Preventivo Unificado (Vacinas, Vermífugos, Antiparasitários e Medicamentos)',
         };
 
         return view('vaccinations.preventive-history-print', [
@@ -763,8 +896,9 @@ class VaccinationController extends Controller
             'vaccine' => 'Histórico de Vacinação do Paciente',
             'dewormer' => 'Histórico de Vermifugação do Paciente',
             'antiparasitic' => 'Histórico de Controle Antiparasitário',
+            'medication' => 'Histórico de Aplicações de Medicamentos do Paciente',
             'parasites' => 'Histórico de Vermifugação e Controle de Parasitas',
-            default => 'Histórico Preventivo Unificado (Vacinas, Vermífugos e Antiparasitários)',
+            default => 'Histórico Preventivo Unificado (Vacinas, Vermífugos, Antiparasitários e Medicamentos)',
         };
 
         $filename = 'historico-preventivo-' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '-', $pet->name)) . '-' . $pet->id;

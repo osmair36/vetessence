@@ -218,6 +218,7 @@
                 $cntVac = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'vaccine')->count();
                 $cntDew = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'dewormer')->count();
                 $cntAnt = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'antiparasitic')->count();
+                $cntMed = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'medication')->count();
                 $cntSch = $allPreventives->filter(fn ($v) => ($v->status ?? 'applied') === 'scheduled')->count();
                 $cntOvd = $allPreventives->filter(fn ($v) => $v->is_overdue)->count();
             @endphp
@@ -242,6 +243,9 @@
                     <button type="button" class="btn btn-xs btn-outline-primary js-prev-filter" data-filter="vaccine">Vacinas ({{ $cntVac }})</button>
                     <button type="button" class="btn btn-xs btn-outline-info js-prev-filter" data-filter="dewormer">Vermífugos ({{ $cntDew }})</button>
                     <button type="button" class="btn btn-xs btn-outline-warning js-prev-filter" data-filter="antiparasitic">Antiparasitários ({{ $cntAnt }})</button>
+                    @if($cntMed > 0)
+                        <button type="button" class="btn btn-xs btn-outline-secondary js-prev-filter" data-filter="medication">Medicamentos ({{ $cntMed }})</button>
+                    @endif
                     @if($cntSch > 0)
                         <button type="button" class="btn btn-xs btn-outline-secondary js-prev-filter" data-filter="scheduled">Planejadas ({{ $cntSch }})</button>
                     @endif

@@ -17,11 +17,13 @@ class Vaccination extends Model
     public const TYPE_VACCINE = 'vaccine';
     public const TYPE_DEWORMER = 'dewormer';
     public const TYPE_ANTIPARASITIC = 'antiparasitic';
+    public const TYPE_MEDICATION = 'medication';
 
     public const VALID_RECORD_TYPES = [
         self::TYPE_VACCINE,
         self::TYPE_DEWORMER,
         self::TYPE_ANTIPARASITIC,
+        self::TYPE_MEDICATION,
     ];
 
     public const STATUS_APPLIED = 'applied';
@@ -169,6 +171,7 @@ class Vaccination extends Model
         return match ($this->record_type ?? self::TYPE_VACCINE) {
             self::TYPE_DEWORMER => 'Vermífugo',
             self::TYPE_ANTIPARASITIC => 'Antiparasitário',
+            self::TYPE_MEDICATION => 'Medicamento / Aplicação',
             default => 'Vacina',
         };
     }
@@ -178,6 +181,7 @@ class Vaccination extends Model
         return match ($this->record_type ?? self::TYPE_VACCINE) {
             self::TYPE_DEWORMER => 'info',
             self::TYPE_ANTIPARASITIC => 'warning',
+            self::TYPE_MEDICATION => 'purple',
             default => 'primary',
         };
     }
@@ -365,10 +369,55 @@ class Vaccination extends Model
 
     public function scopeOpenPending($query)
     {
-        return $query->where('status', '!=', self::STATUS_CANCELLED)
+        $hasScheduledCol = Schema::hasColumn('vaccinations', 'scheduled_date');
+
+        return $query->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', '!=', self::STATUS_CANCELLED);
+            })
             ->where('followup_status', self::FOLLOWUP_PENDING)
-            ->whereNotNull('next_date')
+            ->where(function ($q) use ($hasScheduledCol) {
+                if ($hasScheduledCol) {
+                    $q->where(function ($sub) {
+                        $sub->where('status', self::STATUS_SCHEDULED)
+                            ->whereNotNull('scheduled_date');
+                    })->orWhere(function ($sub) {
+                        $sub->where(function ($ns) {
+                                $ns->whereNull('status')->orWhere('status', '!=', self::STATUS_SCHEDULED);
+                            })
+                            ->whereNotNull('next_date');
+                    });
+                } else {
+                    $q->whereNotNull('next_date');
+                }
+            })
             ->whereHas('pet', fn ($q) => $q->where('is_active', true));
+    }
+
+    /**
+     * Filtra pela data efetiva de vencimento:
+     * - Para doses planejadas (status = scheduled): usa scheduled_date (inclusive na última dose da série!)
+     * - Para registros já aplicados (status = applied ou NULL legado): usa next_date
+     */
+    public function scopeWhereEffectiveDueDate($query, string $operator, string $date)
+    {
+        $hasScheduledCol = Schema::hasColumn('vaccinations', 'scheduled_date');
+        if (!$hasScheduledCol) {
+            return $query->whereDate('next_date', $operator, $date);
+        }
+
+        return $query->where(function ($q) use ($operator, $date) {
+            $q->where(function ($sub) use ($operator, $date) {
+                $sub->where('status', self::STATUS_SCHEDULED)
+                    ->whereNotNull('scheduled_date')
+                    ->whereDate('scheduled_date', $operator, $date);
+            })->orWhere(function ($sub) use ($operator, $date) {
+                $sub->where(function ($ns) {
+                        $ns->whereNull('status')->orWhere('status', '!=', self::STATUS_SCHEDULED);
+                    })
+                    ->whereNotNull('next_date')
+                    ->whereDate('next_date', $operator, $date);
+            });
+        });
     }
 
     public function seriesItems()

@@ -62,6 +62,9 @@
                         @if($prod->manufacturer)
                             <br><small class="text-muted">{{ $prod->manufacturer }}</small>
                         @endif
+                        @if($prod->dose_schedule_summary)
+                            <br><span class="badge badge-info mt-1" title="Esquema automático de doses"><i class="fas fa-calendar-check mr-1"></i>{{ $prod->dose_schedule_summary }}</span>
+                        @endif
                         @if($prod->isLowStock)
                             <span class="text-danger"><i class="fas fa-exclamation-triangle"></i> Baixo</span>
                         @endif
@@ -115,7 +118,7 @@
 
 <!-- Product Modal -->
 <div class="modal fade" id="productModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="productModalTitle">Novo Produto</h5>

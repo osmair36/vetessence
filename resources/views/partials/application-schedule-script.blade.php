@@ -52,6 +52,10 @@
                     '<i class="fas fa-sync-alt mr-1"></i>Aplicar sugestão do protocolo (' + escapeHtml(suggestion.next_date_formatted) + ')</button>';
             }
             feedbackEl.innerHTML = html;
+        } else if (state === 'completed') {
+            feedbackEl.innerHTML =
+                '<span class="badge badge-info mr-1"><i class="fas fa-check-circle mr-1"></i>Esquema concluído</span>' +
+                '<span class="text-muted">' + escapeHtml(message) + '</span>';
         } else if (state === 'none') {
             feedbackEl.innerHTML =
                 '<span class="badge badge-light border text-muted mr-1"><i class="fas fa-info-circle mr-1"></i>Sem protocolo</span>' +
@@ -149,6 +153,7 @@
 
             if (isManual) {
                 renderFeedback('manual', '', data);
+                document.dispatchEvent(new CustomEvent('schedule:calculated', { detail: data }));
                 return;
             }
 
@@ -163,8 +168,14 @@
                     nextDateEl.value = '';
                 }
                 lastAutoValue = null;
-                renderFeedback('none', data.message || 'Nenhum protocolo cadastrado para este produto. Informe a próxima data manualmente.');
+                if (data.series_completed) {
+                    renderFeedback('completed', data.message || 'Esquema concluído — sem nova reaplicação obrigatória.');
+                } else {
+                    renderFeedback('none', data.message || 'Nenhum protocolo cadastrado para este produto. Informe a próxima data manualmente.');
+                }
             }
+
+            document.dispatchEvent(new CustomEvent('schedule:calculated', { detail: data }));
         })
         .catch(() => {
             if (seq !== requestSeq) return;

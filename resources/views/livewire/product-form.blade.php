@@ -89,6 +89,93 @@
             </div>
         </div>
 
+        {{-- Esquema de Doses e Reaplicação Automática (Opcional — válido para TODOS os produtos) --}}
+        <div class="border rounded p-2 mb-3" style="background: #f4f8ff; border-color: #cfe2ff !important;">
+            <small class="font-weight-bold text-primary d-block mb-2">
+                <i class="fas fa-calendar-check mr-1"></i> Esquema de Doses e Reaplicação Automática <span class="font-weight-normal text-muted">(opcional — vacinas, vermífugos, antiparasitários ou medicamentos)</span>
+            </small>
+            <div class="row">
+                <div class="col-md-5">
+                    <div class="form-group mb-2">
+                        <label class="small mb-1">Modo do Esquema</label>
+                        <select wire:model.live="dose_schedule_mode" class="form-control form-control-sm @error('dose_schedule_mode') is-invalid @enderror">
+                            <option value="">— Automático / Sem esquema —</option>
+                            @foreach(\App\Models\Product::SCHEDULE_MODES as $mKey => $mLabel)
+                                <option value="{{ $mKey }}">{{ $mLabel }}</option>
+                            @endforeach
+                        </select>
+                        @error('dose_schedule_mode') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-group mb-2">
+                        <label class="small mb-1">Qtd. Doses</label>
+                        <input type="number" min="1" max="24" wire:model="total_doses" class="form-control form-control-sm @error('total_doses') is-invalid @enderror" placeholder="Ex: 3">
+                        @error('total_doses') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-group mb-2">
+                        <label class="small mb-1">Intervalo</label>
+                        <input type="number" min="1" max="3650" wire:model="reapplication_interval" class="form-control form-control-sm @error('reapplication_interval') is-invalid @enderror" placeholder="Ex: 21">
+                        @error('reapplication_interval') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group mb-2">
+                        <label class="small mb-1">Unidade</label>
+                        <select wire:model="reapplication_unit" class="form-control form-control-sm @error('reapplication_unit') is-invalid @enderror">
+                            <option value="">— Unidade —</option>
+                            <option value="days">Dias</option>
+                            <option value="weeks">Semanas</option>
+                            <option value="months">Meses</option>
+                        </select>
+                        @error('reapplication_unit') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group mb-1">
+                        <label class="small mb-1">Espécie Indicada</label>
+                        <select wire:model="target_species" class="form-control form-control-sm">
+                            <option value="">Todas as espécies</option>
+                            @foreach((config('species_active', config('species')) ?? []) as $key => $label)
+                                <option value="{{ $key }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group mb-1">
+                        <label class="small mb-1">Reforço pós-série <small class="text-muted">(opcional)</small></label>
+                        <input type="number" min="1" max="3650" wire:model="booster_interval_value" class="form-control form-control-sm @error('booster_interval_value') is-invalid @enderror" placeholder="Ex: 12 (anual)">
+                        @error('booster_interval_value') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group mb-1">
+                        <label class="small mb-1">Unidade do Reforço</label>
+                        <select wire:model="booster_interval_unit" class="form-control form-control-sm @error('booster_interval_unit') is-invalid @enderror">
+                            <option value="">— Sem reforço —</option>
+                            <option value="days">Dias</option>
+                            <option value="weeks">Semanas</option>
+                            <option value="months">Meses</option>
+                        </select>
+                        @error('booster_interval_unit') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+            </div>
+            <div class="mt-2">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" wire:model="auto_schedule_remaining_doses" class="custom-control-input" id="prodAutoScheduleDoses">
+                    <label class="custom-control-label small" for="prodAutoScheduleDoses">
+                        Projetar e agendar automaticamente as doses restantes ao lançar a 1ª aplicação
+                    </label>
+                </div>
+            </div>
+        </div>
+
         <div class="row">
             <div class="col-md-4">
                 <div class="form-group">
@@ -154,7 +241,7 @@
 
         <details class="border rounded p-2 mb-3">
             <summary class="small font-weight-bold text-muted" style="cursor: pointer;">
-                <i class="fas fa-sliders-h mr-1"></i> Unidades, Fracionamento e Protocolo de Reaplicação (Opcional)
+                <i class="fas fa-sliders-h mr-1"></i> Unidades e Fracionamento (Opcional)
             </summary>
             <div class="mt-2">
                 <div class="row">
@@ -185,39 +272,6 @@
                     <div class="col-md-4"><div class="custom-control custom-switch"><input type="checkbox" wire:model="requires_container_tracking" class="custom-control-input" id="prodContainer"><label class="custom-control-label small" for="prodContainer">Rastrear recipiente</label></div></div>
                     <div class="col-md-2"><label class="small mb-1">Após abertura (d)</label><input type="number" min="1" wire:model="opened_use_days" class="form-control form-control-sm" placeholder="5"></div>
                     <div class="col-md-2"><label class="small mb-1">Reconstituição (d)</label><input type="number" min="1" wire:model="reconstituted_use_days" class="form-control form-control-sm" placeholder="5"></div>
-                </div>
-                <hr class="my-2">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group mb-0">
-                            <label class="small mb-1">Espécie Indicada</label>
-                            <select wire:model="target_species" class="form-control form-control-sm">
-                                <option value="">Todas as espécies</option>
-                                @foreach((config('species_active', config('species')) ?? []) as $key => $label)
-                                    <option value="{{ $key }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-group mb-0">
-                            <label class="small mb-1">Intervalo de Reaplicação</label>
-                            <input type="number" min="1" max="3650" wire:model="reapplication_interval" class="form-control form-control-sm @error('reapplication_interval') is-invalid @enderror" placeholder="Ex: 35, 90, 12">
-                            @error('reapplication_interval') <span class="invalid-feedback">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-group mb-0">
-                            <label class="small mb-1">Unidade do Intervalo</label>
-                            <select wire:model="reapplication_unit" class="form-control form-control-sm @error('reapplication_unit') is-invalid @enderror">
-                                <option value="">— Sem periodicidade —</option>
-                                <option value="days">Dias</option>
-                                <option value="weeks">Semanas</option>
-                                <option value="months">Meses</option>
-                            </select>
-                            @error('reapplication_unit') <span class="invalid-feedback">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
                 </div>
             </div>
         </details>

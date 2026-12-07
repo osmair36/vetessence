@@ -2,6 +2,25 @@
 
 ## [Não versionado] — 2026-12-07
 
+## [v1.20.0] — 2026-12-07
+
+### Controle Automático de Doses, Projeção em Série e Notificações para Todos os Produtos
+- **Esquema completo de doses no cadastro de Produtos (`products`)**:
+  - Migration aditiva e reversível (`2026_12_07_160000_add_dose_schedule_fields_to_products_table`) adicionando os campos opcionais `dose_schedule_mode` (`single`, `fixed_series`, `recurring`, `series_then_booster`), `total_doses`, `booster_interval_value`, `booster_interval_unit` e `auto_schedule_remaining_doses` — mantendo apenas **Nome do Produto** obrigatório.
+  - Card visível **"Esquema de Doses e Reaplicação Automática (Opcional)"** em `ProductForm` (Livewire) e `ProductController`, com exibição de resumo (`dose_schedule_summary`) na listagem e visualização de produtos.
+- **4ª classificação explícita no módulo unificado (`Medicamento / Aplicação`)**:
+  - Adicionado o tipo `medication` (`Medicamento / Aplicação`) em `Vaccination`, `VaccinationController`, telas de criação/edição/listagem e ficha do animal (`pets/show.blade.php`), mantendo a **Carteira de Vacinação** e o **Certificado de Vacinação** 100% isolados exclusivamente para registros `vaccine` aplicados.
+- **Motor de projeção completa de doses (`ApplicationScheduleService::projectDoseSchedule`)**:
+  - Calcula automaticamente a etapa atual (`1ª dose (1/3)`), quantidade de doses restantes, todas as datas futuras projetadas, reforço pós-série (quando configurado) e reconhecimento de séries concluídas ou produtos de dose única (sem sugerir próxima data desnecessária).
+- **Pré-preenchimento automático em série no lançamento (`vaccinations/create`)**:
+  - Ao escolher um produto multi-dose com projeção automática ativa, o formulário sugere a classificação, preenche o rótulo da dose, ativa automaticamente a série futura com intervalo/unidade/quantidade preenchidos e exibe datas futuras editáveis (`planned_dates[]`) antes de salvar.
+  - Anti-duplicação inteligente: ao salvar uma série onde a 1ª dose já foi aplicada e as doses 2..N são criadas como planejadas (`status = 'scheduled'`), a 1ª dose tem `followup_status = 'completed'` e o estoque é baixado apenas na aplicação efetiva.
+- **Correção da Central de Notificações WhatsApp e Dashboard para doses planejadas**:
+  - Corrigidos `Vaccination::scopeOpenPending()`, `scopeWhereEffectiveDueDate()` e `VaccinationNotificationCenterService` (`getDashboardStats`, `getTodayVaccinations`, `getVaccinationsByBucket`, `prepareReminders`, `sendManualWhatsApp`, `dispatchPendingReminders`) para utilizarem a data efetiva de vencimento (`scheduled_date` para doses planejadas e `next_date` para registros aplicados), garantindo que inclusive a **última dose de uma série** (`next_date = NULL`) apareça no Dashboard e dispare lembretes automáticos.
+  - Mensagens WhatsApp agora adaptam a terminologia para `💊 Medicamento:` e incluem a etapa da dose (ex.: `2ª dose (2/3)`).
+- **Confirmação inteligente com recálculo em cascata (`vaccinations.confirm`)**:
+  - Ao confirmar uma dose planejada em data diferente da prevista, a opção pré-marcada **"Recalcular automaticamente as datas das próximas doses restantes"** (`shift_subsequent`) desloca proporcionalmente todas as doses futuras da série.
+  - Ao confirmar a última dose, agenda reforço pós-série automaticamente se configurado no produto (`series_then_booster` / `recurring`) ou encerra a série (`followup_status = 'completed'`, `next_date = NULL`) sem gerar falsos alertas de atraso.
 ## [v1.19.1] — 2026-12-07
 
 ### Instalador Windows

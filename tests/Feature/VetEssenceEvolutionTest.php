@@ -538,8 +538,10 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasColumn('products', 'manufacturer'));
         $this->assertTrue(Schema::hasTable('product_expiry_alerts'));
         $this->assertTrue(Schema::hasColumn('prescription_items', 'frequency_hours'));
+        $this->assertTrue(Schema::hasColumn('products', 'dose_schedule_mode'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 8]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 9]));
+        $this->assertFalse(Schema::hasColumn('products', 'dose_schedule_mode'));
         $this->assertFalse(Schema::hasTable('product_expiry_alerts'));
         $this->assertFalse(Schema::hasColumn('users', 'can_login'));
         $this->assertFalse(Schema::hasColumn('vaccinations', 'record_type'));
@@ -549,6 +551,7 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertFalse(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
 
         $this->assertSame(0, Artisan::call('migrate'));
+        $this->assertTrue(Schema::hasColumn('products', 'dose_schedule_mode'));
         $this->assertTrue(Schema::hasTable('prescription_items'));
         $this->assertTrue(Schema::hasColumn('prescription_items', 'frequency_hours'));
         $this->assertTrue(Schema::hasTable('product_expiry_alerts'));

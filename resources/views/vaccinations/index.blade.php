@@ -30,6 +30,7 @@
                         <option value="vaccine" {{ request('record_type') === 'vaccine' ? 'selected' : '' }}>Vacina</option>
                         <option value="dewormer" {{ request('record_type') === 'dewormer' ? 'selected' : '' }}>Vermífugo</option>
                         <option value="antiparasitic" {{ request('record_type') === 'antiparasitic' ? 'selected' : '' }}>Antiparasitário</option>
+                        <option value="medication" {{ request('record_type') === 'medication' ? 'selected' : '' }}>Medicamento / Aplicação</option>
                     </select>
                 </div>
                 <div class="col-md-2 mb-2">

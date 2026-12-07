@@ -38,6 +38,11 @@ class ProductForm extends Component
     public $target_species = '';
     public $reapplication_interval = '';
     public $reapplication_unit = '';
+    public $dose_schedule_mode = '';
+    public $total_doses = '';
+    public $booster_interval_value = '';
+    public $booster_interval_unit = '';
+    public $auto_schedule_remaining_doses = true;
     public $batch_number = '';
     public $lot_number = '';
     public $expiration_date = '';
@@ -75,6 +80,11 @@ class ProductForm extends Component
             'target_species' => 'nullable|string|max:50',
             'reapplication_interval' => 'nullable|integer|min:1|max:3650',
             'reapplication_unit' => 'nullable|in:days,weeks,months|required_with:reapplication_interval',
+            'dose_schedule_mode' => 'nullable|in:single,fixed_series,recurring,series_then_booster',
+            'total_doses' => 'nullable|integer|min:1|max:24',
+            'booster_interval_value' => 'nullable|integer|min:1|max:3650',
+            'booster_interval_unit' => 'nullable|in:days,weeks,months|required_with:booster_interval_value',
+            'auto_schedule_remaining_doses' => 'boolean',
             'batch_number' => 'nullable|string|max:100',
             'lot_number' => 'nullable|string|max:100',
             'expiration_date' => 'nullable|date',
@@ -126,6 +136,11 @@ class ProductForm extends Component
         $this->target_species = (string) ($product->target_species ?? '');
         $this->reapplication_interval = (string) ($product->reapplication_interval ?? '');
         $this->reapplication_unit = (string) ($product->reapplication_unit ?? '');
+        $this->dose_schedule_mode = (string) ($product->dose_schedule_mode ?? '');
+        $this->total_doses = $product->total_doses !== null ? (string) $product->total_doses : '';
+        $this->booster_interval_value = $product->booster_interval_value !== null ? (string) $product->booster_interval_value : '';
+        $this->booster_interval_unit = (string) ($product->booster_interval_unit ?? '');
+        $this->auto_schedule_remaining_doses = $product->auto_schedule_remaining_doses !== null ? (bool) $product->auto_schedule_remaining_doses : true;
         $this->batch_number = $product->batch_number ?? '';
         $this->lot_number = $product->lot_number ?? '';
         $this->expiration_date = $product->expiration_date ? $product->expiration_date->format('Y-m-d') : '';
@@ -162,6 +177,11 @@ class ProductForm extends Component
         $this->target_species = '';
         $this->reapplication_interval = '';
         $this->reapplication_unit = '';
+        $this->dose_schedule_mode = '';
+        $this->total_doses = '';
+        $this->booster_interval_value = '';
+        $this->booster_interval_unit = '';
+        $this->auto_schedule_remaining_doses = true;
         $this->stock = '';
         $this->batch_number = '';
         $this->lot_number = '';
@@ -180,6 +200,7 @@ class ProductForm extends Component
             'dispensing_unit', 'package_quantity', 'opened_use_days', 'reconstituted_use_days',
             'active_ingredient', 'presentation', 'usage_instructions', 'description',
             'target_species', 'reapplication_interval', 'reapplication_unit',
+            'dose_schedule_mode', 'total_doses', 'booster_interval_value', 'booster_interval_unit',
             'batch_number', 'lot_number', 'expiration_date', 'stock',
         ] as $field) {
             if (is_string($this->$field) && trim($this->$field) === '') {
@@ -226,6 +247,14 @@ class ProductForm extends Component
             $data['product_type'] = $this->product_type ?: null;
             $data['presentation'] = $this->presentation ?: null;
             $data['usage_instructions'] = $this->usage_instructions ?: null;
+        }
+
+        if (Schema::hasColumn('products', 'dose_schedule_mode')) {
+            $data['dose_schedule_mode'] = $this->dose_schedule_mode ?: null;
+            $data['total_doses'] = $this->total_doses !== null ? (int) $this->total_doses : null;
+            $data['booster_interval_value'] = $this->booster_interval_value !== null ? (int) $this->booster_interval_value : null;
+            $data['booster_interval_unit'] = $this->booster_interval_value !== null ? ($this->booster_interval_unit ?: null) : null;
+            $data['auto_schedule_remaining_doses'] = (bool) $this->auto_schedule_remaining_doses;
         }
 
         if ($this->productId) {

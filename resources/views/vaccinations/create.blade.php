@@ -1,4 +1,4 @@
-@extends('layouts.adminlte', ['title' => 'Registrar Vacina, Vermífugo ou Antiparasitário'])
+@extends('layouts.adminlte', ['title' => 'Registrar Vacina, Vermífugo, Antiparasitário ou Medicamento'])
 
 @section('content')
 @php
@@ -25,7 +25,7 @@
             @endif
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title"><i class="fas fa-syringe mr-1"></i> Registrar / Programar Vacina, Vermífugo ou Antiparasitário</h3>
+                    <h3 class="card-title"><i class="fas fa-syringe mr-1"></i> Registrar / Programar Vacina, Vermífugo, Antiparasitário ou Medicamento</h3>
                     <div class="card-tools">
                         <a href="{{ $cancelUrl }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
                     </div>
@@ -43,6 +43,7 @@
                                     <option value="vaccine" {{ $resolvedType === 'vaccine' ? 'selected' : '' }}>Vacina</option>
                                     <option value="dewormer" {{ $resolvedType === 'dewormer' ? 'selected' : '' }}>Vermífugo</option>
                                     <option value="antiparasitic" {{ $resolvedType === 'antiparasitic' ? 'selected' : '' }}>Antiparasitário</option>
+                                    <option value="medication" {{ $resolvedType === 'medication' ? 'selected' : '' }}>Medicamento / Aplicação</option>
                                 </select>
                                 @error('record_type')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
                             </div>
@@ -60,7 +61,8 @@
                                     @foreach($products as $p)
                                     @php
                                         $catType = $p->product_type ?: ($p->category?->type ?? '');
-                                        $trustedRecordType = in_array($catType, ['vaccine', 'dewormer', 'antiparasitic'], true) ? $catType : '';
+                                        $trustedRecordType = in_array($catType, ['vaccine', 'dewormer', 'antiparasitic', 'medication'], true) ? $catType : '';
+                                        $schedHint = $p->dose_schedule_summary;
                                     @endphp
                                     <option value="{{ $p->id }}"
                                             data-name="{{ $p->name }}"
@@ -69,7 +71,7 @@
                                             data-batch="{{ $p->batch_number ?? $p->lot_number ?? '' }}"
                                             data-trusted-type="{{ $trustedRecordType }}"
                                             {{ (string) old('product_id') === (string) $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }} (estoque: {{ $p->stock ?? 0 }})@if($p->sale_price !== null) — R$ {{ number_format((float) $p->sale_price, 2, ',', '.') }}@endif
+                                        {{ $p->name }}@if($schedHint) [{{ $schedHint }}]@endif (estoque: {{ $p->stock ?? 0 }})@if($p->sale_price !== null) — R$ {{ number_format((float) $p->sale_price, 2, ',', '.') }}@endif
                                     </option>
                                     @endforeach
                                 </select>
@@ -231,6 +233,7 @@
                                     </div>
                                 </div>
                             </div>
+                            <div id="series_auto_banner" class="alert alert-info py-2 px-3 small mb-2" style="display: none;"></div>
                             <div id="series_preview_dates" class="alert alert-light border small mb-0 mt-1"></div>
                         </div>
                     </div>
@@ -298,6 +301,7 @@
             if (val === 'vaccine') itemLabel.textContent = 'Vacina *';
             else if (val === 'dewormer') itemLabel.textContent = 'Vermífugo (Nome do Produto) *';
             else if (val === 'antiparasitic') itemLabel.textContent = 'Antiparasitário (Nome do Produto) *';
+            else if (val === 'medication') itemLabel.textContent = 'Medicamento (Nome do Produto) *';
             else itemLabel.textContent = 'Nome da Vacina / Produto *';
         }
         if (val === 'dewormer' && subtypeSelect && !subtypeSelect.value) {
@@ -347,16 +351,23 @@
         });
     }
 
-    // Programação de série recorrente
+    // Programação de série recorrente + projeção automática do produto
     const toggle = document.getElementById('schedule_future');
     const panel = document.getElementById('series_config_panel');
     const singleNext = document.getElementById('single_next_date_wrapper');
     const dateInput = document.getElementById('vac_date');
+    const doseInput = document.getElementById('vac_dose');
     const intervalVal = document.getElementById('interval_value');
     const intervalUnit = document.getElementById('interval_unit');
     const countInput = document.getElementById('future_count');
     const firstApplied = document.getElementById('first_already_applied');
     const previewEl = document.getElementById('series_preview_dates');
+    const autoBannerEl = document.getElementById('series_auto_banner');
+
+    let userTouchedSeries = false;
+    let seriesAutoEnabled = false;
+    let lastAutoDoseLabel = null;
+    let latestBoosterPreview = null;
 
     function addIntervalJS(baseDate, val, unit) {
         const d = new Date(baseDate.getTime());
@@ -376,6 +387,10 @@
         return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
     }
 
+    function fmtISO(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
     function renderSeriesPreview() {
         if (!toggle || !toggle.checked) return;
         const baseStr = dateInput.value;
@@ -389,19 +404,41 @@
         const parts = baseStr.split('-').map(Number);
         let cursor = new Date(parts[0], parts[1] - 1, parts[2]);
         const items = [];
+        const total = firstApplied.checked ? (qty + 1) : qty;
         if (firstApplied.checked) {
-            items.push('<span class="badge badge-success mr-1 mb-1">1ª (Realizada): ' + fmtBR(cursor) + '</span>');
+            items.push(
+                '<div class="d-inline-flex align-items-center bg-white border rounded px-2 py-1 mr-1 mb-1">' +
+                '<span class="badge badge-success mr-1">1ª/' + total + ' Realizada</span>' +
+                '<strong class="small">' + fmtBR(cursor) + '</strong>' +
+                '</div>'
+            );
             for (let i = 1; i <= qty; i++) {
                 cursor = addIntervalJS(cursor, val, unit);
-                items.push('<span class="badge badge-info mr-1 mb-1">' + (i + 1) + 'ª (Planejada): ' + fmtBR(cursor) + '</span>');
+                const iso = fmtISO(cursor);
+                items.push(
+                    '<div class="d-inline-flex align-items-center bg-white border rounded px-2 py-1 mr-1 mb-1">' +
+                    '<span class="badge badge-info mr-1">' + (i + 1) + 'ª/' + total + ' Planejada</span>' +
+                    '<input type="date" name="planned_dates[]" value="' + iso + '" class="form-control form-control-sm border-0 p-0" style="width: 122px; height: auto; font-size: 0.82rem;">' +
+                    '</div>'
+                );
             }
         } else {
             for (let i = 0; i < qty; i++) {
                 if (i > 0) cursor = addIntervalJS(cursor, val, unit);
-                items.push('<span class="badge badge-info mr-1 mb-1">' + (i + 1) + 'ª (Planejada): ' + fmtBR(cursor) + '</span>');
+                const iso = fmtISO(cursor);
+                items.push(
+                    '<div class="d-inline-flex align-items-center bg-white border rounded px-2 py-1 mr-1 mb-1">' +
+                    '<span class="badge badge-info mr-1">' + (i + 1) + 'ª/' + total + ' Planejada</span>' +
+                    '<input type="date" name="planned_dates[]" value="' + iso + '" class="form-control form-control-sm border-0 p-0" style="width: 122px; height: auto; font-size: 0.82rem;">' +
+                    '</div>'
+                );
             }
         }
-        previewEl.innerHTML = '<strong><i class="far fa-calendar-check mr-1 text-info"></i> Prévia das datas que serão criadas:</strong><div class="mt-1">' + items.join(' ') + '</div>';
+        let html = '<strong><i class="far fa-calendar-check mr-1 text-info"></i> Prévia das datas que serão criadas (editáveis):</strong><div class="mt-2 d-flex flex-wrap">' + items.join('') + '</div>';
+        if (latestBoosterPreview && latestBoosterPreview.label) {
+            html += '<div class="mt-2 text-primary small"><i class="fas fa-redo-alt mr-1"></i>' + latestBoosterPreview.label + '</div>';
+        }
+        previewEl.innerHTML = html;
     }
 
     function syncSeriesVisibility() {
@@ -416,7 +453,11 @@
     }
 
     if (toggle) {
-        toggle.addEventListener('change', syncSeriesVisibility);
+        toggle.addEventListener('change', function() {
+            userTouchedSeries = true;
+            if (!toggle.checked) seriesAutoEnabled = false;
+            syncSeriesVisibility();
+        });
         [dateInput, intervalVal, intervalUnit, countInput, firstApplied].forEach(el => {
             if (el) {
                 el.addEventListener('change', syncSeriesVisibility);
@@ -425,6 +466,62 @@
         });
         syncSeriesVisibility();
     }
+
+    if (productSelect) {
+        productSelect.addEventListener('change', function() {
+            // Troca de produto libera projeção automática novamente
+            userTouchedSeries = false;
+        });
+    }
+
+    // Reage à projeção calculada pelo ApplicationScheduleController
+    document.addEventListener('schedule:calculated', function(e) {
+        const data = e.detail || {};
+        const proj = data.projection || null;
+        if (!proj) return;
+
+        // Sugestão de classificação caso ainda vazia
+        if (proj.suggested_record_type && typeSelect && !typeSelect.value) {
+            typeSelect.value = proj.suggested_record_type;
+            syncRecordTypeUI();
+        }
+
+        // Sugestão automática do rótulo da dose (ex.: "1ª dose (1/3)")
+        if (doseInput && proj.suggested_dose_label) {
+            const curDose = doseInput.value.trim();
+            if (curDose === '' || curDose === lastAutoDoseLabel) {
+                doseInput.value = proj.suggested_dose_label;
+                lastAutoDoseLabel = proj.suggested_dose_label;
+            }
+        }
+
+        latestBoosterPreview = proj.booster_preview || null;
+
+        if (!userTouchedSeries && toggle) {
+            if (proj.auto_schedule && proj.remaining_doses > 0 && proj.interval_value && proj.interval_unit) {
+                intervalVal.value = proj.interval_value;
+                intervalUnit.value = proj.interval_unit;
+                countInput.value = proj.remaining_doses;
+                toggle.checked = true;
+                seriesAutoEnabled = true;
+                if (autoBannerEl) {
+                    autoBannerEl.innerHTML =
+                        '<i class="fas fa-magic mr-1"></i><strong>Esquema automático detectado:</strong> ' +
+                        (proj.total_doses ? (proj.total_doses + ' doses no total — ') : '') +
+                        proj.remaining_doses + ' dose(s) restante(s) projetada(s) automaticamente abaixo. Você pode ajustar as datas ou desativar o agendamento em série se desejar.';
+                    autoBannerEl.style.display = 'block';
+                }
+                syncSeriesVisibility();
+            } else if (seriesAutoEnabled) {
+                toggle.checked = false;
+                seriesAutoEnabled = false;
+                if (autoBannerEl) autoBannerEl.style.display = 'none';
+                syncSeriesVisibility();
+            } else if (autoBannerEl) {
+                autoBannerEl.style.display = 'none';
+            }
+        }
+    });
 })();
 </script>
 @endpush

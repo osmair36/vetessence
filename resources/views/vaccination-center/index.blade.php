@@ -246,13 +246,17 @@
                                 @endif
                             </td>
                             <td>
+                                <span class="badge badge-{{ $vac->record_type_badge }} mr-1">{{ $vac->record_type_label }}</span>
                                 <strong>{{ $vac->vaccine }}</strong>
+                                @if($vac->sequence_number && $vac->sequence_total)
+                                    <span class="badge badge-light border ml-1">{{ $vac->sequence_number }}/{{ $vac->sequence_total }}</span>
+                                @endif
                                 @if($vac->laboratory)
                                     <br><small class="text-muted">{{ $vac->laboratory }}</small>
                                 @endif
                             </td>
-                            <td>{{ $vac->date ? $vac->date->format('d/m/Y') : '-' }}</td>
-                            <td><strong>{{ $vac->next_date ? $vac->next_date->format('d/m/Y') : '-' }}</strong></td>
+                            <td>{{ $vac->date ? $vac->date->format('d/m/Y') : ($vac->is_scheduled ? 'Planejada' : '-') }}</td>
+                            <td><strong>{{ $vac->effective_due_date ? $vac->effective_due_date->format('d/m/Y') : '-' }}</strong></td>
                             <td><span class="badge badge-{{ $vac->classification_badge }}">{{ $vac->classification_label }}</span></td>
                             <td>
                                 @include('vaccination-center._contact_status_badge', [
@@ -277,7 +281,11 @@
                                 @endif
                                 @if($vac->followup_status === 'pending')
                                     <button type="button" onclick="openManualNotifyModal('vaccination', {{ $vac->id }}, '{{ addslashes(($vac->pet->name ?? '') . ' - ' . $vac->vaccine) }}', '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente"><i class="fas fa-user-check"></i></button>
-                                    <a href="{{ route('vaccinations.create', ['pet_id' => $vac->pet_id, 'complete_vaccination_id' => $vac->id]) }}" class="btn btn-xs btn-primary" title="Registrar Aplicação Realizada"><i class="fas fa-check"></i></a>
+                                    @if($vac->is_scheduled)
+                                        <a href="{{ route('vaccinations.show', $vac) }}" class="btn btn-xs btn-primary" title="Confirmar Aplicação Planejada"><i class="fas fa-check"></i></a>
+                                    @else
+                                        <a href="{{ route('vaccinations.create', ['pet_id' => $vac->pet_id, 'complete_vaccination_id' => $vac->id]) }}" class="btn btn-xs btn-primary" title="Registrar Aplicação Realizada"><i class="fas fa-check"></i></a>
+                                    @endif
                                     <form action="{{ route('vaccination-center.cancel-pending', $vac) }}" method="POST" class="d-inline" onsubmit="return confirm('Cancelar esta pendência e todos os lembretes futuros dela?')">
                                         @csrf
                                         <button type="submit" class="btn btn-xs btn-outline-danger" title="Cancelar Pendência"><i class="fas fa-ban"></i></button>

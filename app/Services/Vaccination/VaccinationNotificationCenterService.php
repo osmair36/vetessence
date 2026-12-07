@@ -134,16 +134,21 @@ class VaccinationNotificationCenterService
             $in7 = Carbon::today()->addDays(7)->toDateString();
             $in30 = Carbon::today()->addDays(30)->toDateString();
 
+            $effExpr = $this->effectiveDueDateSql('v');
+
             $vacCounts = DB::table('vaccinations as v')
                 ->join('pets as p', 'p.id', '=', 'v.pet_id')
                 ->where('p.is_active', true)
                 ->where('v.followup_status', Vaccination::FOLLOWUP_PENDING)
-                ->whereNotNull('v.next_date')
+                ->where(function ($q) {
+                    $q->whereNull('v.status')->orWhere('v.status', '!=', Vaccination::STATUS_CANCELLED);
+                })
+                ->whereRaw("({$effExpr}) IS NOT NULL")
                 ->selectRaw("
-                    SUM(CASE WHEN v.next_date = ? THEN 1 ELSE 0 END) as due_today,
-                    SUM(CASE WHEN v.next_date < ? THEN 1 ELSE 0 END) as overdue,
-                    SUM(CASE WHEN v.next_date >= ? AND v.next_date <= ? THEN 1 ELSE 0 END) as next_7_days,
-                    SUM(CASE WHEN v.next_date >= ? AND v.next_date <= ? THEN 1 ELSE 0 END) as next_30_days
+                    SUM(CASE WHEN ({$effExpr}) = ? THEN 1 ELSE 0 END) as due_today,
+                    SUM(CASE WHEN ({$effExpr}) < ? THEN 1 ELSE 0 END) as overdue,
+                    SUM(CASE WHEN ({$effExpr}) >= ? AND ({$effExpr}) <= ? THEN 1 ELSE 0 END) as next_7_days,
+                    SUM(CASE WHEN ({$effExpr}) >= ? AND ({$effExpr}) <= ? THEN 1 ELSE 0 END) as next_30_days
                 ", [$today, $today, $tomorrow, $in7, $tomorrow, $in30])
                 ->first();
 
@@ -212,6 +217,15 @@ class VaccinationNotificationCenterService
                 'whatsapp_provider' => notification_config('whatsapp_provider', ''),
             ];
         });
+    }
+
+    protected function effectiveDueDateSql(string $alias = ''): string
+    {
+        $p = $alias !== '' ? "{$alias}." : '';
+        if (\Illuminate\Support\Facades\Schema::hasColumn('vaccinations', 'scheduled_date')) {
+            return "CASE WHEN {$p}status = 'scheduled' AND {$p}scheduled_date IS NOT NULL THEN DATE({$p}scheduled_date) ELSE DATE({$p}next_date) END";
+        }
+        return "DATE({$p}next_date)";
     }
 
     protected function monthDaySql(string $column): string
@@ -477,7 +491,7 @@ class VaccinationNotificationCenterService
                 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3),
             ])
             ->openPending()
-            ->whereDate('next_date', Carbon::today())
+            ->whereEffectiveDueDate('=', Carbon::today()->toDateString())
             ->orderBy('id')
             ->limit($limit)
             ->get();
@@ -492,6 +506,7 @@ class VaccinationNotificationCenterService
         $tomorrow = Carbon::tomorrow()->toDateString();
         $in7 = Carbon::today()->addDays(7)->toDateString();
         $in30 = Carbon::today()->addDays(30)->toDateString();
+        $effExpr = $this->effectiveDueDateSql();
 
         $query = Vaccination::with([
             'pet.tutors',
@@ -502,22 +517,28 @@ class VaccinationNotificationCenterService
 
         switch ($bucket) {
             case 'due_today':
-                $query->openPending()->whereDate('next_date', $today)->orderBy('id');
+                $query->openPending()->whereEffectiveDueDate('=', $today)->orderBy('id');
                 break;
             case 'overdue':
-                $query->openPending()->whereDate('next_date', '<', $today)->orderBy('next_date', 'desc');
+                $query->openPending()->whereEffectiveDueDate('<', $today)->orderByRaw("({$effExpr}) DESC");
                 break;
             case 'next_7_days':
-                $query->openPending()->whereBetween('next_date', [$tomorrow, $in7])->orderBy('next_date', 'asc');
+                $query->openPending()
+                    ->whereEffectiveDueDate('>=', $tomorrow)
+                    ->whereEffectiveDueDate('<=', $in7)
+                    ->orderByRaw("({$effExpr}) ASC");
                 break;
             case 'next_30_days':
-                $query->openPending()->whereBetween('next_date', [$tomorrow, $in30])->orderBy('next_date', 'asc');
+                $query->openPending()
+                    ->whereEffectiveDueDate('>=', $tomorrow)
+                    ->whereEffectiveDueDate('<=', $in30)
+                    ->orderByRaw("({$effExpr}) ASC");
                 break;
             case 'completed':
                 $query->where('followup_status', Vaccination::FOLLOWUP_COMPLETED)->orderBy('updated_at', 'desc');
                 break;
             default:
-                $query->openPending()->orderBy('next_date', 'asc');
+                $query->openPending()->orderByRaw("({$effExpr}) ASC");
                 break;
         }
 
@@ -575,7 +596,7 @@ class VaccinationNotificationCenterService
             };
         }
 
-        // Adapta a terminologia quando o registro for Vermífugo ou Antiparasitário (evita chamar vermífugo de vacina)
+        // Adapta a terminologia quando o registro for Vermífugo, Antiparasitário ou Medicamento (evita chamar de vacina)
         if ($recordType === Vaccination::TYPE_DEWORMER) {
             $template = str_replace(
                 ['a vacinação', '💉 Vacina:', 'da vacinação', 'calendário de vacinação'],
@@ -588,15 +609,32 @@ class VaccinationNotificationCenterService
                 ['a aplicação do antiparasitário', '🛡️ Antiparasitário:', 'do controle antiparasitário', 'calendário antiparasitário'],
                 $template
             );
+        } elseif ($recordType === Vaccination::TYPE_MEDICATION) {
+            $template = str_replace(
+                ['a vacinação', '💉 Vacina:', 'da vacinação', 'calendário de vacinação'],
+                ['a aplicação do medicamento', '💊 Medicamento:', 'do tratamento', 'calendário de aplicações'],
+                $template
+            );
         }
 
         $clinicName = function_exists('branding') ? (branding('clinic_name') ?: 'Clínica Veterinária Amigo Bicho') : 'Clínica Veterinária Amigo Bicho';
 
+        $vaccineDisplay = $vaccineName;
+        if ($vaccination->sequence_number && $vaccination->sequence_total) {
+            $doseStage = "{$vaccination->sequence_number}ª dose ({$vaccination->sequence_number}/{$vaccination->sequence_total})";
+            if (!str_contains($vaccineDisplay, "{$vaccination->sequence_number}/{$vaccination->sequence_total}")) {
+                $vaccineDisplay .= " — {$doseStage}";
+            }
+        }
+
         $replacements = [
             '{NOME_TUTOR}' => $tutorName,
             '{NOME_ANIMAL}' => $petName,
-            '{NOME_VACINA}' => $vaccineName,
+            '{NOME_VACINA}' => $vaccineDisplay,
             '{TIPO_REGISTRO}' => $recordTypeLabel,
+            '{ETAPA_DOSE}' => ($vaccination->sequence_number && $vaccination->sequence_total)
+                ? "{$vaccination->sequence_number}ª dose ({$vaccination->sequence_number}/{$vaccination->sequence_total})"
+                : trim((string) ($vaccination->dose ?? '')),
             '{DATA_VACINACAO}' => $nextDate->format('d/m/Y'),
             '{LABORATORIO}' => trim((string) ($vaccination->laboratory ?? '')),
             '{DATA_APLICACAO}' => $vaccination->date ? $vaccination->date->format('d/m/Y') : '',
@@ -745,10 +783,11 @@ class VaccinationNotificationCenterService
     public function resolveReminderTypeForVaccination(Vaccination $vaccination, ?Carbon $today = null): string
     {
         $today = ($today ?? Carbon::today())->copy()->startOfDay();
-        if (!$vaccination->next_date) {
+        $dueDate = $vaccination->effective_due_date;
+        if (!$dueDate) {
             return VaccinationReminder::TYPE_MANUAL;
         }
-        $next = $vaccination->next_date->copy()->startOfDay();
+        $next = $dueDate->copy()->startOfDay();
         if ($next->equalTo($today)) {
             return VaccinationReminder::TYPE_DUE_TODAY;
         }
@@ -809,13 +848,13 @@ class VaccinationNotificationCenterService
             ? VaccinationReminder::STATUS_PENDING
             : VaccinationReminder::STATUS_PREPARED;
 
-        // ==================== MODULO 1: VACINACOES ====================
+        // ==================== MODULO 1: VACINACOES / PREVENTIVOS / MEDICAMENTOS EM SERIE ====================
         if ($settings['enable_vaccinations']) {
-            // 1.1 Vacinas que vencem em exatamente 7 dias
+            // 1.1 Aplicações que vencem em exatamente 7 dias
             if ($settings['remind_7_days_enabled']) {
                 $list7 = Vaccination::with(['pet.tutors'])
                     ->openPending()
-                    ->whereDate('next_date', $target7Days)
+                    ->whereEffectiveDueDate('=', $target7Days)
                     ->get();
 
                 $summary['checked_7_days'] = $list7->count();
@@ -824,11 +863,11 @@ class VaccinationNotificationCenterService
                 }
             }
 
-            // 1.2 Vacinas que vencem em exatamente 2 dias
+            // 1.2 Aplicações que vencem em exatamente 2 dias
             if ($settings['remind_2_days_enabled']) {
                 $list2 = Vaccination::with(['pet.tutors'])
                     ->openPending()
-                    ->whereDate('next_date', $target2Days)
+                    ->whereEffectiveDueDate('=', $target2Days)
                     ->get();
 
                 $summary['checked_2_days'] = $list2->count();
@@ -837,11 +876,11 @@ class VaccinationNotificationCenterService
                 }
             }
 
-            // 1.3 Vacinas que vencem HOJE
+            // 1.3 Aplicações que vencem HOJE
             if ($settings['remind_due_today_enabled']) {
                 $listToday = Vaccination::with(['pet.tutors'])
                     ->openPending()
-                    ->whereDate('next_date', $todayStr)
+                    ->whereEffectiveDueDate('=', $todayStr)
                     ->get();
 
                 $summary['checked_due_today'] = $listToday->count();
@@ -850,12 +889,12 @@ class VaccinationNotificationCenterService
                 }
             }
 
-            // 1.4 Vacinas EM ATRASO (dentro da janela configurada e respeitando intervalo + limite de tentativas)
+            // 1.4 Aplicações EM ATRASO (dentro da janela configurada e respeitando intervalo + limite de tentativas)
             if ($settings['remind_overdue_enabled']) {
                 $listOverdue = Vaccination::with(['pet.tutors'])
                     ->openPending()
-                    ->whereDate('next_date', '<', $todayStr)
-                    ->whereDate('next_date', '>=', $overdueMinDate)
+                    ->whereEffectiveDueDate('<', $todayStr)
+                    ->whereEffectiveDueDate('>=', $overdueMinDate)
                     ->get();
 
                 $summary['checked_overdue'] = $listOverdue->count();
@@ -863,8 +902,12 @@ class VaccinationNotificationCenterService
                 $maxAttempts = $settings['max_overdue_attempts'];
 
                 foreach ($listOverdue as $vac) {
-                    $refDate = $vac->next_date->toDateString();
-                    $daysOverdue = (int) $vac->next_date->copy()->startOfDay()->diffInDays($today, false);
+                    $dueDate = $vac->effective_due_date;
+                    if (!$dueDate) {
+                        continue;
+                    }
+                    $refDate = $dueDate->toDateString();
+                    $daysOverdue = (int) $dueDate->copy()->startOfDay()->diffInDays($today, false);
 
                     if ($daysOverdue < $intervalDays) {
                         $summary['skipped_interval_wait']++;
@@ -1140,7 +1183,12 @@ class VaccinationNotificationCenterService
             return;
         }
 
-        $refDate = $vac->next_date->toDateString();
+        $dueDate = $vac->effective_due_date;
+        if (!$dueDate) {
+            $summary['skipped_invalid_data']++;
+            return;
+        }
+        $refDate = $dueDate->toDateString();
         $idempotencyKey = $this->buildIdempotencyKey($vac->id, $tutor->id, $type, $refDate, $attempt);
 
         if (VaccinationReminder::where('idempotency_key', $idempotencyKey)->exists()) {
@@ -1239,11 +1287,12 @@ class VaccinationNotificationCenterService
                     continue;
                 }
 
-                if ($reminder->reference_date && $vac->next_date && $vac->next_date->toDateString() !== $reminder->reference_date->toDateString()) {
+                $vacDueDate = $vac->effective_due_date;
+                if ($reminder->reference_date && $vacDueDate && $vacDueDate->toDateString() !== $reminder->reference_date->toDateString()) {
                     $reminder->update([
                         'status' => VaccinationReminder::STATUS_CANCELLED,
                         'cancelled_at' => now(),
-                        'cancelled_reason' => 'Data prevista da vacinação foi alterada',
+                        'cancelled_reason' => 'Data prevista da aplicação foi alterada',
                     ]);
                     $result['cancelled']++;
                     continue;
@@ -1314,7 +1363,7 @@ class VaccinationNotificationCenterService
         }
 
         $type = $reminderType ?: VaccinationReminder::TYPE_MANUAL;
-        $refDate = $vaccination->next_date ? $vaccination->next_date->toDateString() : Carbon::today()->toDateString();
+        $refDate = $vaccination->effective_due_date ? $vaccination->effective_due_date->toDateString() : Carbon::today()->toDateString();
 
         $reminder = VaccinationReminder::create([
             'category' => VaccinationReminder::CATEGORY_VACCINATION,

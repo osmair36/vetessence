@@ -78,8 +78,13 @@ class ApplicationScheduleService
 
         $petSpecies = $pet?->species ? $this->normalizeText($pet->species) : null;
 
-        // 1) Tenta localizar protocolos estruturados na tabela vaccine_protocols
-        $protocolLookup = $this->findMatchingProtocols($product, $effectiveName, $petSpecies);
+        // 1) Se o produto tem esquema explícito de doses (dose única / série fixa / série+reforço), respeita a configuração direta do produto
+        //    antes de buscar correspondência por nome em vaccine_protocols (mas ainda prioriza vaccine_protocols vinculados por product_id).
+        $hasDirectProductSchedule = $product && $this->hasColumn('products', 'dose_schedule_mode')
+            && ($product->dose_schedule_mode !== null || ($product->total_doses !== null && (int) $product->total_doses >= 1));
+
+        // Tenta localizar protocolos estruturados na tabela vaccine_protocols
+        $protocolLookup = $this->findMatchingProtocols($product, $effectiveName, $petSpecies, $hasDirectProductSchedule);
 
         if ($protocolLookup['species_mismatch']) {
             return $this->emptyResult(
@@ -113,16 +118,316 @@ class ApplicationScheduleService
             }
         }
 
-        // 2) Fallback: periodicidade cadastrada diretamente no produto (products.reapplication_interval / unit)
-        if ($product && $this->hasProductInterval($product)) {
-            $productSpecies = $product->target_species ? $this->normalizeText($product->target_species) : null;
-            if ($petSpecies && $productSpecies && $productSpecies !== 'all' && !$this->speciesMatches($productSpecies, $petSpecies)) {
-                return $this->emptyResult(
-                    $product->id,
-                    'A periodicidade cadastrada para este produto é específica para outra espécie. Informe a próxima data manualmente se necessário.'
+        // 2) Esquema de doses / periodicidade cadastrada diretamente no produto
+        if ($product) {
+            $productResolved = $this->resolveFromProductSchedule(
+                $product,
+                $appDate,
+                $pet,
+                $effectiveName,
+                $context,
+                $excludeRecordId,
+                $doseLabel,
+                $petSpecies
+            );
+
+            if ($productResolved !== null) {
+                return $productResolved;
+            }
+        }
+
+        // 3) Sem protocolo cadastrado: não inventar periodicidade
+        return $this->emptyResult(
+            $product?->id,
+            'Nenhum protocolo de reaplicação cadastrado para este produto. Você pode informar a próxima data manualmente.'
+        );
+    }
+
+    /**
+     * Projeta o esquema completo de doses (dose atual, restantes, datas futuras e reforço pós-série)
+     * para pré-preenchimento automático no formulário unificado de Vacinas/Preventivos/Medicamentos.
+     */
+    public function projectDoseSchedule(
+        Carbon|string|null $applicationDate,
+        ?Product $product = null,
+        ?Pet $pet = null,
+        ?string $itemName = null,
+        string $context = 'general',
+        ?int $excludeRecordId = null,
+        ?string $doseLabel = null,
+        bool $firstAlreadyApplied = true,
+        ?array $precomputedCalc = null
+    ): array {
+        $appDate = $this->parseDate($applicationDate);
+        $calc = $precomputedCalc ?? $this->calculateNextApplication(
+            $applicationDate,
+            $product,
+            $pet,
+            $itemName,
+            $context,
+            $excludeRecordId,
+            $doseLabel
+        );
+
+        $suggestedRecordType = $this->suggestRecordTypeForProduct($product);
+
+        $base = [
+            'has_series' => false,
+            'auto_schedule' => false,
+            'mode' => $product?->resolved_schedule_mode,
+            'current_dose_number' => $calc['current_dose_number'] ?? null,
+            'total_doses' => $calc['total_doses'] ?? null,
+            'remaining_doses' => (int) ($calc['remaining_doses'] ?? 0),
+            'suggested_dose_label' => $calc['suggested_dose_label'] ?? null,
+            'interval_value' => $calc['interval_value'] ?? null,
+            'interval_unit' => $calc['interval_unit'] ?? null,
+            'booster_interval_value' => $product?->booster_interval_value ? (int) $product->booster_interval_value : null,
+            'booster_interval_unit' => $product?->booster_interval_unit ?: null,
+            'series_completed' => (bool) ($calc['series_completed'] ?? false),
+            'suggested_record_type' => $suggestedRecordType,
+            'projected_dates' => [],
+            'booster_preview' => null,
+        ];
+
+        if (!$appDate) {
+            return $base;
+        }
+
+        $totalDoses = $base['total_doses'];
+        $currentNum = $base['current_dose_number'] ?? 1;
+        $remaining = $base['remaining_doses'];
+        $intervalValue = $base['interval_value'];
+        $intervalUnit = $base['interval_unit'];
+
+        if ($totalDoses !== null && $totalDoses >= 2 && $remaining > 0 && $intervalValue && $intervalUnit) {
+            $dates = [];
+            $cursor = $appDate->copy();
+
+            $dates[] = [
+                'seq' => 1,
+                'dose_number' => $currentNum,
+                'total' => $totalDoses,
+                'label' => "{$currentNum}ª dose ({$currentNum}/{$totalDoses})",
+                'date' => $cursor->format('Y-m-d'),
+                'date_formatted' => $cursor->format('d/m/Y'),
+                'is_applied' => $firstAlreadyApplied,
+                'is_booster' => false,
+            ];
+
+            for ($i = 1; $i <= $remaining; $i++) {
+                $next = $this->addInterval($cursor, (int) $intervalValue, (string) $intervalUnit);
+                if (!$next) {
+                    break;
+                }
+                $cursor = $next;
+                $doseNum = $currentNum + $i;
+                $dates[] = [
+                    'seq' => $i + 1,
+                    'dose_number' => $doseNum,
+                    'total' => $totalDoses,
+                    'label' => "{$doseNum}ª dose ({$doseNum}/{$totalDoses})",
+                    'date' => $cursor->format('Y-m-d'),
+                    'date_formatted' => $cursor->format('d/m/Y'),
+                    'is_applied' => false,
+                    'is_booster' => false,
+                ];
+            }
+
+            $base['has_series'] = count($dates) > 1;
+            $base['auto_schedule'] = $base['has_series'] && ($product ? (bool) ($product->auto_schedule_remaining_doses ?? true) : true);
+            $base['projected_dates'] = $dates;
+
+            if ($base['booster_interval_value'] && $base['booster_interval_unit']) {
+                $boosterDate = $this->addInterval($cursor, $base['booster_interval_value'], $base['booster_interval_unit']);
+                if ($boosterDate) {
+                    $bLabel = $this->formatIntervalLabel($base['booster_interval_value'], $base['booster_interval_unit']);
+                    $base['booster_preview'] = [
+                        'date' => $boosterDate->format('Y-m-d'),
+                        'date_formatted' => $boosterDate->format('d/m/Y'),
+                        'label' => "Reforço pós-série em {$bLabel} ({$boosterDate->format('d/m/Y')}), programado automaticamente ao confirmar a última dose.",
+                    ];
+                }
+            }
+        }
+
+        return $base;
+    }
+
+    /**
+     * Resolve o esquema de doses cadastrado diretamente no produto (products).
+     */
+    protected function resolveFromProductSchedule(
+        Product $product,
+        Carbon $appDate,
+        ?Pet $pet,
+        string $effectiveName,
+        string $context,
+        ?int $excludeRecordId,
+        ?string $doseLabel,
+        ?string $petSpecies
+    ): ?array {
+        $mode = $product->resolved_schedule_mode;
+        if ($mode === null) {
+            return null;
+        }
+
+        $productSpecies = $product->target_species ? $this->normalizeText($product->target_species) : null;
+        if ($petSpecies && $productSpecies && $productSpecies !== 'all' && !$this->speciesMatches($productSpecies, $petSpecies)) {
+            return $this->emptyResult(
+                $product->id,
+                'A periodicidade cadastrada para este produto é específica para outra espécie. Informe a próxima data manualmente se necessário.'
+            );
+        }
+
+        if ($mode === Product::SCHEDULE_SINGLE) {
+            return array_merge(
+                $this->emptyResult($product->id, 'Produto configurado como dose única — sem reaplicação obrigatória.'),
+                [
+                    'source' => 'product_single',
+                    'series_completed' => true,
+                    'total_doses' => 1,
+                    'current_dose_number' => 1,
+                    'remaining_doses' => 0,
+                    'suggested_dose_label' => 'Dose única',
+                ]
+            );
+        }
+
+        $previousCount = $this->countPreviousApplications(
+            $pet,
+            $product,
+            $effectiveName,
+            collect(),
+            $appDate,
+            $context,
+            $excludeRecordId
+        );
+
+        $explicitBooster = $this->isExplicitBoosterLabel($doseLabel);
+        $explicitDoseNumber = $this->parseExplicitDoseNumber($doseLabel);
+        $currentDoseNumber = $explicitDoseNumber !== null ? $explicitDoseNumber : ($previousCount + 1);
+        $totalDoses = $product->total_doses ? (int) $product->total_doses : null;
+
+        if ($mode === Product::SCHEDULE_FIXED_SERIES) {
+            $total = max(2, $totalDoses ?? 2);
+            $suggestedLabel = "{$currentDoseNumber}ª dose ({$currentDoseNumber}/{$total})";
+
+            if ($currentDoseNumber >= $total) {
+                return array_merge(
+                    $this->emptyResult($product->id, "Última dose da série ({$currentDoseNumber}/{$total}) — esquema concluído, sem nova reaplicação obrigatória."),
+                    [
+                        'source' => 'product_series_completed',
+                        'series_completed' => true,
+                        'total_doses' => $total,
+                        'current_dose_number' => $currentDoseNumber,
+                        'remaining_doses' => 0,
+                        'suggested_dose_label' => $suggestedLabel,
+                    ]
                 );
             }
 
+            if ($this->hasProductInterval($product)) {
+                $value = (int) $product->reapplication_interval;
+                $unit = (string) $product->reapplication_unit;
+                $nextDate = $this->addInterval($appDate, $value, $unit);
+                if ($nextDate) {
+                    $unitLabel = $this->formatIntervalLabel($value, $unit);
+                    $nextNum = $currentDoseNumber + 1;
+                    $remaining = $total - $currentDoseNumber;
+                    return [
+                        'calculated' => true,
+                        'next_date' => $nextDate->format('Y-m-d'),
+                        'next_date_formatted' => $nextDate->format('d/m/Y'),
+                        'source' => 'product_series',
+                        'protocol_id' => null,
+                        'product_id' => $product->id,
+                        'interval_value' => $value,
+                        'interval_unit' => $unit,
+                        'current_stage' => "Série {$currentDoseNumber}/{$total} → {$nextNum}ª dose ({$unitLabel})",
+                        'next_dose_label' => "{$nextNum}ª dose ({$nextNum}/{$total})",
+                        'suggested_dose_label' => $suggestedLabel,
+                        'current_dose_number' => $currentDoseNumber,
+                        'total_doses' => $total,
+                        'remaining_doses' => $remaining,
+                        'series_completed' => false,
+                        'message' => "Calculada automaticamente pelo produto ({$total} doses a cada {$unitLabel}): próxima dose {$nextNum}/{$total} em {$nextDate->format('d/m/Y')}.",
+                    ];
+                }
+            }
+
+            return $this->emptyResult($product->id, 'Produto em série de doses, mas sem intervalo entre doses configurado.');
+        }
+
+        if ($mode === Product::SCHEDULE_SERIES_THEN_BOOSTER) {
+            $total = max(2, $totalDoses ?? 2);
+
+            if (!$explicitBooster && $currentDoseNumber < $total && $this->hasProductInterval($product)) {
+                $value = (int) $product->reapplication_interval;
+                $unit = (string) $product->reapplication_unit;
+                $nextDate = $this->addInterval($appDate, $value, $unit);
+                if ($nextDate) {
+                    $unitLabel = $this->formatIntervalLabel($value, $unit);
+                    $nextNum = $currentDoseNumber + 1;
+                    $remaining = $total - $currentDoseNumber;
+                    return [
+                        'calculated' => true,
+                        'next_date' => $nextDate->format('Y-m-d'),
+                        'next_date_formatted' => $nextDate->format('d/m/Y'),
+                        'source' => 'product_series',
+                        'protocol_id' => null,
+                        'product_id' => $product->id,
+                        'interval_value' => $value,
+                        'interval_unit' => $unit,
+                        'current_stage' => "Série {$currentDoseNumber}/{$total} → {$nextNum}ª dose ({$unitLabel})",
+                        'next_dose_label' => "{$nextNum}ª dose ({$nextNum}/{$total})",
+                        'suggested_dose_label' => "{$currentDoseNumber}ª dose ({$currentDoseNumber}/{$total})",
+                        'current_dose_number' => $currentDoseNumber,
+                        'total_doses' => $total,
+                        'remaining_doses' => $remaining,
+                        'series_completed' => false,
+                        'message' => "Calculada automaticamente pelo produto ({$total} doses a cada {$unitLabel} + reforço): próxima dose {$nextNum}/{$total} em {$nextDate->format('d/m/Y')}.",
+                    ];
+                }
+            }
+
+            // Última dose da série ou reforço subsequente
+            $boosterVal = $product->booster_interval_value ? (int) $product->booster_interval_value : null;
+            $boosterUnit = $product->booster_interval_unit ? (string) $product->booster_interval_unit : null;
+            if (!$boosterVal && $this->hasProductInterval($product)) {
+                $boosterVal = (int) $product->reapplication_interval;
+                $boosterUnit = (string) $product->reapplication_unit;
+            }
+            if ($boosterVal && $boosterUnit) {
+                $nextDate = $this->addInterval($appDate, $boosterVal, $boosterUnit);
+                if ($nextDate) {
+                    $unitLabel = $this->formatIntervalLabel($boosterVal, $boosterUnit);
+                    $suggestedLabel = (!$explicitBooster && $currentDoseNumber <= $total)
+                        ? "{$currentDoseNumber}ª dose ({$currentDoseNumber}/{$total})"
+                        : 'Reforço';
+                    return [
+                        'calculated' => true,
+                        'next_date' => $nextDate->format('Y-m-d'),
+                        'next_date_formatted' => $nextDate->format('d/m/Y'),
+                        'source' => 'product_booster',
+                        'protocol_id' => null,
+                        'product_id' => $product->id,
+                        'interval_value' => $boosterVal,
+                        'interval_unit' => $boosterUnit,
+                        'current_stage' => "Reforço periódico ({$unitLabel})",
+                        'next_dose_label' => 'Reforço',
+                        'suggested_dose_label' => $suggestedLabel,
+                        'current_dose_number' => $currentDoseNumber,
+                        'total_doses' => $total,
+                        'remaining_doses' => 0,
+                        'series_completed' => false,
+                        'message' => "Calculada automaticamente pelo produto (reforço a cada {$unitLabel}): próximo reforço em {$nextDate->format('d/m/Y')}.",
+                    ];
+                }
+            }
+        }
+
+        // Modo recurring (padrão legado): reaplicação periódica contínua
+        if ($this->hasProductInterval($product)) {
             $value = (int) $product->reapplication_interval;
             $unit = (string) $product->reapplication_unit;
             $nextDate = $this->addInterval($appDate, $value, $unit);
@@ -140,16 +445,40 @@ class ApplicationScheduleService
                     'interval_unit' => $unit,
                     'current_stage' => "Intervalo do produto ({$unitLabel})",
                     'next_dose_label' => 'Reaplicação periódica',
+                    'suggested_dose_label' => null,
+                    'current_dose_number' => $currentDoseNumber,
+                    'total_doses' => null,
+                    'remaining_doses' => 0,
+                    'series_completed' => false,
                     'message' => "Calculada automaticamente pelo cadastro do produto: intervalo de {$unitLabel} ({$nextDate->format('d/m/Y')}).",
                 ];
             }
         }
 
-        // 3) Sem protocolo cadastrado: não inventar periodicidade
-        return $this->emptyResult(
-            $product?->id,
-            'Nenhum protocolo de reaplicação cadastrado para este produto. Você pode informar a próxima data manualmente.'
-        );
+        return null;
+    }
+
+    /**
+     * Sugere o record_type do módulo unificado a partir do cadastro do produto.
+     */
+    public function suggestRecordTypeForProduct(?Product $product): ?string
+    {
+        if (!$product) {
+            return null;
+        }
+
+        $pType = strtolower(trim((string) ($product->product_type ?? '')));
+        if (in_array($pType, Vaccination::VALID_RECORD_TYPES, true)) {
+            return $pType;
+        }
+
+        if ($product->relationLoaded('category') || $product->category_id) {
+            if (($product->category?->type ?? null) === 'vaccine') {
+                return Vaccination::TYPE_VACCINE;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -221,7 +550,7 @@ class ApplicationScheduleService
      *
      * @return array{protocols: Collection<int, VaccineProtocol>, species_mismatch: bool}
      */
-    protected function findMatchingProtocols(?Product $product, string $itemName, ?string $petSpecies): array
+    protected function findMatchingProtocols(?Product $product, string $itemName, ?string $petSpecies, bool $onlyDirectProductLink = false): array
     {
         if (!Schema::hasTable('vaccine_protocols')) {
             return ['protocols' => collect(), 'species_mismatch' => false];
@@ -238,6 +567,10 @@ class ApplicationScheduleService
             if ($linked->isNotEmpty()) {
                 return $this->filterProtocolsBySpecies($linked, $petSpecies);
             }
+        }
+
+        if ($onlyDirectProductLink) {
+            return ['protocols' => collect(), 'species_mismatch' => false];
         }
 
         // Prioridade 2: correspondência por nome nos protocolos ativos existentes
@@ -454,6 +787,8 @@ class ApplicationScheduleService
             if ($nextDate) {
                 $intervalLabel = $this->formatIntervalLabel($interval['value'], $interval['unit']);
                 $stageSummary = "{$currentNum}ª dose → {$nextDoseLabel} ({$intervalLabel})";
+                $totalInitial = $effectiveInitial->count();
+                $remainingInitial = max(0, $totalInitial - ($stageIndex + 1));
 
                 return [
                     'calculated' => true,
@@ -466,6 +801,11 @@ class ApplicationScheduleService
                     'interval_unit' => $interval['unit'],
                     'current_stage' => $stageSummary,
                     'next_dose_label' => $nextDoseLabel,
+                    'suggested_dose_label' => $totalInitial >= 2 ? "{$currentNum}ª dose ({$currentNum}/{$totalInitial})" : "{$currentNum}ª dose",
+                    'current_dose_number' => $currentNum,
+                    'total_doses' => $totalInitial >= 2 ? $totalInitial : null,
+                    'remaining_doses' => $remainingInitial,
+                    'series_completed' => false,
                     'message' => "Calculada automaticamente pelo protocolo ({$currentStage->vaccine_name} — {$stageSummary}): {$nextDate->format('d/m/Y')}.",
                 ];
             }
@@ -788,6 +1128,11 @@ class ApplicationScheduleService
             'interval_unit' => null,
             'current_stage' => null,
             'next_dose_label' => null,
+            'suggested_dose_label' => null,
+            'current_dose_number' => null,
+            'total_doses' => null,
+            'remaining_doses' => 0,
+            'series_completed' => false,
             'message' => $message,
         ];
     }

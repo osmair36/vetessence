@@ -38,6 +38,17 @@
                         <small class="text-muted text-uppercase">Categoria</small>
                         <p>{{ $product->category->name ?? '-' }}</p>
                     </div>
+                    @if($product->dose_schedule_summary)
+                    <div class="col-12 mt-1">
+                        <small class="text-muted text-uppercase">Esquema de Doses / Reaplicação</small>
+                        <p class="mb-0">
+                            <span class="badge badge-info"><i class="fas fa-calendar-check mr-1"></i>{{ $product->dose_schedule_summary }}</span>
+                            @if($product->auto_schedule_remaining_doses)
+                                <small class="text-muted ml-1">(projeção automática ativa)</small>
+                            @endif
+                        </p>
+                    </div>
+                    @endif
                 </div>
                 @if($product->description)
                 <hr>

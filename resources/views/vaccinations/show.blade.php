@@ -228,6 +228,17 @@
                     <label>Lote (opcional)</label>
                     <input type="text" name="batch" class="form-control" value="{{ $vaccination->batch }}">
                 </div>
+                @php
+                    $hasSubsequentScheduled = isset($series) && $series->contains(fn ($s) => $s->id !== $vaccination->id && ($s->status ?? 'applied') === 'scheduled' && ($vaccination->sequence_number === null || $s->sequence_number > $vaccination->sequence_number));
+                @endphp
+                @if($hasSubsequentScheduled)
+                <div class="custom-control custom-checkbox mt-2">
+                    <input type="checkbox" name="shift_subsequent" value="1" class="custom-control-input" id="confirm_shift_subsequent" checked>
+                    <label class="custom-control-label small" for="confirm_shift_subsequent">
+                        Recalcular automaticamente as datas das próximas doses restantes desta série caso a data efetiva seja diferente da prevista ({{ $vaccination->scheduled_date?->format('d/m/Y') }})
+                    </label>
+                </div>
+                @endif
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Fechar</button>

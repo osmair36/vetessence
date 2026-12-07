@@ -38,6 +38,7 @@
                                     <option value="vaccine" {{ $resolvedType === 'vaccine' ? 'selected' : '' }}>Vacina</option>
                                     <option value="dewormer" {{ $resolvedType === 'dewormer' ? 'selected' : '' }}>Vermífugo</option>
                                     <option value="antiparasitic" {{ $resolvedType === 'antiparasitic' ? 'selected' : '' }}>Antiparasitário</option>
+                                    <option value="medication" {{ $resolvedType === 'medication' ? 'selected' : '' }}>Medicamento / Aplicação</option>
                                 </select>
                                 @error('record_type')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
                             </div>

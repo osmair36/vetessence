@@ -71,6 +71,11 @@ class ProductController extends Controller
             'target_species' => 'nullable|string|max:50',
             'reapplication_interval' => 'nullable|integer|min:1|max:3650',
             'reapplication_unit' => 'nullable|in:days,weeks,months|required_with:reapplication_interval',
+            'dose_schedule_mode' => 'nullable|in:single,fixed_series,recurring,series_then_booster',
+            'total_doses' => 'nullable|integer|min:1|max:24',
+            'booster_interval_value' => 'nullable|integer|min:1|max:3650',
+            'booster_interval_unit' => 'nullable|in:days,weeks,months|required_with:booster_interval_value',
+            'auto_schedule_remaining_doses' => 'nullable|boolean',
             'is_active' => 'boolean',
         ]);
 
@@ -78,12 +83,20 @@ class ProductController extends Controller
         $validated['stock_unit'] = $validated['stock_unit'] ?? 'un';
         $validated['package_quantity'] = $validated['package_quantity'] ?? 1;
         $validated['is_active'] = $request->boolean('is_active', true);
+        if ($request->has('auto_schedule_remaining_doses')) {
+            $validated['auto_schedule_remaining_doses'] = $request->boolean('auto_schedule_remaining_doses', true);
+        } else {
+            $validated['auto_schedule_remaining_doses'] = true;
+        }
 
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'reapplication_interval')) {
             unset($validated['active_ingredient'], $validated['target_species'], $validated['reapplication_interval'], $validated['reapplication_unit']);
         }
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'manufacturer')) {
             unset($validated['manufacturer'], $validated['product_type'], $validated['presentation'], $validated['usage_instructions']);
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'dose_schedule_mode')) {
+            unset($validated['dose_schedule_mode'], $validated['total_doses'], $validated['booster_interval_value'], $validated['booster_interval_unit'], $validated['auto_schedule_remaining_doses']);
         }
 
         $product = Product::create($validated);
@@ -131,14 +144,26 @@ class ProductController extends Controller
             'target_species' => 'nullable|string|max:50',
             'reapplication_interval' => 'nullable|integer|min:1|max:3650',
             'reapplication_unit' => 'nullable|in:days,weeks,months|required_with:reapplication_interval',
+            'dose_schedule_mode' => 'nullable|in:single,fixed_series,recurring,series_then_booster',
+            'total_doses' => 'nullable|integer|min:1|max:24',
+            'booster_interval_value' => 'nullable|integer|min:1|max:3650',
+            'booster_interval_unit' => 'nullable|in:days,weeks,months|required_with:booster_interval_value',
+            'auto_schedule_remaining_doses' => 'nullable|boolean',
             'is_active' => 'boolean',
         ]);
+
+        if ($request->has('auto_schedule_remaining_doses')) {
+            $validated['auto_schedule_remaining_doses'] = $request->boolean('auto_schedule_remaining_doses', true);
+        }
 
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'reapplication_interval')) {
             unset($validated['active_ingredient'], $validated['target_species'], $validated['reapplication_interval'], $validated['reapplication_unit']);
         }
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'manufacturer')) {
             unset($validated['manufacturer'], $validated['product_type'], $validated['presentation'], $validated['usage_instructions']);
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'dose_schedule_mode')) {
+            unset($validated['dose_schedule_mode'], $validated['total_doses'], $validated['booster_interval_value'], $validated['booster_interval_unit'], $validated['auto_schedule_remaining_doses']);
         }
 
         $product->update($validated);
