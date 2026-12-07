@@ -233,9 +233,20 @@ if ($needsFullInit) {
     echo "[OK] Banco de dados inicializado com sucesso.\n";
 } else {
     if ($needsMigrate) {
+        $backupDir = $baseDir . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'backups';
+        if (is_file($dbFile) && is_dir($backupDir)) {
+            $bakPath = $backupDir . DIRECTORY_SEPARATOR . 'database-auto-pre-upgrade-' . date('Ymd-His') . '.sqlite';
+            @copy($dbFile, $bakPath);
+        }
         echo "[INFO] Aplicando atualizacoes pendentes na base de dados...\n";
         runArtisan($baseDir, ['migrate', '--force']);
         echo "[OK] Atualizacoes de banco aplicadas.\n";
+    }
+    if ($isInstall || $needsMigrate) {
+        runArtisan($baseDir, ['preventive:migrate-parasite-controls'], true);
+        runArtisan($baseDir, ['preventive:classify-legacy'], true);
+        runArtisan($baseDir, ['clinic:apply-master-setup'], true);
+        runArtisan($baseDir, ['products:check-expiry-alerts'], true);
     }
     if ($needsDeptSeed) {
         runArtisan($baseDir, ['db:seed', '--class=Database\\Seeders\\DepartmentPositionSeeder', '--force'], true);

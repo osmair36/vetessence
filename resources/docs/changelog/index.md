@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-07
 
+## [v1.19.1] — 2026-12-07
+
+### Instalador Windows
+- Atualizado `installer/bootstrap.php` para criar backup automático pré-atualização da base SQLite e executar automaticamente, de forma idempotente, os comandos `preventive:migrate-parasite-controls`, `preventive:classify-legacy`, `clinic:apply-master-setup` e `products:check-expiry-alerts` ao instalar/atualizar pelo instalador Windows.
+- Gerado executável `installer/dist/AmigoBicho-Instalador-v1.19.1.exe`.
 ## [v1.19.0] — 2026-12-07
 
 ### Melhorias Gerais ("Novo Sistema Amigo Bicho")
