@@ -1,3 +1,12 @@
+@php
+    $pet = $healthCertificate->pet;
+    $tutor = $pet?->tutors?->first();
+    $vet = $healthCertificate->issuerVet;
+    $vetCrmv = $vet?->formatted_crmv;
+    $cnpjRaw = ($branch ?? null)?->cnpj ?? \App\Models\Setting::get('clinic.cnpj', '14.961.720/0001-28');
+    $cnpjDigits = preg_replace('/\D/', '', (string) $cnpjRaw);
+    $cnpj = ($cnpjDigits !== '' && !preg_match('/^0+$/', $cnpjDigits)) ? $cnpjRaw : '14.961.720/0001-28';
+@endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,23 +14,29 @@
     <title>Certificado Sanitário - {{ $healthCertificate->certificate_number }}</title>
     <style>
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #333; }
-        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 20px; }
-        .header h1 { font-size: 20px; margin: 0 0 5px; }
-        .header h2 { font-size: 14px; margin: 0; color: #555; font-weight: normal; }
-        .cert-number { font-size: 16px; font-weight: bold; text-align: center; margin: 15px 0; }
-        .info-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        .info-table td, .info-table th { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
-        .info-table th { background: #f5f5f5; width: 30%; }
-        .notes { margin: 20px 0; padding: 15px; background: #f9f9f9; border-left: 4px solid #4f46e5; }
-        .footer { margin-top: 40px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #ddd; padding-top: 10px; }
-        .signature { margin-top: 50px; }
-        .signature-line { border-top: 1px solid #333; width: 250px; margin: 0 auto; padding-top: 5px; text-align: center; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; }
-        .badge-success { background: #28a745; color: white; }
+        .clinic-sub { text-align: center; font-size: 10px; color: #555; margin-top: -8px; margin-bottom: 12px; }
+        .cert-number { font-size: 15px; font-weight: bold; text-align: center; margin: 12px 0; }
+        .info-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+        .info-table td, .info-table th { border: 1px solid #ddd; padding: 7px 10px; text-align: left; }
+        .info-table th { background: #f5f5f5; width: 22%; }
+        .notes { margin: 16px 0; padding: 12px 14px; background: #f9f9f9; border-left: 4px solid #1E7E34; }
+        .footer { margin-top: 35px; text-align: center; font-size: 10px; color: #777; border-top: 1px solid #ddd; padding-top: 10px; }
+        .signature { margin-top: 70px; text-align: center; }
+        .signature-line { border-top: 1px solid #333; width: 270px; margin: 0 auto 5px; padding-top: 6px; text-align: center; }
     </style>
 </head>
 <body>
-    <x-report-header title="Certificado Sanitário" subtitle="Atestado de Saúde Animal — Resp. Técnica: Dra. Joelma Scarabelli Neves (CRMV-PR 08147)" />
+    <x-report-header title="Certificado Sanitário / Atestado de Viagem" subtitle="Atestado de Saúde Animal — {{ $healthCertificate->type_label }}" />
+
+    <div class="clinic-sub">
+        @if(!empty($branch))
+            {{ implode(', ', array_filter([$branch->address, $branch->number])) }}
+            @if($branch->neighborhood) — {{ $branch->neighborhood }} @endif
+            @if($branch->city) — {{ $branch->city }}/{{ $branch->state }} @endif
+            @if($branch->phone) • Tel: {{ $branch->phone }} @endif
+        @endif
+        @if($cnpj) • CNPJ: {{ $cnpj }} @endif
+    </div>
 
     <div class="cert-number">
         Certificado nº {{ $healthCertificate->certificate_number }}
@@ -30,41 +45,44 @@
     <table class="info-table">
         <tr>
             <th>Pet</th>
-            <td>{{ $healthCertificate->pet->name ?? '-' }}</td>
+            <td><strong>{{ $pet?->name ?? '-' }}</strong></td>
             <th>Espécie</th>
-            <td>{{ $healthCertificate->pet->species ?? '-' }}</td>
+            <td>{{ $pet?->species_label ?? '-' }}</td>
         </tr>
         <tr>
             <th>Raça</th>
-            <td>{{ $healthCertificate->pet->breed ?? '-' }}</td>
+            <td>{{ $pet?->breed ?? '-' }}</td>
             <th>Sexo</th>
-            <td>{{ $healthCertificate->pet->gender ?? '-' }}</td>
+            <td>{{ $pet?->gender_label ?? '-' }}</td>
         </tr>
         <tr>
-            <th>Data Nascimento</th>
-            <td>{{ $healthCertificate->pet->birth_date ? $healthCertificate->pet->birth_date->format('d/m/Y') : '-' }}</td>
+            <th>Data de Nascimento</th>
+            <td>{{ $pet?->birth_date ? $pet->birth_date->format('d/m/Y') : '-' }}</td>
             <th>Microchip</th>
-            <td>{{ $healthCertificate->pet->microchip ?? '-' }}</td>
+            <td>{{ $pet?->microchip_number ?: '-' }}</td>
         </tr>
         <tr>
-            <th>Tutor</th>
-            <td colspan="3">{{ $healthCertificate->pet->tutors->first()->name ?? '-' }}</td>
+            <th>Tutor / Proprietário</th>
+            <td colspan="3"><strong>{{ $tutor?->name ?? '-' }}</strong></td>
         </tr>
         <tr>
             <th>Tipo do Certificado</th>
-            <td>{{ $healthCertificate->type }}</td>
+            <td>{{ $healthCertificate->type_label }}</td>
             <th>Destino</th>
-            <td>{{ $healthCertificate->destination ?? '-' }}</td>
+            <td>{{ $healthCertificate->formatted_destination }}</td>
         </tr>
         <tr>
-            <th>Data Emissão</th>
-            <td>{{ $healthCertificate->issue_date->format('d/m/Y') }}</td>
+            <th>Data de Emissão</th>
+            <td>{{ $healthCertificate->issue_date ? $healthCertificate->issue_date->format('d/m/Y') : '-' }}</td>
             <th>Validade</th>
             <td>{{ $healthCertificate->expiration_date ? $healthCertificate->expiration_date->format('d/m/Y') : 'Indeterminada' }}</td>
         </tr>
         <tr>
-            <th>Veterinário Emissor</th>
-            <td colspan="3">{{ $healthCertificate->issuerVet->name ?? '-' }} (CRMV: {{ $healthCertificate->issuerVet->crmv ?? '-' }})</td>
+            <th>Veterinário(a) Emissor(a)</th>
+            <td colspan="3">
+                <strong>{{ $vet?->name ?? '-' }}</strong>
+                @if($vetCrmv) ({{ $vetCrmv }}) @endif
+            </td>
         </tr>
     </table>
 
@@ -75,27 +93,34 @@
     </div>
     @endif
 
+    @if($healthCertificate->notes)
+    <div class="notes">
+        <strong>Informações Adicionais:</strong><br>
+        {!! $healthCertificate->notes !!}
+    </div>
+    @endif
+
     @if($healthCertificate->is_export)
     <p style="color: #856404; background: #fff3cd; padding: 8px; border-radius: 3px;">
-        <strong>Certificado para Exportação (CITES)</strong> — Este documento atende aos requisitos fitossanitários para trânsito internacional.
+        <strong>Certificado para Exportação (CITES)</strong> — Este documento atende aos requisitos sanitários para trânsito internacional.
     </p>
     @endif
 
-    <p style="margin-top: 20px; font-size: 11px;">
+    <p style="margin-top: 18px; font-size: 11px; line-height: 1.55;">
         Certifico que o animal acima identificado foi examinado e encontra-se aparentemente saudável,
-        sem sinais de doenças infectocontagiosas passíveis de quarentena,
+        sem sinais clínicos de doenças infectocontagiosas passíveis de quarentena,
         estando apto para o fim a que se destina este documento.
     </p>
 
     <div class="signature">
         <div class="signature-line">
-            {{ $healthCertificate->issuerVet->name ?? 'Veterinário' }}<br>
-            CRMV: {{ $healthCertificate->issuerVet->crmv ?? '-' }}
+            <strong>{{ $vet?->name ?? 'Médico(a) Veterinário(a)' }}</strong><br>
+            Médico(a) Veterinário(a)@if($vetCrmv) — {{ $vetCrmv }}@endif
         </div>
     </div>
 
     <div class="footer">
-        Documento gerado eletronicamente em {{ now()->format('d/m/Y H:i:s') }} - {{ branding('clinic_name', 'Amigo Bicho') }} Sistema de Gestão Veterinária
+        Documento gerado eletronicamente em {{ now()->format('d/m/Y H:i:s') }} — {{ branding('clinic_name', 'Amigo Bicho') }}
     </div>
 </body>
 </html>

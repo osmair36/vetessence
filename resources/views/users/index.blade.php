@@ -17,9 +17,9 @@
                 <tr>
                     <th>Nome</th>
                     <th>Email</th>
+                    <th>CRMV</th>
                     <th>Perfil</th>
-                    <th>Unidade</th>
-                    <th>Status</th>
+                    <th>Status / Acesso</th>
                     <th style="width: 100px;">Ações</th>
                 </tr>
             </thead>
@@ -31,15 +31,22 @@
                             <div class="d-inline-flex align-items-center justify-content-center rounded-circle font-weight-bold text-sm" style="width: 32px; height: 32px; background: color-mix(in srgb, var(--brand-primary, #455e36) 15%, white); color: var(--brand-primary, #455e36);">
                                 {{ substr($user->name, 0, 1) }}
                             </div>
-                            <span class="font-weight-bold ml-2">{{ $user->name }}</span>
+                            <div class="ml-2">
+                                <span class="font-weight-bold">{{ $user->name }}</span>
+                                @if($user->is_veterinarian)
+                                    <span class="badge badge-info ml-1">Veterinário(a)</span>
+                                @endif
+                            </div>
                         </div>
                     </td>
                     <td>{{ $user->email }}</td>
+                    <td>{{ $user->formatted_crmv ?? '-' }}</td>
                     <td>{{ $user->role->name ?? '-' }}</td>
-                    <td>{{ $user->branch->name ?? 'Todas' }}</td>
                     <td>
-                        @if($user->is_active)
-                            <span class="badge badge-success">Ativo</span>
+                        @if($user->canAuthenticate())
+                            <span class="badge badge-success">Ativo (Login)</span>
+                        @elseif($user->is_active)
+                            <span class="badge badge-warning">Somente Profissional (Sem Login)</span>
                         @else
                             <span class="badge badge-danger">Inativo</span>
                         @endif

@@ -31,7 +31,7 @@ class SendAppointmentReminders extends Command
         foreach ($appointments as $appointment) {
             foreach ($appointment->pet->tutors as $tutor) {
                 $channel = ($tutor->phone && $tutor->notify_whatsapp) ? 'whatsapp' : 'email';
-                $destination = $tutor->phone ?? $tutor->email;
+                $destination = $channel === 'whatsapp' ? $tutor->phone : $tutor->email;
 
                 if ($channel === 'whatsapp' && !$tutor->notify_whatsapp) continue;
                 if ($channel === 'email' && !$tutor->notify_email) continue;

@@ -20,9 +20,11 @@ class EmployeeForm extends Component
     public $password = '';
     public $password_confirmation = '';
     public $phone = '';
+    public $crmv = '';
     public $role_id = '';
     public $branch_id = '';
     public $is_active = true;
+    public $can_login = true;
     public $is_veterinarian = false;
     public $department_id = '';
     public $position_id = '';
@@ -51,9 +53,11 @@ class EmployeeForm extends Component
         $this->name = $user->name;
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
+        $this->crmv = $user->crmv ?? '';
         $this->role_id = (string) ($user->role_id ?? '');
         $this->branch_id = (string) ($user->branch_id ?? '');
         $this->is_active = (bool) $user->is_active;
+        $this->can_login = $user->can_login === null ? true : (bool) $user->can_login;
         $this->is_veterinarian = (bool) $user->is_veterinarian;
         $this->department_id = (string) ($user->department_id ?? '');
         $this->position_id = (string) ($user->position_id ?? '');
@@ -73,9 +77,11 @@ class EmployeeForm extends Component
         $this->password = '';
         $this->password_confirmation = '';
         $this->phone = '';
+        $this->crmv = '';
         $this->role_id = '';
         $this->branch_id = '';
         $this->is_active = true;
+        $this->can_login = true;
         $this->is_veterinarian = false;
         $this->department_id = '';
         $this->position_id = '';
@@ -91,9 +97,11 @@ class EmployeeForm extends Component
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . ($this->userId ?: 'NULL'),
             'phone' => 'nullable|string|max:20',
+            'crmv' => 'nullable|string|max:40',
             'role_id' => 'nullable|exists:roles,id',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'boolean',
+            'can_login' => 'boolean',
             'is_veterinarian' => 'boolean',
             'department_id' => 'nullable|exists:departments,id',
             'position_id' => 'nullable|exists:positions,id',
@@ -107,22 +115,27 @@ class EmployeeForm extends Component
             if ($this->password) {
                 $rules['password'] = 'min:8|confirmed';
             }
-        } elseif ($this->context === 'user' && $canManageSecurity) {
+        } elseif ($this->context === 'user' && $canManageSecurity && $this->can_login) {
             $rules['password'] = 'required|min:8|confirmed';
         }
 
         $this->validate($rules);
 
         $this->phone = $this->phone ?: null;
+        $cleanCrmv = trim((string) ($this->crmv ?? ''));
+        $this->crmv = ($cleanCrmv === '' || $cleanCrmv === '-') ? null : $cleanCrmv;
         $this->is_active = (bool) $this->is_active;
+        $this->can_login = (bool) $this->can_login;
         $this->is_veterinarian = (bool) $this->is_veterinarian;
 
         $data = [
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'crmv' => $this->crmv,
             'branch_id' => $this->branch_id ?: null,
             'is_active' => $this->is_active,
+            'can_login' => $this->can_login,
             'is_veterinarian' => $this->is_veterinarian,
             'department_id' => $this->department_id ?: null,
             'position_id' => $this->position_id ?: null,
@@ -137,6 +150,10 @@ class EmployeeForm extends Component
         if ($this->userId) {
             $user = User::findOrFail($this->userId);
             $user->update($data);
+            if (!$user->canAuthenticate()) {
+                $user->tokens()->delete();
+                $user->forceFill(['remember_token' => Str::random(60)])->save();
+            }
             if ($canManageSecurity && $this->role_id) {
                 $role = Role::find($this->role_id);
                 if ($role) {
@@ -159,7 +176,7 @@ class EmployeeForm extends Component
                     $user->assignRole($role->name);
                 }
             }
-            if (!$canManageSecurity) {
+            if (!$canManageSecurity && $user->canAuthenticate()) {
                 Password::sendResetLink(['email' => $user->email]);
             }
             $this->dispatch('user-saved');

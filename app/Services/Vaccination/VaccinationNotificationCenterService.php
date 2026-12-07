@@ -392,7 +392,9 @@ class VaccinationNotificationCenterService
             if (in_array($apt->status, ['completed', 'delivered'], true)) {
                 return false;
             }
-            return !$apt->reminders->contains(fn ($r) => in_array($r->status, ['sent_to_api', 'sent', 'delivered', 'read'], true));
+            return !$apt->reminders->contains(fn ($r) => in_array($r->status, [
+                'sent_to_api', 'sent', 'delivered', 'read', VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            ], true));
         })->count();
 
         return [
@@ -1614,14 +1616,204 @@ class VaccinationNotificationCenterService
     }
 
     /**
-     * Registra contato realizado com o tutor (telefone/balcao/WhatsApp externo) sem concluir a vacinacao.
+     * Registra contato realizado com o tutor (telefone/balcao/presencial) como Notificação Manual auditável.
      */
-    public function registerContact(Vaccination $vaccination, string $notes): void
+    public function registerContact(Vaccination $vaccination, ?string $notes = null, ?int $userId = null, ?string $method = null): VaccinationReminder
     {
-        $vaccination->update([
-            'last_contact_at' => now(),
-            'last_contact_notes' => trim($notes),
+        return $this->markManualNotifiedForVaccination($vaccination, $userId, $notes, $method);
+    }
+
+    /**
+     * Marca um registro preventivo (vacina/vermífugo/antiparasitário) como "Notificado Manualmente".
+     * Preserva histórico de ocorrências anteriores e nunca registra como envio WhatsApp.
+     */
+    public function markManualNotifiedForVaccination(
+        Vaccination $vaccination,
+        ?int $userId = null,
+        ?string $notes = null,
+        ?string $method = null
+    ): VaccinationReminder {
+        $vaccination->loadMissing('pet.tutors');
+        $tutor = $vaccination->pet?->tutors?->first();
+        $now = now();
+        $cleanMethod = trim((string) ($method ?: 'Presencial / Ligação'));
+        $cleanNotes = trim((string) ($notes ?? ''));
+
+        $attempt = VaccinationReminder::where('vaccination_id', $vaccination->id)
+            ->where('channel', VaccinationReminder::CHANNEL_MANUAL)
+            ->count() + 1;
+
+        $messageBody = $cleanNotes !== ''
+            ? "[{$cleanMethod}] {$cleanNotes}"
+            : "Tutor notificado manualmente ({$cleanMethod}).";
+
+        $reminder = VaccinationReminder::create([
+            'category' => VaccinationReminder::CATEGORY_VACCINATION,
+            'vaccination_id' => $vaccination->id,
+            'pet_id' => $vaccination->pet_id,
+            'tutor_id' => $tutor?->id,
+            'reminder_type' => VaccinationReminder::TYPE_MANUAL_CONTACT,
+            'reference_date' => ($vaccination->effective_due_date ?? today())->toDateString(),
+            'attempt_number' => $attempt,
+            'scheduled_date' => $now->toDateString(),
+            'sent_at' => $now,
+            'channel' => VaccinationReminder::CHANNEL_MANUAL,
+            'destination' => $cleanMethod,
+            'message_body' => $messageBody,
+            'provider' => 'manual',
+            'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            'sent_by_user_id' => $userId,
+            'branch_id' => $vaccination->branch_id,
         ]);
+
+        NotificationLog::create([
+            'pet_id' => $vaccination->pet_id,
+            'tutor_id' => $tutor?->id,
+            'type' => 'manual_notification',
+            'channel' => 'manual',
+            'destination' => $cleanMethod,
+            'sent_at' => $now,
+            'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            'message' => $messageBody,
+            'branch_id' => $vaccination->branch_id,
+        ]);
+
+        $vaccination->update([
+            'last_contact_at' => $now,
+            'last_contact_notes' => $cleanNotes !== '' ? $cleanNotes : ($vaccination->last_contact_notes ?: $cleanMethod),
+        ]);
+
+        return $reminder->load('sentByUser');
+    }
+
+    /**
+     * Marca um agendamento (ex.: Banho & Tosa / consulta) como "Notificado Manualmente".
+     */
+    public function markManualNotifiedForAppointment(
+        Appointment $appointment,
+        ?int $userId = null,
+        ?string $notes = null,
+        ?string $method = null
+    ): VaccinationReminder {
+        $appointment->loadMissing('pet.tutors');
+        $tutor = $appointment->pet?->tutors?->first();
+        $now = now();
+        $cleanMethod = trim((string) ($method ?: 'Presencial / Ligação'));
+        $cleanNotes = trim((string) ($notes ?? ''));
+
+        $attempt = VaccinationReminder::where('appointment_id', $appointment->id)
+            ->where('channel', VaccinationReminder::CHANNEL_MANUAL)
+            ->count() + 1;
+
+        $messageBody = $cleanNotes !== ''
+            ? "[{$cleanMethod}] {$cleanNotes}"
+            : "Tutor notificado manualmente sobre horário/agendamento ({$cleanMethod}).";
+
+        $reminder = VaccinationReminder::create([
+            'category' => VaccinationReminder::CATEGORY_GROOMING,
+            'appointment_id' => $appointment->id,
+            'pet_id' => $appointment->pet_id,
+            'tutor_id' => $tutor?->id,
+            'reminder_type' => VaccinationReminder::TYPE_GROOMING_MANUAL,
+            'reference_date' => $appointment->date?->toDateString() ?? $now->toDateString(),
+            'attempt_number' => $attempt,
+            'scheduled_date' => $now->toDateString(),
+            'sent_at' => $now,
+            'channel' => VaccinationReminder::CHANNEL_MANUAL,
+            'destination' => $cleanMethod,
+            'message_body' => $messageBody,
+            'provider' => 'manual',
+            'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            'sent_by_user_id' => $userId,
+            'branch_id' => $appointment->branch_id,
+        ]);
+
+        NotificationLog::create([
+            'pet_id' => $appointment->pet_id,
+            'tutor_id' => $tutor?->id,
+            'type' => 'manual_notification',
+            'channel' => 'manual',
+            'destination' => $cleanMethod,
+            'sent_at' => $now,
+            'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            'message' => $messageBody,
+            'branch_id' => $appointment->branch_id,
+        ]);
+
+        return $reminder->load('sentByUser');
+    }
+
+    /**
+     * Marca um aniversariante como "Notificado Manualmente".
+     */
+    public function markManualNotifiedForBirthday(
+        Pet $pet,
+        ?int $userId = null,
+        ?string $notes = null,
+        ?string $method = null
+    ): VaccinationReminder {
+        $pet->loadMissing('tutors');
+        $tutor = $pet->tutors->first();
+        $now = now();
+        $cleanMethod = trim((string) ($method ?: 'Presencial / Ligação'));
+        $cleanNotes = trim((string) ($notes ?? ''));
+
+        $attempt = VaccinationReminder::where('pet_id', $pet->id)
+            ->where('category', VaccinationReminder::CATEGORY_BIRTHDAY)
+            ->where('channel', VaccinationReminder::CHANNEL_MANUAL)
+            ->whereDate('scheduled_date', $now->toDateString())
+            ->count() + 1;
+
+        $messageBody = $cleanNotes !== ''
+            ? "[{$cleanMethod}] {$cleanNotes}"
+            : "Tutor parabenizado manualmente ({$cleanMethod}).";
+
+        $reminder = VaccinationReminder::create([
+            'category' => VaccinationReminder::CATEGORY_BIRTHDAY,
+            'pet_id' => $pet->id,
+            'tutor_id' => $tutor?->id,
+            'reminder_type' => VaccinationReminder::TYPE_BIRTHDAY_MANUAL,
+            'reference_date' => $now->toDateString(),
+            'attempt_number' => $attempt,
+            'scheduled_date' => $now->toDateString(),
+            'sent_at' => $now,
+            'channel' => VaccinationReminder::CHANNEL_MANUAL,
+            'destination' => $cleanMethod,
+            'message_body' => $messageBody,
+            'provider' => 'manual',
+            'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            'sent_by_user_id' => $userId,
+        ]);
+
+        NotificationLog::create([
+            'pet_id' => $pet->id,
+            'tutor_id' => $tutor?->id,
+            'type' => 'manual_notification',
+            'channel' => 'manual',
+            'destination' => $cleanMethod,
+            'sent_at' => $now,
+            'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
+            'message' => $messageBody,
+        ]);
+
+        return $reminder->load('sentByUser');
+    }
+
+    /**
+     * Desfaz uma marcação manual SEM apagar o histórico de auditoria.
+     */
+    public function undoManualNotification(VaccinationReminder $reminder, ?int $userId = null, ?string $reason = null): VaccinationReminder
+    {
+        $userName = $userId ? (\App\Models\User::find($userId)?->name ?? "Usuário #{$userId}") : 'Sistema';
+        $cancelReason = trim((string) ($reason ?: "Marcação manual desfeita por {$userName} em " . now()->format('d/m/Y H:i')));
+
+        $reminder->update([
+            'status' => VaccinationReminder::STATUS_CANCELLED,
+            'cancelled_at' => now(),
+            'cancelled_reason' => $cancelReason,
+        ]);
+
+        return $reminder->fresh();
     }
 
     protected function resolveFamilyKey(Vaccination $v): string

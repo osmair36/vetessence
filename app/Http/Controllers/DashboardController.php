@@ -15,13 +15,17 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(VaccinationNotificationCenterService $vaccineCenter)
-    {
+    public function index(
+        VaccinationNotificationCenterService $vaccineCenter,
+        \App\Services\ProductExpiryAlertService $expiryService
+    ) {
         $vaccineStats = $vaccineCenter->getDashboardStats();
         $todayVaccinations = $vaccineCenter->getTodayVaccinations(15);
         $todayBirthdays = $vaccineCenter->getTodayBirthdays(10);
         $todayGroomings = $vaccineCenter->getTodayGroomingAppointments(10);
         $groomingAlerts = $vaccineCenter->getDashboardGroomingAlerts();
+        $expiryService->syncAllAlerts();
+        $expirySummary = $expiryService->getDashboardSummary();
         // Stats
         $stats = [
             'todayAppointments' => Appointment::where('date', today())
@@ -53,7 +57,8 @@ class DashboardController extends Controller
             'todayVaccinations',
             'todayBirthdays',
             'todayGroomings',
-            'groomingAlerts'
+            'groomingAlerts',
+            'expirySummary'
         ));
     }
 }

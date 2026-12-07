@@ -45,6 +45,8 @@ class ProcessBirthdayCampaigns extends Command
                     $destination = $tutor->phone;
                 }
 
+                if (!$destination) continue;
+
                 $message = $template
                     ? str_replace(['{pet_name}', '{age}'], [$pet->name, $pet->age ?? 'N/A'], $template->content)
                     : "Feliz aniversário, {$pet->name}! 🎉";

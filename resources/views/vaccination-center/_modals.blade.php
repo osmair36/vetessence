@@ -95,27 +95,39 @@
     </div>
 </div>
 
-{{-- Modal: Registrar Contato Realizado com o Tutor --}}
+{{-- Modal: Marcar como Notificado Manualmente --}}
 <div class="modal fade" id="registerContactModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <form id="registerContactForm" method="POST" action="">
                 @csrf
-                <div class="modal-header bg-info text-white">
-                    <h5 class="modal-title"><i class="fas fa-phone-alt mr-2"></i>Registrar Contato com o Tutor</h5>
+                <div class="modal-header bg-teal text-white">
+                    <h5 class="modal-title"><i class="fas fa-user-check mr-2"></i>Marcar como Notificado Manualmente</h5>
                     <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small mb-2" id="registerContactSubtitle"></p>
+                    <p class="font-weight-bold text-dark small mb-2" id="registerContactSubtitle"></p>
+                    <div class="alert alert-light border py-2 px-3 small text-muted mb-3">
+                        <i class="fas fa-clock text-teal mr-1"></i>
+                        A <strong>data</strong>, o <strong>horário</strong> e o <strong>usuário responsável</strong> serão gravados automaticamente.
+                        Este registro <strong>não</strong> é marcado como envio pelo WhatsApp.
+                    </div>
+                    <div class="form-group">
+                        <label>Forma do aviso</label>
+                        <select name="contact_method" id="registerContactMethod" class="form-control">
+                            <option value="Ligação telefônica">Ligação telefônica</option>
+                            <option value="Pessoalmente (balcão / consulta)">Pessoalmente (balcão / consulta)</option>
+                            <option value="Outro contato manual">Outro contato manual</option>
+                        </select>
+                    </div>
                     <div class="form-group mb-0">
-                        <label>Observações do contato *</label>
-                        <textarea name="contact_notes" id="registerContactNotes" rows="4" class="form-control" required placeholder="Ex: Ligação realizada, tutor confirmou retorno na sexta-feira..."></textarea>
-                        <small class="form-text text-muted">Registrar o contato não conclui a vacinação — apenas atualiza o acompanhamento.</small>
+                        <label>Observações (opcional)</label>
+                        <textarea name="contact_notes" id="registerContactNotes" rows="3" class="form-control" placeholder="Ex: Tutor avisado por telefone, confirmou comparecimento..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-info"><i class="fas fa-save mr-1"></i> Salvar Contato</button>
+                    <button type="submit" class="btn bg-teal text-white"><i class="fas fa-check-double mr-1"></i> Confirmar Notificação Manual</button>
                 </div>
             </form>
         </div>
@@ -249,11 +261,23 @@
         $('#waVisualBalloon').text($(this).val());
     });
 
-    window.openRegisterContactModal = function(vaccinationId, label, currentNotes) {
-        $('#registerContactForm').attr('action', contactBaseUrl + '/' + vaccinationId);
+    const manualNotifyVacUrl = "{{ url('/central-vacinas/manual-notify/vaccination') }}";
+    const manualNotifyApptUrl = "{{ url('/central-vacinas/manual-notify/appointment') }}";
+    const manualNotifyBdayUrl = "{{ url('/central-vacinas/manual-notify/birthday') }}";
+
+    window.openManualNotifyModal = function(targetType, targetId, label, currentNotes) {
+        let actionUrl = manualNotifyVacUrl + '/' + targetId;
+        if (targetType === 'appointment') actionUrl = manualNotifyApptUrl + '/' + targetId;
+        else if (targetType === 'birthday') actionUrl = manualNotifyBdayUrl + '/' + targetId;
+
+        $('#registerContactForm').attr('action', actionUrl);
         $('#registerContactSubtitle').text(label || '');
         $('#registerContactNotes').val(currentNotes || '');
         $('#registerContactModal').modal('show');
+    };
+
+    window.openRegisterContactModal = function(vaccinationId, label, currentNotes) {
+        window.openManualNotifyModal('vaccination', vaccinationId, label, currentNotes);
     };
 })();
 </script>

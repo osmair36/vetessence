@@ -11,13 +11,24 @@ class Product extends Model
 {
     use HasFactory;
 
+    public const PRODUCT_TYPES = [
+        'vaccine' => 'Vacina',
+        'dewormer' => 'Vermífugo',
+        'antiparasitic' => 'Antiparasitário',
+        'medication' => 'Medicamento',
+        'food' => 'Ração / Nutrição',
+        'accessory' => 'Acessório',
+        'other' => 'Outro',
+    ];
+
     protected $fillable = [
-        'category_id', 'supplier_id', 'sku', 'barcode', 'batch_number',
-        'lot_number', 'name', 'description', 'unit', 'cost_price',
+        'category_id', 'supplier_id', 'product_type', 'sku', 'barcode', 'batch_number',
+        'lot_number', 'name', 'manufacturer', 'description', 'unit', 'cost_price',
         'sale_price', 'fractional_cost_price', 'fractional_sale_price', 'stock', 'min_stock', 'max_stock',
         'stock_unit', 'dispensing_unit', 'package_quantity', 'allows_fractional',
         'requires_container_tracking', 'opened_use_days', 'reconstituted_use_days',
-        'active_ingredient', 'target_species', 'reapplication_interval', 'reapplication_unit',
+        'active_ingredient', 'presentation', 'usage_instructions',
+        'target_species', 'reapplication_interval', 'reapplication_unit',
         'expiration_date', 'is_active',
         'ncm', 'cest', 'cfop', 'cst', 'csosn', 'ibpt_percentage',
         'weight_kg', 'icms_origin', 'icms_cst', 'icms_modbc',
@@ -76,14 +87,38 @@ class Product extends Model
         return $this->hasMany(VaccineProtocol::class, 'product_id');
     }
 
+    public function expiryAlerts(): HasMany
+    {
+        return $this->hasMany(ProductExpiryAlert::class);
+    }
+
+    public function getProductTypeLabelAttribute(): string
+    {
+        return self::PRODUCT_TYPES[$this->product_type] ?? ($this->category?->name ?? 'Geral');
+    }
+
+    public function getIsExpiredAttribute(): bool
+    {
+        return $this->expiration_date !== null && $this->expiration_date->lt(today());
+    }
+
+    public function getDaysToExpiryAttribute(): ?int
+    {
+        if (!$this->expiration_date) {
+            return null;
+        }
+
+        return (int) today()->diffInDays($this->expiration_date->copy()->startOfDay(), false);
+    }
+
     public function getIsLowStockAttribute(): bool
     {
-        return $this->stock <= $this->min_stock;
+        return (float) ($this->stock ?? 0) <= (float) ($this->min_stock ?? 0);
     }
 
     public function getIsBelowReorderPointAttribute(): bool
     {
-        return $this->reorder_point > 0 && $this->stock < $this->reorder_point;
+        return (float) ($this->reorder_point ?? 0) > 0 && (float) ($this->stock ?? 0) < (float) $this->reorder_point;
     }
 
     public function scopeNeedingReorder($query)
@@ -96,21 +131,24 @@ class Product extends Model
     public function scopeExpiringSoon($query, int $days = 30)
     {
         return $query->whereNotNull('expiration_date')
-            ->whereDate('expiration_date', '<=', now()->addDays($days))
-            ->whereDate('expiration_date', '>', now())
+            ->whereDate('expiration_date', '<=', today()->addDays($days))
+            ->whereDate('expiration_date', '>=', today())
             ->where('is_active', true);
     }
 
     public function scopeExpired($query)
     {
         return $query->whereNotNull('expiration_date')
-            ->whereDate('expiration_date', '<', now())
+            ->whereDate('expiration_date', '<', today())
             ->where('is_active', true);
     }
 
     public function getMarginAttribute(): float
     {
-        if ($this->cost_price == 0) return 0;
-        return (($this->sale_price - $this->cost_price) / $this->cost_price) * 100;
+        $cost = (float) ($this->cost_price ?? 0);
+        if ($cost <= 0 || $this->sale_price === null) {
+            return 0.0;
+        }
+        return (((float) $this->sale_price - $cost) / $cost) * 100;
     }
 }

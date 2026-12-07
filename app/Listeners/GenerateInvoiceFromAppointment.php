@@ -129,13 +129,14 @@ class GenerateInvoiceFromAppointment
                 }
 
                 $product = $vaccination->product;
-                $itemTotal = $product->sale_price;
+                $unitPrice = (float) ($product->sale_price ?? 0);
+                $itemTotal = $unitPrice;
 
                 InvoiceItem::create([
                     'invoice_id' => $invoice->id,
                     'description' => "{$vaccination->record_type_label}: {$vaccination->vaccine}",
                     'quantity' => 1,
-                    'unit_price' => $product->sale_price,
+                    'unit_price' => $unitPrice,
                     'total' => $itemTotal,
                     'product_id' => $product->id,
                     'item_type' => 'product',

@@ -21,9 +21,9 @@
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
                 <td style="width: 25%;"><span class="info-label">Paciente:</span><br><strong style="font-size: 13px;">{{ $pet->name }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span><br>{{ ucfirst((string) ($pet->species ?? '-')) }} / {{ $pet->breed ?: 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span><br>{{ $genderLabel }} | {{ $pet->age ?: '-' }}</td>
-                <td style="width: 25%;"><span class="info-label">Peso / Microchip:</span><br>{{ $pet->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-' }}@if($pet->microchip) / {{ $pet->microchip }}@endif</td>
+                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span><br>{{ $pet->species_label }} / {{ $pet->breed ?: 'SRD' }}</td>
+                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span><br>{{ $pet->gender_label }} | {{ $pet->age ?: '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Peso / Microchip:</span><br>{{ $pet->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-' }}@if($pet->microchip_number) / {{ $pet->microchip_number }}@endif</td>
             </tr>
             <tr>
                 <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor(es):</span><br><strong>{{ $pet->tutors->pluck('name')->join(', ') ?: '-' }}</strong></td>

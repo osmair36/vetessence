@@ -12,8 +12,8 @@
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
                 <td style="width: 25%;"><span class="info-label">Paciente:</span> <br><strong style="font-size: 13px;">{{ $record->pet->name ?? '-' }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst($record->pet->species ?? '-') }} / {{ $record->pet->breed ?? 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $record->pet->gender === 'male' ? 'Macho' : ($record->pet->gender === 'female' ? 'Fêmea' : '-') }} | {{ $record->pet->age ?? '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ $record->pet?->species_label ?? '-' }} / {{ $record->pet->breed ?? 'SRD' }}</td>
+                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $record->pet?->gender_label ?? '-' }} | {{ $record->pet->age ?? '-' }}</td>
                 <td style="width: 25%;"><span class="info-label">Peso:</span> <br>{{ $record->pet->weight ? number_format($record->pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
             </tr>
             <tr>
@@ -157,8 +157,8 @@
             </td>
             <td style="width: 50%;">
                 <div class="signature-line"></div>
-                <div class="signature-name">{{ $record->vet->name ?? 'Médico Veterinário' }}</div>
-                <div class="signature-sub">CRMV: {{ $record->vet->crmv ?? 'CRMV-PR 08147' }}</div>
+                <div class="signature-name">{{ $record->vet->name ?? 'Médico(a) Veterinário(a)' }}</div>
+                <div class="signature-sub">{{ $record->vet?->formatted_crmv ?? \App\Models\Setting::get('clinic.crmv', '') }}</div>
             </td>
         </tr>
     </table>

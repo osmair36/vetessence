@@ -46,24 +46,16 @@
                 <tr>
                     <td><strong>{{ $c->certificate_number }}</strong></td>
                     <td>{{ $c->pet->name ?? '-' }}</td>
-                    <td>
-                        @php
-                            $typeLabels = ['international' => 'Internacional', 'domestic' => 'Nacional', 'boarding' => 'Hospedagem', 'exhibition' => 'Exposição', 'other' => 'Outro'];
-                        @endphp
-                        {{ $typeLabels[$c->type] ?? $c->type }}
-                    </td>
-                    <td>{{ $c->destination ?? '-' }}</td>
+                    <td>{{ $c->type_label }}</td>
+                    <td>{{ $c->formatted_destination }}</td>
                     <td data-order="{{ $c->issue_date?->timestamp ?? 0 }}">{{ $c->issue_date->format('d/m/Y') }}</td>
                     <td data-order="{{ $c->expiration_date?->timestamp ?? 0 }}">{{ $c->expiration_date ? $c->expiration_date->format('d/m/Y') : '-' }}</td>
                     <td>
-                        @php
-                            $statusLabels = ['draft' => 'Rascunho', 'issued' => 'Emitido', 'expired' => 'Vencido', 'cancelled' => 'Cancelado'];
-                            $statusColors = ['draft' => 'secondary', 'issued' => 'success', 'expired' => 'danger', 'cancelled' => 'warning'];
-                        @endphp
-                        <span class="badge badge-{{ $statusColors[$c->status] ?? 'secondary' }}">{{ $statusLabels[$c->status] ?? $c->status }}</span>
+                        <span class="badge badge-{{ $c->status_badge }}">{{ $c->status_label }}</span>
                     </td>
                     <td>
                         <a href="{{ route('health-certificates.show', $c) }}" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
+                        <a href="{{ route('health-certificates.print', $c) }}" target="_blank" class="btn btn-action btn-secondary" title="Imprimir"><i class="fas fa-print"></i></a>
                         <a href="{{ route('health-certificates.pdf', $c) }}" class="btn btn-action btn-success" title="Download PDF"><i class="fas fa-file-pdf"></i></a>
                         <a href="{{ route('health-certificates.edit', $c) }}" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
                     </td>

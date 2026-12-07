@@ -40,6 +40,12 @@ class PasswordResetLinkController extends Controller
                 ->withErrors(['email' => 'Conta de demonstração: a senha não pode ser alterada.']);
         }
 
+        $targetUser = \App\Models\User::where('email', $request->email)->first();
+        if ($targetUser && !$targetUser->canAuthenticate()) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => 'Esta conta está desativada ou sem permissão de acesso ao sistema.']);
+        }
+
         // We will send the password reset link to this user. Once we have attempted
         // to send the link, we will examine the response then see the message we
         // need to show to the user. Finally, we'll send out a proper response.

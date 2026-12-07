@@ -19,13 +19,19 @@ class VaccineProtocolController extends Controller
             $query->where('species', $request->species);
         }
 
-        if ($request->is_core !== null) {
+        if ($request->filled('is_core')) {
             $query->where('is_core', $request->is_core);
         }
 
-        $protocols = $query->orderBy('species')->orderBy('age_start_weeks')->get();
+        $showInactive = $request->boolean('show_inactive');
+        if (!$showInactive) {
+            $query->where('is_active', true);
+        }
 
-        return view('vaccine-protocols.index', compact('protocols'));
+        $protocols = $query->orderBy('species')->orderBy('age_start_weeks')->get();
+        $inactiveCount = VaccineProtocol::where('is_active', false)->count();
+
+        return view('vaccine-protocols.index', compact('protocols', 'showInactive', 'inactiveCount'));
     }
 
     public function create()
@@ -103,6 +109,14 @@ class VaccineProtocolController extends Controller
 
     public function destroy(VaccineProtocol $vaccineProtocol)
     {
+        // Preserva integridade histórica: desativa em vez de apagar se já estiver ativo;
+        // se já estava inativo e o usuário confirmar remoção, exclui definitivamente.
+        if ($vaccineProtocol->is_active) {
+            $vaccineProtocol->update(['is_active' => false]);
+            return redirect()->route('vaccine-protocols.index')
+                ->with('success', 'Protocolo desativado! Ele não aparecerá mais nos novos cadastros, mantendo o histórico preservado.');
+        }
+
         $vaccineProtocol->delete();
 
         return redirect()->route('vaccine-protocols.index')
@@ -111,12 +125,12 @@ class VaccineProtocolController extends Controller
 
     public function print(Request $request)
     {
-        $query = VaccineProtocol::query();
+        $query = VaccineProtocol::query()->where('is_active', true);
 
         if ($request->species) {
             $query->where('species', $request->species);
         }
-        if ($request->is_core !== null) {
+        if ($request->filled('is_core')) {
             $query->where('is_core', $request->is_core);
         }
 
@@ -132,12 +146,12 @@ class VaccineProtocolController extends Controller
 
     public function pdf(Request $request)
     {
-        $query = VaccineProtocol::query();
+        $query = VaccineProtocol::query()->where('is_active', true);
 
         if ($request->species) {
             $query->where('species', $request->species);
         }
-        if ($request->is_core !== null) {
+        if ($request->filled('is_core')) {
             $query->where('is_core', $request->is_core);
         }
 

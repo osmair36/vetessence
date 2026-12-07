@@ -1,6 +1,6 @@
 @extends('layouts.print', [
     'title' => 'Ficha Cadastral e Clínica do Paciente',
-    'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
+    'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . $pet->species_label . ' | Raça: ' . ($pet->breed ?? 'SRD'),
     'pdfUrl' => $pdfUrl ?? null,
     'docTitle' => 'Ficha - ' . $pet->name,
 ])
@@ -18,14 +18,14 @@
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
                 <td style="width: 25%;"><span class="info-label">Nome:</span> <br><strong style="font-size: 13px;">{{ $pet->name }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie:</span> <br>{{ ucfirst($pet->species ?? '-') }}</td>
+                <td style="width: 25%;"><span class="info-label">Espécie:</span> <br>{{ $pet->species_label }}</td>
                 <td style="width: 25%;"><span class="info-label">Raça:</span> <br>{{ $pet->breed ?? 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo:</span> <br>{{ $pet->gender === 'male' ? 'Macho' : ($pet->gender === 'female' ? 'Fêmea' : ($pet->gender ?? '-')) }}</td>
+                <td style="width: 25%;"><span class="info-label">Sexo:</span> <br>{{ $pet->gender_label }}</td>
             </tr>
             <tr>
                 <td style="padding-top: 8px;"><span class="info-label">Idade / Nasc.:</span> <br>{{ $pet->age ?? '-' }} @if($pet->birth_date) ({{ $pet->birth_date->format('d/m/Y') }}) @endif</td>
                 <td style="padding-top: 8px;"><span class="info-label">Pelagem / Cor:</span> <br>{{ $pet->color ?? '-' }}</td>
-                <td style="padding-top: 8px;"><span class="info-label">Porte:</span> <br>{{ ucfirst($pet->size ?? '-') }}</td>
+                <td style="padding-top: 8px;"><span class="info-label">Porte:</span> <br>{{ $pet->size_label }}</td>
                 <td style="padding-top: 8px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format($pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
             </tr>
             <tr>

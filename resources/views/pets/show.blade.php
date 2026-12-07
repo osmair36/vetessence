@@ -380,6 +380,80 @@
                 @endif
             </div>
         </div>
+
+        {{-- Certificados Sanitários / Atestados de Viagem --}}
+        @can('certificado-sanitario')
+        <div class="card card-outline card-teal" id="card-certificados">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <h3 class="card-title">
+                    <i class="fas fa-passport mr-1 text-teal"></i> Certificados Sanitários ({{ $pet->healthCertificates->count() }})
+                </h3>
+                <div class="card-tools">
+                    <a href="{{ route('health-certificates.create', ['pet_id' => $pet->id, 'return_to' => 'pet']) }}" class="btn btn-primary btn-xs">
+                        <i class="fas fa-plus mr-1"></i> Emitir Novo Certificado
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                @if($pet->healthCertificates->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Nº Certificado</th>
+                                    <th>Tipo</th>
+                                    <th>Destino</th>
+                                    <th>Emissão</th>
+                                    <th>Validade</th>
+                                    <th>Veterinário(a)</th>
+                                    <th>Situação</th>
+                                    <th style="width: 170px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($pet->healthCertificates as $cert)
+                                <tr>
+                                    <td><strong>{{ $cert->certificate_number }}</strong></td>
+                                    <td>{{ $cert->type_label }}</td>
+                                    <td>{{ $cert->formatted_destination }}</td>
+                                    <td>{{ $cert->issue_date ? $cert->issue_date->format('d/m/Y') : '-' }}</td>
+                                    <td>{{ $cert->expiration_date ? $cert->expiration_date->format('d/m/Y') : 'Indeterminada' }}</td>
+                                    <td>
+                                        {{ $cert->issuerVet?->name ?? '-' }}
+                                        @if($cert->issuerVet?->formatted_crmv)
+                                            <br><small class="text-muted">{{ $cert->issuerVet->formatted_crmv }}</small>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{{ $cert->status_badge }}">{{ $cert->status_label }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ route('health-certificates.show', $cert) }}" class="btn btn-xs btn-info" title="Visualizar">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{{ route('health-certificates.print', [$cert, 'return_to' => 'pet']) }}" target="_blank" class="btn btn-xs btn-secondary" title="Imprimir">
+                                            <i class="fas fa-print"></i>
+                                        </a>
+                                        <a href="{{ route('health-certificates.pdf', $cert) }}" class="btn btn-xs btn-success" title="Baixar PDF">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                        <a href="{{ route('health-certificates.edit', [$cert, 'return_to' => 'pet']) }}" class="btn btn-xs btn-primary" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-muted text-center mb-0">
+                        Nenhum certificado sanitário / atestado de viagem emitido para este animal.
+                    </p>
+                @endif
+            </div>
+        </div>
+        @endcan
     </div>
 </div>
 @endsection

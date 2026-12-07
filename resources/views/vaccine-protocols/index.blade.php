@@ -20,8 +20,8 @@
         <form method="GET" class="row mb-3">
             <div class="col-md-4">
                 <select name="species" class="form-control">
-                    <option value="">Todas as espécies</option>
-                    @php $speciesList = config('species'); @endphp
+                    <option value="">Todas as espécies ativas</option>
+                    @php $speciesList = config('species_active', config('species')); @endphp
                     @foreach($speciesList as $key => $label)
                         <option value="{{ $key }}" {{ request('species') == $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
@@ -33,6 +33,12 @@
                     <option value="1" {{ request('is_core') == '1' ? 'selected' : '' }}>Essenciais</option>
                     <option value="0" {{ request('is_core') == '0' ? 'selected' : '' }}>Não essenciais</option>
                 </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-center">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="showInactiveProtocols" name="show_inactive" value="1" {{ !empty($showInactive) ? 'checked' : '' }} onchange="this.form.submit()">
+                    <label class="custom-control-label small" for="showInactiveProtocols">Exibir desativados ({{ $inactiveCount ?? 0 }})</label>
+                </div>
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-default btn-block"><i class="fas fa-filter"></i> Filtrar</button>
@@ -57,7 +63,7 @@
             <tbody>
                 @foreach($protocols as $p)
                 <tr>
-                    <td>@lang('species.' . $p->species)</td>
+                    <td>{{ \App\Models\Pet::translateSpecies($p->species) }}</td>
                     <td><strong>{{ $p->vaccine_name }}</strong></td>
                     <td>{{ $p->age_start_weeks ? $p->age_start_weeks . ' sem' : '-' }}</td>
                     <td>{{ $p->age_end_weeks ? $p->age_end_weeks . ' sem' : '-' }}</td>
@@ -95,6 +101,16 @@
                         <button onclick="openEditModal({{ $p->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <form action="{{ route('vaccine-protocols.destroy', $p) }}" method="POST" class="d-inline">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="btn btn-action {{ $p->is_active ? 'btn-warning' : 'btn-danger' }}"
+                                    title="{{ $p->is_active ? 'Desativar protocolo (preserva histórico)' : 'Excluir definitivamente' }}"
+                                    data-confirm="{{ $p->is_active ? 'Desativar este protocolo para novos cadastros? O histórico de vacinas já aplicadas será preservado.' : 'Excluir definitivamente este protocolo inativo?' }}">
+                                <i class="fas {{ $p->is_active ? 'fa-ban' : 'fa-trash' }}"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

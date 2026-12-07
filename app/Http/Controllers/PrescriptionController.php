@@ -164,7 +164,9 @@ class PrescriptionController extends Controller
             'items.*.dosage' => 'nullable|string|max:100',
             'items.*.unit' => 'nullable|string|max:50',
             'items.*.frequency' => 'nullable|string|max:100',
+            'items.*.frequency_hours' => 'nullable|integer|min:1|max:720',
             'items.*.duration' => 'nullable|string|max:100',
+            'items.*.duration_days' => 'nullable|integer|min:1|max:3650',
             'items.*.route' => 'nullable|string|max:80',
             'items.*.quantity' => 'nullable|string|max:100',
             'items.*.free_text_posology' => 'nullable|string',
@@ -322,7 +324,9 @@ class PrescriptionController extends Controller
             'items.*.dosage' => 'nullable|string|max:100',
             'items.*.unit' => 'nullable|string|max:50',
             'items.*.frequency' => 'nullable|string|max:100',
+            'items.*.frequency_hours' => 'nullable|integer|min:1|max:720',
             'items.*.duration' => 'nullable|string|max:100',
+            'items.*.duration_days' => 'nullable|integer|min:1|max:3650',
             'items.*.route' => 'nullable|string|max:80',
             'items.*.quantity' => 'nullable|string|max:100',
             'items.*.free_text_posology' => 'nullable|string',
@@ -433,8 +437,32 @@ class PrescriptionController extends Controller
 
     private function syncItems(Prescription $prescription, array $items): void
     {
+        $hasStructuredCols = Schema::hasColumn('prescription_items', 'frequency_hours');
+
         foreach (array_values($items) as $index => $itemData) {
-            $item = new PrescriptionItem([
+            $freqRaw = trim((string) ($itemData['frequency'] ?? ''));
+            $freqHours = isset($itemData['frequency_hours']) && $itemData['frequency_hours'] !== ''
+                ? (int) $itemData['frequency_hours']
+                : null;
+            if ($freqHours === null && preg_match('/^(\d+)\s*(?:h|hs|hr|hrs|hora|horas)?$/iu', $freqRaw, $m)) {
+                $freqHours = (int) $m[1];
+            }
+            if ($freqHours !== null && $freqHours > 0 && ($freqRaw === '' || preg_match('/^\d+\s*(?:h|hs|hr|hrs|hora|horas)?$/iu', $freqRaw))) {
+                $freqRaw = 'a cada ' . $freqHours . ($freqHours === 1 ? ' hora' : ' horas');
+            }
+
+            $durRaw = trim((string) ($itemData['duration'] ?? ''));
+            $durDays = isset($itemData['duration_days']) && $itemData['duration_days'] !== ''
+                ? (int) $itemData['duration_days']
+                : null;
+            if ($durDays === null && preg_match('/^(\d+)\s*(?:d|dia|dias)?$/iu', $durRaw, $m)) {
+                $durDays = (int) $m[1];
+            }
+            if ($durDays !== null && $durDays > 0 && ($durRaw === '' || preg_match('/^\d+$/', $durRaw))) {
+                $durRaw = $durDays . ($durDays === 1 ? ' dia' : ' dias');
+            }
+
+            $attrs = [
                 'prescription_id' => $prescription->id,
                 'sort_order' => $index + 1,
                 'product_id' => $itemData['product_id'] ?? null,
@@ -446,13 +474,20 @@ class PrescriptionController extends Controller
                 'posology_mode' => $itemData['posology_mode'] ?? 'structured',
                 'dosage' => $itemData['dosage'] ?? null,
                 'unit' => $itemData['unit'] ?? null,
-                'frequency' => $itemData['frequency'] ?? null,
-                'duration' => $itemData['duration'] ?? null,
+                'frequency' => $freqRaw !== '' ? $freqRaw : null,
+                'duration' => $durRaw !== '' ? $durRaw : null,
                 'route' => $itemData['route'] ?? null,
                 'quantity' => $itemData['quantity'] ?? null,
                 'free_text_posology' => $itemData['free_text_posology'] ?? null,
                 'instructions' => $itemData['instructions'] ?? null,
-            ]);
+            ];
+
+            if ($hasStructuredCols) {
+                $attrs['frequency_hours'] = $freqHours;
+                $attrs['duration_days'] = $durDays;
+            }
+
+            $item = new PrescriptionItem($attrs);
             $item->generated_posology = $item->buildPosologyText();
             $item->save();
         }
@@ -502,7 +537,7 @@ class PrescriptionController extends Controller
             $catalogItems[] = [
                 'source' => 'drug_formulary',
                 'id' => $df->id,
-                'label' => $df->drug . ' (' . ucfirst((string) $df->species) . ') [Bulário]',
+                'label' => $df->drug . ' (' . \App\Models\Pet::translateSpecies($df->species) . ') [Bulário]',
                 'name' => $df->drug,
                 'unit' => 'mg',
                 'route' => $df->route ?? '',

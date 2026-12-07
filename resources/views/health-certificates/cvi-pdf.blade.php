@@ -33,7 +33,12 @@
 <body>
     <div class="watermark">REPÚBLICA FEDERATIVA DO BRASIL</div>
     <div class="border-page">
-        <x-report-header title="Certificado Veterinário Internacional" subtitle="Resp. Técnica: Dra. Joelma Scarabelli Neves — CRMV-PR 08147" />
+        @php
+            $cviVet = $healthCertificate->issuerVet;
+            $cviVetCrmv = $cviVet?->formatted_crmv ?? \App\Models\Setting::get('clinic.crmv', '');
+            $cviRespName = $cviVet?->name ?? \App\Models\Setting::get('clinic.technical_responsible', 'Médico(a) Veterinário(a)');
+        @endphp
+        <x-report-header title="Certificado Veterinário Internacional" subtitle="Veterinário(a) Responsável: {{ $cviRespName }}{{ $cviVetCrmv ? ' — ' . $cviVetCrmv : '' }}" />
         <div style="text-align: center; font-size: 10px; margin-top: -10px; margin-bottom: 15px; color: #555;">
             Emissão: {{ $healthCertificate->issue_date->format('d/m/Y') }}
             @if($healthCertificate->embarkation_date)
@@ -54,13 +59,13 @@
                 <th>Nome</th>
                 <td>{{ $healthCertificate->pet->name ?? '-' }}</td>
                 <th>Espécie</th>
-                <td>{{ $healthCertificate->pet->species ?? '-' }}</td>
+                <td>{{ $healthCertificate->pet->species_label ?? '-' }}</td>
             </tr>
             <tr>
                 <th>Raça</th>
                 <td>{{ $healthCertificate->pet->breed ?? '-' }}</td>
                 <th>Sexo</th>
-                <td>{{ $healthCertificate->pet->gender ?? '-' }}</td>
+                <td>{{ $healthCertificate->pet->gender_label ?? '-' }}</td>
             </tr>
             <tr>
                 <th>Data Nascimento</th>
@@ -70,7 +75,7 @@
             </tr>
             <tr>
                 <th>Porte</th>
-                <td>{{ $healthCertificate->pet->size ?? '-' }}</td>
+                <td>{{ $healthCertificate->pet->size_label ?? '-' }}</td>
                 <th>Microchip</th>
                 <td>{{ $healthCertificate->pet->microchip_number ?? '-' }}</td>
             </tr>

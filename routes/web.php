@@ -287,6 +287,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('stock/reorder-suggestions', 'App\Http\Controllers\StockController@reorderSuggestions')->name('stock.reorder-suggestions');
     Route::get('stock/expiring/print', 'App\Http\Controllers\StockController@expiringPrint')->name('stock.expiring.print');
     Route::get('stock/expiring/pdf', 'App\Http\Controllers\StockController@expiringPdf')->name('stock.expiring.pdf');
+    Route::post('stock/expiring/settings', 'App\Http\Controllers\StockController@updateExpiryAlertSettings')->name('stock.expiring.settings');
+    Route::post('stock/expiring/alerts/{alert}/acknowledge', 'App\Http\Controllers\StockController@acknowledgeExpiryAlert')->name('stock.expiring.acknowledge');
     Route::get('stock/expiring', 'App\Http\Controllers\StockController@expiring')->name('stock.expiring');
     Route::get('stock/adjust', 'App\Http\Controllers\StockController@create')->name('stock.adjust');
     Route::post('stock/adjust', 'App\Http\Controllers\StockController@store')->name('stock.adjust.store');
@@ -446,6 +448,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('preview-grooming/{appointment}', [\App\Http\Controllers\VaccinationCenterController::class, 'previewGrooming'])->name('preview-grooming');
         Route::post('send-manual-grooming/{appointment}', [\App\Http\Controllers\VaccinationCenterController::class, 'sendManualGrooming'])->name('send-manual-grooming');
         Route::post('register-contact/{vaccination}', [\App\Http\Controllers\VaccinationCenterController::class, 'registerContact'])->name('register-contact');
+        Route::post('manual-notify/vaccination/{vaccination}', [\App\Http\Controllers\VaccinationCenterController::class, 'markManualVaccination'])->name('manual-notify.vaccination');
+        Route::post('manual-notify/appointment/{appointment}', [\App\Http\Controllers\VaccinationCenterController::class, 'markManualAppointment'])->name('manual-notify.appointment');
+        Route::post('manual-notify/birthday/{pet}', [\App\Http\Controllers\VaccinationCenterController::class, 'markManualBirthday'])->name('manual-notify.birthday');
+        Route::post('manual-notify/{vaccinationReminder}/undo', [\App\Http\Controllers\VaccinationCenterController::class, 'undoManualNotification'])->name('manual-notify.undo');
         Route::post('cancel-pending/{vaccination}', [\App\Http\Controllers\VaccinationCenterController::class, 'cancelPending'])->name('cancel-pending');
         Route::post('reminders/{vaccinationReminder}/reprocess', [\App\Http\Controllers\VaccinationCenterController::class, 'reprocess'])->name('reprocess');
         Route::post('tutors/{tutor}/opt-in', [\App\Http\Controllers\VaccinationCenterController::class, 'updateTutorOptIn'])->name('tutor-opt-in');

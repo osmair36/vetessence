@@ -253,16 +253,18 @@ class InvoiceController extends Controller
 
                     $invoice->update(['nfe_status' => 'issued']);
 
-                    \App\Models\CommunicationQueue::create([
-                        'branch_id' => $invoice->branch_id,
-                        'tutor_id' => $invoice->tutor_id,
-                        'pet_id' => $invoice->pet_id,
-                        'channel' => 'email',
-                        'destination' => $invoice->tutor->email ?? '',
-                        'message_content' => "NFC-e emitida: {$result->nfeNumber} - Fatura {$invoice->invoice_number}. Acesse o sistema para visualizar o XML e DANFE.",
-                        'status' => 'pending',
-                        'scheduled_at' => now(),
-                    ]);
+                    if (!empty($invoice->tutor?->email)) {
+                        \App\Models\CommunicationQueue::create([
+                            'branch_id' => $invoice->branch_id,
+                            'tutor_id' => $invoice->tutor_id,
+                            'pet_id' => $invoice->pet_id,
+                            'channel' => 'email',
+                            'destination' => $invoice->tutor->email,
+                            'message_content' => "NFC-e emitida: {$result->nfeNumber} - Fatura {$invoice->invoice_number}. Acesse o sistema para visualizar o XML e DANFE.",
+                            'status' => 'pending',
+                            'scheduled_at' => now(),
+                        ]);
+                    }
 
                     return response()->json(['issued' => true, 'number' => $result->nfeNumber]);
                 }

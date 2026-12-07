@@ -51,9 +51,9 @@
                             </div>
                         </div>
                     </td>
-                    <td>{{ $tutor->cpf }}</td>
-                    <td>{{ $tutor->phone }}</td>
-                    <td>{{ $tutor->email }}</td>
+                    <td>{{ $tutor->cpf ?: '-' }}</td>
+                    <td>{{ $tutor->phone ?: '-' }}</td>
+                    <td>{{ $tutor->email ?: '-' }}</td>
                     <td><span class="badge badge-primary">{{ $tutor->pets_count ?? $tutor->pets->count() }}</span></td>
                     <td>
                         <a href="{{ route('tutors.show', $tutor) }}" class="btn btn-action btn-info" title="Visualizar">

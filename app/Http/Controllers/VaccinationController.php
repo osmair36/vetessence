@@ -399,7 +399,7 @@ class VaccinationController extends Controller
 
     public function show(Request $request, Vaccination $vaccination)
     {
-        $vaccination->load(['pet.tutors', 'vet', 'product']);
+        $vaccination->load(['pet.tutors', 'vet', 'product', 'reminders.sentByUser']);
         $series = $vaccination->seriesItems();
         $veterinarians = $this->getVeterinarians($vaccination->vet_id);
         $returnTo = $request->query('return_to');

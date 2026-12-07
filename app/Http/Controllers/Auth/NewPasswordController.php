@@ -47,6 +47,12 @@ class NewPasswordController extends Controller
                 ->withErrors(['email' => 'Conta de demonstração: a senha não pode ser alterada.']);
         }
 
+        $targetUser = \App\Models\User::where('email', $request->email)->first();
+        if ($targetUser && !$targetUser->canAuthenticate()) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => 'Esta conta está desativada ou sem permissão de acesso ao sistema.']);
+        }
+
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.

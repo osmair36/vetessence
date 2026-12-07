@@ -26,8 +26,8 @@ class AuthController extends Controller
             ]);
         }
 
-        if (!$user->is_active) {
-            return response()->json(['message' => 'Usuário inativo.'], 403);
+        if (!$user->canAuthenticate()) {
+            return response()->json(['message' => 'Usuário inativo ou sem permissão de acesso.'], 403);
         }
 
         $token = $user->createToken($request->device_name)->plainTextToken;

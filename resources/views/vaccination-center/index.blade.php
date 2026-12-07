@@ -255,22 +255,18 @@
                             <td><strong>{{ $vac->next_date ? $vac->next_date->format('d/m/Y') : '-' }}</strong></td>
                             <td><span class="badge badge-{{ $vac->classification_badge }}">{{ $vac->classification_label }}</span></td>
                             <td>
-                                @if($lastRem)
-                                    <span class="badge badge-{{ $lastRem->status_badge }}">{{ $lastRem->status_label }}</span>
-                                    <small class="d-block text-muted">{{ $lastRem->type_label }} — {{ ($lastRem->sent_at ?? $lastRem->created_at)?->format('d/m/Y H:i') }}</small>
-                                @elseif($vac->last_contact_at)
-                                    <span class="badge badge-info">Contatado</span>
-                                    <small class="d-block text-muted">{{ $vac->last_contact_at->format('d/m/Y H:i') }}</small>
-                                @else
-                                    <span class="badge badge-light border">Sem contato</span>
-                                @endif
+                                @include('vaccination-center._contact_status_badge', [
+                                    'reminders' => $vac->reminders,
+                                    'lastContactAt' => $vac->last_contact_at,
+                                    'lastContactNotes' => $vac->last_contact_notes,
+                                ])
                                 @if($vac->last_contact_notes)
                                     <small class="d-block text-muted text-truncate" style="max-width: 180px;" title="{{ $vac->last_contact_notes }}">{{ $vac->last_contact_notes }}</small>
                                 @endif
                             </td>
                             <td class="text-nowrap">
                                 @if($vac->pet)
-                                    <a href="{{ route('vaccinations.index', ['pet_id' => $vac->pet_id]) }}" class="btn btn-xs btn-secondary" title="Histórico de Vacinação"><i class="fas fa-history"></i></a>
+                                    <a href="{{ route('vaccinations.index', ['pet_id' => $vac->pet_id]) }}" class="btn btn-xs btn-secondary" title="Histórico Preventivo"><i class="fas fa-history"></i></a>
                                     <a href="{{ route('pets.show', $vac->pet) }}" class="btn btn-xs btn-info" title="Cadastro do Animal"><i class="fas fa-paw"></i></a>
                                 @endif
                                 @if($tutor)
@@ -280,8 +276,8 @@
                                     @endif
                                 @endif
                                 @if($vac->followup_status === 'pending')
-                                    <button type="button" onclick="openRegisterContactModal({{ $vac->id }}, '{{ addslashes(($vac->pet->name ?? '') . ' - ' . $vac->vaccine) }}', '{{ addslashes((string) ($vac->last_contact_notes ?? '')) }}')" class="btn btn-xs btn-outline-secondary" title="Registrar Contato"><i class="fas fa-phone-alt"></i></button>
-                                    <a href="{{ route('vaccinations.create', ['pet_id' => $vac->pet_id, 'complete_vaccination_id' => $vac->id]) }}" class="btn btn-xs btn-primary" title="Registrar Vacinação Aplicada"><i class="fas fa-check"></i></a>
+                                    <button type="button" onclick="openManualNotifyModal('vaccination', {{ $vac->id }}, '{{ addslashes(($vac->pet->name ?? '') . ' - ' . $vac->vaccine) }}', '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente"><i class="fas fa-user-check"></i></button>
+                                    <a href="{{ route('vaccinations.create', ['pet_id' => $vac->pet_id, 'complete_vaccination_id' => $vac->id]) }}" class="btn btn-xs btn-primary" title="Registrar Aplicação Realizada"><i class="fas fa-check"></i></a>
                                     <form action="{{ route('vaccination-center.cancel-pending', $vac) }}" method="POST" class="d-inline" onsubmit="return confirm('Cancelar esta pendência e todos os lembretes futuros dela?')">
                                         @csrf
                                         <button type="submit" class="btn btn-xs btn-outline-danger" title="Cancelar Pendência"><i class="fas fa-ban"></i></button>

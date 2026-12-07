@@ -1,7 +1,7 @@
 @extends('layouts.print', [
     'title' => $prescription->is_controlled ? 'Receituário de Controle Especial' : 'Receituário Veterinário',
-    'subtitle' => ($prescription->prescription_number ?? ('Receita #' . $prescription->id)) . ' — Emitida em ' . (($prescription->prescription_date ?? $prescription->created_at)?->format('d/m/Y') ?? date('d/m/Y')),
-    'docTitle' => ($prescription->is_controlled ? 'Receita Controle Especial ' : 'Receituário ') . ($prescription->prescription_number ?? $prescription->id),
+    'subtitle' => null,
+    'docTitle' => ($prescription->is_controlled ? 'Receita Controle Especial' : 'Receituário Veterinário'),
     'pdfUrl' => $pdfUrl ?? null,
     'backUrl' => $backUrl ?? null,
 ])
@@ -11,11 +11,12 @@
     $pet = $prescription->resolved_pet;
     $tutor = $prescription->resolved_tutor;
     $vet = $prescription->resolved_vet;
+    $vetCrmv = $vet?->formatted_crmv;
     $petSnap = is_array($prescription->pet_snapshot) ? $prescription->pet_snapshot : [];
     $tutorSnap = is_array($prescription->tutor_snapshot) ? $prescription->tutor_snapshot : [];
 
     $petName = $petSnap['name'] ?? $pet?->name ?? 'Não informado';
-    $petSpecies = ucfirst((string) ($petSnap['species'] ?? $pet?->species ?? '-'));
+    $petSpecies = \App\Models\Pet::translateSpecies($petSnap['species'] ?? $pet?->species ?? null);
     $petBreed = ($petSnap['breed'] ?? $pet?->breed) ?: 'SRD';
     $petAge = $petSnap['age'] ?? $pet?->age ?? '-';
     $petWeight = $petSnap['weight'] ?? $pet?->weight;
@@ -33,6 +34,24 @@
             trim(($branch->city ?? '') . ($branch->state ? '/' . $branch->state : '')),
         ]));
     }
+    $rawCnpj = $branch?->cnpj ?? \App\Models\Setting::get('clinic.cnpj', '14.961.720/0001-28');
+    $cnpjDigits = preg_replace('/\D/', '', (string) $rawCnpj);
+    $clinicCnpj = ($cnpjDigits !== '' && !preg_match('/^0+$/', $cnpjDigits))
+        ? $rawCnpj
+        : '14.961.720/0001-28';
+
+    $legacyPosologyParts = array_filter([
+        $prescription->dosage && $prescription->dosage !== '-'
+            ? 'Administrar ' . \App\Models\PrescriptionItem::formatDoseWithUnit($prescription->dosage, $prescription->unit)
+            : null,
+        $prescription->route ? \App\Models\PrescriptionItem::formatRoute($prescription->route) : null,
+        $prescription->frequency && $prescription->frequency !== '-'
+            ? \App\Models\PrescriptionItem::formatFrequency($prescription->frequency)
+            : null,
+        $prescription->duration && $prescription->duration !== '-'
+            ? \App\Models\PrescriptionItem::formatDuration($prescription->duration)
+            : null,
+    ]);
 
     $items = ($prescription->relationLoaded('items') && $prescription->items->count() > 0)
         ? $prescription->items
@@ -40,12 +59,7 @@
             'display_header' => $prescription->medication,
             'quantity' => null,
             'route' => $prescription->route,
-            'posology_text' => trim(implode(', ', array_filter([
-                $prescription->dosage ? 'Administrar ' . trim($prescription->dosage . ' ' . ($prescription->unit ?? '')) : null,
-                $prescription->route ? 'por via ' . $prescription->route : null,
-                $prescription->frequency ?: null,
-                $prescription->duration ? 'durante ' . $prescription->duration : null,
-            ]))) . '.',
+            'posology_text' => !empty($legacyPosologyParts) ? implode(' ', $legacyPosologyParts) . '.' : '',
             'instructions' => $prescription->general_instructions ? null : strip_tags((string) $prescription->instructions),
         ]]);
 
@@ -156,14 +170,14 @@
 @foreach($vias as $viaIdx => $viaLabel)
 <div class="{{ $prescription->is_controlled ? 'rx-via-page' : '' }}">
     @if($viaIdx > 0)
-        <x-report-header title="Receituário de Controle Especial" subtitle="{{ ($prescription->prescription_number ?? ('Receita #' . $prescription->id)) . ' — Emitida em ' . $issueDate->format('d/m/Y') }}" />
+        <x-report-header title="Receituário de Controle Especial" />
     @endif
 
-    @if(!empty($branch) && ($branchAddress || $branch->phone || $branch->cnpj))
+    @if(!empty($branch) || $clinicCnpj)
     <div style="text-align: center; font-size: 9.5px; color: #555; margin-top: -8px; margin-bottom: 10px;">
         @if($branchAddress) {{ $branchAddress }} @endif
-        @if($branch->phone) • Tel: {{ $branch->phone }} @endif
-        @if($branch->cnpj) • CNPJ: {{ $branch->cnpj }} @endif
+        @if(!empty($branch?->phone)) • Tel: {{ $branch->phone }} @endif
+        @if($clinicCnpj) • CNPJ: {{ $clinicCnpj }} @endif
     </div>
     @endif
 
@@ -262,7 +276,7 @@
     </table>
     @endif
 
-    <div class="signature-area" style="margin-top: 28px;">
+    <div class="signature-area" style="margin-top: 95px;">
         <table style="width: 100%; border: none;">
             <tr>
                 <td style="width: 22%; vertical-align: bottom; text-align: left;">
@@ -274,22 +288,15 @@
                     @endif
                 </td>
                 <td style="width: 56%; text-align: center; vertical-align: bottom;">
-                    <div style="font-size: 10px; color: #444; margin-bottom: 24px;">
-                        {{ ($branch?->city ? $branch->city . ($branch->state ? '/' . $branch->state : '') . ', ' : '') . $issueDate->format('d/m/Y') }}
-                    </div>
-                    <div class="signature-line" style="width: 270px; margin: 0 auto 5px;"></div>
+                    <div class="signature-line" style="width: 280px; margin: 0 auto 6px;"></div>
                     <div class="signature-name">{{ $vet?->name ?? 'Médico(a) Veterinário(a)' }}</div>
                     <div class="signature-sub">
                         Médico(a) Veterinário(a)
-                        @if($vet?->crmv) — CRMV {{ $vet->crmv }} @endif
+                        @if($vetCrmv) — {{ $vetCrmv }} @endif
                     </div>
                     <div class="signature-sub">{{ branding_clinic_name() }}</div>
                 </td>
-                <td style="width: 22%; vertical-align: bottom; text-align: right; font-size: 8.5px; color: #666;">
-                    @if(!empty($prescription->verification_hash))
-                        Cód.: {{ substr($prescription->verification_hash, 0, 12) }}
-                    @endif
-                </td>
+                <td style="width: 22%;"></td>
             </tr>
         </table>
     </div>

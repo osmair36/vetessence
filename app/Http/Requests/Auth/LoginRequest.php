@@ -53,6 +53,16 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && method_exists($user, 'canAuthenticate') && ! $user->canAuthenticate()) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Esta conta está desativada ou sem permissão de acesso ao sistema.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

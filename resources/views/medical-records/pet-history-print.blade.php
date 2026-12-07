@@ -1,6 +1,6 @@
 @extends('layouts.print', [
     'title' => 'Histórico Completo do Prontuário Médico',
-    'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
+    'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . $pet->species_label . ' | Raça: ' . ($pet->breed ?? 'SRD'),
     'pdfUrl' => $pdfUrl ?? null,
     'docTitle' => 'Prontuário - ' . $pet->name,
 ])
@@ -12,8 +12,8 @@
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
                 <td style="width: 25%;"><span class="info-label">Nome:</span> <br><strong style="font-size: 13px;">{{ $pet->name }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst($pet->species ?? '-') }} / {{ $pet->breed ?? 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $pet->gender === 'male' ? 'Macho' : 'Fêmea' }} | {{ $pet->age ?? '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ $pet->species_label }} / {{ $pet->breed ?? 'SRD' }}</td>
+                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $pet->gender_label }} | {{ $pet->age ?? '-' }}</td>
                 <td style="width: 25%;"><span class="info-label">Microchip:</span> <br>{{ $pet->microchip ?? '-' }}</td>
             </tr>
             <tr>

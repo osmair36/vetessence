@@ -7,17 +7,24 @@
         </div>
 
         <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <div class="form-group">
                     <label>E-mail *</label>
                     <input type="email" wire:model="email" class="form-control @error('email') is-invalid @enderror" required>
                     @error('email') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
                     <label>Telefone</label>
                     <input type="text" wire:model="phone" class="form-control">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label>CRMV</label>
+                    <input type="text" wire:model="crmv" class="form-control @error('crmv') is-invalid @enderror" placeholder="Ex: CRMV-PR 10554">
+                    @error('crmv') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>
         </div>
@@ -143,20 +150,28 @@
         @endif
 
         <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
-                    <div class="custom-control custom-switch mt-4">
+                    <div class="custom-control custom-switch mt-3">
                         <input type="checkbox" wire:model="is_active" class="custom-control-input" id="empIsActive">
                         <label class="custom-control-label" for="empIsActive">Ativo</label>
                     </div>
                 </div>
             </div>
-            @if($context === 'user')
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
-                    <div class="custom-control custom-switch mt-4">
+                    <div class="custom-control custom-switch mt-3">
                         <input type="checkbox" wire:model="is_veterinarian" class="custom-control-input" id="empIsVet">
-                        <label class="custom-control-label" for="empIsVet">Veterinário</label>
+                        <label class="custom-control-label" for="empIsVet">Veterinário(a)</label>
+                    </div>
+                </div>
+            </div>
+            @if($context === 'user')
+            <div class="col-md-4">
+                <div class="form-group">
+                    <div class="custom-control custom-switch mt-3">
+                        <input type="checkbox" wire:model="can_login" class="custom-control-input" id="empCanLogin">
+                        <label class="custom-control-label" for="empCanLogin">Permitir Login</label>
                     </div>
                 </div>
             </div>

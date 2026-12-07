@@ -1,33 +1,103 @@
 <div>
     <form wire:submit.prevent="save">
-        <div class="form-group">
-            <label>Nome *</label>
-            <input type="text" wire:model="name" class="form-control @error('name') is-invalid @enderror" required>
-            @error('name') <span class="invalid-feedback">{{ $message }}</span> @enderror
+        <div class="alert alert-light border py-2 mb-3 small text-muted">
+            <i class="fas fa-info-circle text-primary mr-1"></i>
+            Apenas o <strong>Nome do Produto</strong> é obrigatório. Preencha os demais campos conforme a necessidade (ex.: validade, lote, princípio ativo, preço ou estoque).
+        </div>
+
+        <div class="row">
+            <div class="col-md-7">
+                <div class="form-group">
+                    <label>Nome do Produto *</label>
+                    <input type="text" wire:model="name" class="form-control @error('name') is-invalid @enderror" placeholder="Ex: Simparic 20mg, Coleira Antipulgas, Drontal Plus..." required>
+                    @error('name') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="form-group">
+                    <label>Tipo de Produto</label>
+                    <select wire:model="product_type" class="form-control @error('product_type') is-invalid @enderror">
+                        <option value="">— Opcional —</option>
+                        @foreach(\App\Models\Product::PRODUCT_TYPES as $tKey => $tLabel)
+                            <option value="{{ $tKey }}">{{ $tLabel }}</option>
+                        @endforeach
+                    </select>
+                    @error('product_type') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
+            </div>
         </div>
 
         <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label>SKU *</label>
-                    <input type="text" wire:model="sku" class="form-control @error('sku') is-invalid @enderror" required>
+                    <label>Fabricante / Laboratório</label>
+                    <input type="text" wire:model="manufacturer" class="form-control @error('manufacturer') is-invalid @enderror" placeholder="Ex: Zoetis, Elanco, MSD, Virbac">
+                    @error('manufacturer') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label>Princípio Ativo</label>
+                    <input type="text" wire:model="active_ingredient" class="form-control @error('active_ingredient') is-invalid @enderror" placeholder="Ex: Sarolaner, Afoxolaner, Praziquantel">
+                    @error('active_ingredient') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label>Apresentação</label>
+                    <input type="text" wire:model="presentation" class="form-control @error('presentation') is-invalid @enderror" placeholder="Ex: Comprimido mastigável, Coleira, Pipeta, Frasco">
+                    @error('presentation') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label>Forma de Utilização</label>
+                    <input type="text" wire:model="usage_instructions" class="form-control @error('usage_instructions') is-invalid @enderror" placeholder="Ex: Via oral 1 comp. a cada 35 dias, uso tópico...">
+                    @error('usage_instructions') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- Lote e Validade (Controle de Vencimento com 3 Avisos) --}}
+        <div class="border rounded p-2 mb-3 bg-light">
+            <small class="font-weight-bold text-primary d-block mb-2">
+                <i class="fas fa-calendar-times mr-1"></i> Controle de Validade e Lote (os 3 avisos automáticos disparam com base na data de validade)
+            </small>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group mb-1">
+                        <label class="small mb-1">Data de Validade</label>
+                        <input type="date" wire:model="expiration_date" class="form-control form-control-sm @error('expiration_date') is-invalid @enderror">
+                        @error('expiration_date') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group mb-1">
+                        <label class="small mb-1">Lote</label>
+                        <input type="text" wire:model="batch_number" class="form-control form-control-sm" placeholder="Nº do lote">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group mb-1">
+                        <label class="small mb-1">Partida</label>
+                        <input type="text" wire:model="lot_number" class="form-control form-control-sm" placeholder="Nº da partida">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>SKU / Código <small class="text-muted">(opcional)</small></label>
+                    <input type="text" wire:model="sku" class="form-control @error('sku') is-invalid @enderror" placeholder="Opcional">
                     @error('sku') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label>Estoque @if(!$productId) * @endif</label>
-                    <input type="number" wire:model="stock" class="form-control @error('stock') is-invalid @enderror" min="0" {{ $productId ? 'disabled' : 'required' }}>
-                    @error('stock') <span class="invalid-feedback">{{ $message }}</span> @enderror
-                    @if($productId)
-                        <small class="form-text text-muted">Altere o estoque via Ajustar Estoque ou vendas.</small>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
                     <label>Categoria</label>
                     <x-tom-select wire="category_id" :value="$category_id">
@@ -37,7 +107,7 @@
                     </x-tom-select>
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
                     <label>Fornecedor</label>
                     <x-tom-select wire="supplier_id" :value="$supplier_id">
@@ -50,123 +120,111 @@
         </div>
 
         <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
-                    <label>Preço de Custo *</label>
+                    <label>Estoque Inicial <small class="text-muted">(opcional)</small></label>
+                    <input type="number" wire:model="stock" class="form-control @error('stock') is-invalid @enderror" min="0" step="1" placeholder="0" {{ $productId ? 'disabled' : '' }}>
+                    @error('stock') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    @if($productId)
+                        <small class="form-text text-muted">Altere via Ajustar Estoque.</small>
+                    @endif
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>Preço de Custo <small class="text-muted">(opcional)</small></label>
                     <div class="input-group">
                         <div class="input-group-prepend"><span class="input-group-text">R$</span></div>
-                        <input type="number" wire:model="cost_price" class="form-control @error('cost_price') is-invalid @enderror" step="0.01" min="0" required>
+                        <input type="number" wire:model="cost_price" class="form-control @error('cost_price') is-invalid @enderror" step="0.01" min="0" placeholder="Opcional">
                     </div>
-                    @error('cost_price') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    @error('cost_price') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="form-group">
-                    <label>Preço de Venda *</label>
+                    <label>Preço de Venda <small class="text-muted">(opcional)</small></label>
                     <div class="input-group">
                         <div class="input-group-prepend"><span class="input-group-text">R$</span></div>
-                        <input type="number" wire:model="sale_price" class="form-control @error('sale_price') is-invalid @enderror" step="0.01" min="0" required>
+                        <input type="number" wire:model="sale_price" class="form-control @error('sale_price') is-invalid @enderror" step="0.01" min="0" placeholder="Opcional">
                     </div>
-                    @error('sale_price') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                    @error('sale_price') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label>Unidade de estoque *</label>
-                    <select wire:model="stock_unit" class="form-control">
-                        <option value="un">Unidade</option><option value="ml">ml</option><option value="mg">mg</option><option value="g">g</option><option value="comprimido">Comprimido</option><option value="dose">Dose</option>
-                    </select>
+        <details class="border rounded p-2 mb-3">
+            <summary class="small font-weight-bold text-muted" style="cursor: pointer;">
+                <i class="fas fa-sliders-h mr-1"></i> Unidades, Fracionamento e Protocolo de Reaplicação (Opcional)
+            </summary>
+            <div class="mt-2">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-2">
+                            <label class="small mb-1">Unidade de estoque</label>
+                            <select wire:model="stock_unit" class="form-control form-control-sm">
+                                <option value="un">Unidade</option><option value="ml">ml</option><option value="mg">mg</option><option value="g">g</option><option value="comprimido">Comprimido</option><option value="dose">Dose</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-2">
+                            <label class="small mb-1">Unidade de dispensação</label>
+                            <select wire:model="dispensing_unit" class="form-control form-control-sm">
+                                <option value="">Igual à unidade de estoque</option><option value="ml">ml</option><option value="mg">mg</option><option value="g">g</option><option value="comprimido">Comprimido</option><option value="dose">Dose</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4"><label class="small mb-1">Conteúdo da embalagem</label><input type="number" step="0.0001" min="0.0001" wire:model="package_quantity" class="form-control form-control-sm" placeholder="1"></div>
+                    <div class="col-md-4"><label class="small mb-1">Custo fracionado</label><input type="number" step="0.0001" min="0" wire:model="fractional_cost_price" class="form-control form-control-sm"></div>
+                    <div class="col-md-4"><label class="small mb-1">Venda fracionada</label><input type="number" step="0.0001" min="0" wire:model="fractional_sale_price" class="form-control form-control-sm"></div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-4"><div class="custom-control custom-switch"><input type="checkbox" wire:model="allows_fractional" class="custom-control-input" id="prodFractional"><label class="custom-control-label small" for="prodFractional">Permitir fracionamento</label></div></div>
+                    <div class="col-md-4"><div class="custom-control custom-switch"><input type="checkbox" wire:model="requires_container_tracking" class="custom-control-input" id="prodContainer"><label class="custom-control-label small" for="prodContainer">Rastrear recipiente</label></div></div>
+                    <div class="col-md-2"><label class="small mb-1">Após abertura (d)</label><input type="number" min="1" wire:model="opened_use_days" class="form-control form-control-sm" placeholder="5"></div>
+                    <div class="col-md-2"><label class="small mb-1">Reconstituição (d)</label><input type="number" min="1" wire:model="reconstituted_use_days" class="form-control form-control-sm" placeholder="5"></div>
+                </div>
+                <hr class="my-2">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-0">
+                            <label class="small mb-1">Espécie Indicada</label>
+                            <select wire:model="target_species" class="form-control form-control-sm">
+                                <option value="">Todas as espécies</option>
+                                @foreach((config('species_active', config('species')) ?? []) as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-0">
+                            <label class="small mb-1">Intervalo de Reaplicação</label>
+                            <input type="number" min="1" max="3650" wire:model="reapplication_interval" class="form-control form-control-sm @error('reapplication_interval') is-invalid @enderror" placeholder="Ex: 35, 90, 12">
+                            @error('reapplication_interval') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-0">
+                            <label class="small mb-1">Unidade do Intervalo</label>
+                            <select wire:model="reapplication_unit" class="form-control form-control-sm @error('reapplication_unit') is-invalid @enderror">
+                                <option value="">— Sem periodicidade —</option>
+                                <option value="days">Dias</option>
+                                <option value="weeks">Semanas</option>
+                                <option value="months">Meses</option>
+                            </select>
+                            @error('reapplication_unit') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label>Unidade de dispensação</label>
-                    <select wire:model="dispensing_unit" class="form-control">
-                        <option value="">Igual à unidade de estoque</option><option value="ml">ml</option><option value="mg">mg</option><option value="g">g</option><option value="comprimido">Comprimido</option><option value="dose">Dose</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-4"><label>Conteúdo da embalagem</label><input type="number" step="0.0001" min="0.0001" wire:model="package_quantity" class="form-control"></div>
-            <div class="col-md-4"><label>Custo fracionado</label><input type="number" step="0.0001" min="0" wire:model="fractional_cost_price" class="form-control"></div>
-            <div class="col-md-4"><label>Venda fracionada</label><input type="number" step="0.0001" min="0" wire:model="fractional_sale_price" class="form-control"></div>
-        </div>
-        <div class="row mt-2">
-            <div class="col-md-4"><div class="custom-control custom-switch"><input type="checkbox" wire:model="allows_fractional" class="custom-control-input" id="prodFractional"><label class="custom-control-label" for="prodFractional">Permitir fracionamento</label></div></div>
-            <div class="col-md-4"><div class="custom-control custom-switch"><input type="checkbox" wire:model="requires_container_tracking" class="custom-control-input" id="prodContainer"><label class="custom-control-label" for="prodContainer">Rastrear recipiente</label></div></div>
-            <div class="col-md-2"><label>Após abertura (dias)</label><input type="number" min="1" wire:model="opened_use_days" class="form-control" placeholder="5"></div>
-            <div class="col-md-2"><label>Após reconstituição</label><input type="number" min="1" wire:model="reconstituted_use_days" class="form-control" placeholder="5"></div>
-        </div>
+        </details>
 
-        <div class="row">
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>Lote</label>
-                    <input type="text" wire:model="batch_number" class="form-control" placeholder="Nº do lote">
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>Partida</label>
-                    <input type="text" wire:model="lot_number" class="form-control" placeholder="Nº da partida">
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>Validade</label>
-                    <input type="date" wire:model="expiration_date" class="form-control">
-                </div>
-            </div>
-        </div>
-
-        <div class="border rounded p-2 mb-3 bg-light">
-            <small class="font-weight-bold text-muted d-block mb-2">
-                <i class="fas fa-calendar-check mr-1"></i> Protocolo de Reaplicação (Opcional — para cálculo automático da próxima data)
-            </small>
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-group mb-2">
-                        <label class="small mb-1">Princípio Ativo</label>
-                        <input type="text" wire:model="active_ingredient" class="form-control form-control-sm" placeholder="Ex: Sarolaner, Afoxolaner, Praziquantel">
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group mb-2">
-                        <label class="small mb-1">Espécie Indicada</label>
-                        <select wire:model="target_species" class="form-control form-control-sm">
-                            <option value="">Todas as espécies</option>
-                            @foreach((config('species') ?? []) as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-group mb-0">
-                        <label class="small mb-1">Intervalo de Reaplicação</label>
-                        <input type="number" min="1" max="3650" wire:model="reapplication_interval" class="form-control form-control-sm @error('reapplication_interval') is-invalid @enderror" placeholder="Ex: 30, 60, 3, 12">
-                        @error('reapplication_interval') <span class="invalid-feedback">{{ $message }}</span> @enderror
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group mb-0">
-                        <label class="small mb-1">Unidade do Intervalo</label>
-                        <select wire:model="reapplication_unit" class="form-control form-control-sm @error('reapplication_unit') is-invalid @enderror">
-                            <option value="">— Sem periodicidade —</option>
-                            <option value="days">Dias</option>
-                            <option value="weeks">Semanas</option>
-                            <option value="months">Meses</option>
-                        </select>
-                        @error('reapplication_unit') <span class="invalid-feedback">{{ $message }}</span> @enderror
-                    </div>
-                </div>
-            </div>
+        <div class="form-group">
+            <label>Observações</label>
+            <textarea wire:model="description" rows="2" class="form-control" placeholder="Observações gerais sobre o produto (opcional)"></textarea>
         </div>
 
         <div class="form-group">
@@ -178,7 +236,7 @@
 
         <div class="text-right">
             <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar Produto</button>
         </div>
     </form>
 </div>

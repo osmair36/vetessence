@@ -220,29 +220,33 @@ class NfeIoProvider implements NfeProvider
 
         $buyerCpfCnpj = preg_replace('/\D/', '', $tutor->cpf ?? $tutor->cnpj ?? '');
 
+        $buyer = [
+            'name' => $tutor->name,
+            'email' => $tutor->email ?? '',
+            'phoneNumber' => $phoneNumber,
+            'address' => [
+                'country' => 'BRA',
+                'street' => $tutor->address ?? '',
+                'number' => $tutor->number ?? 'S/N',
+                'additionalInformation' => $tutor->complement ?? '',
+                'district' => $tutor->neighborhood ?? '',
+                'city' => [
+                    'code' => $tutor->city_ibge ?? $branch->municipio_ibge ?? '',
+                    'name' => $tutor->city ?? $branch->city ?? '',
+                ],
+                'state' => strtoupper(substr($tutor->state ?? $branch->state ?? 'SP', 0, 2)),
+                'postalCode' => preg_replace('/\D/', '', $tutor->zipcode ?? ''),
+            ],
+        ];
+        if ($buyerCpfCnpj !== '') {
+            $buyer['federalTaxNumber'] = (int) $buyerCpfCnpj;
+        }
+
         return [
             'environment' => $config->environment ?? 'Production',
             'orderNumber' => (string) $invoice->id,
             'description' => $invoice->description ?? "Venda de produtos - Fatura #{$invoice->id}",
-            'buyer' => [
-                'federalTaxNumber' => (int) $buyerCpfCnpj,
-                'name' => $tutor->name,
-                'email' => $tutor->email ?? '',
-                'phoneNumber' => $phoneNumber,
-                'address' => [
-                    'country' => 'BRA',
-                    'street' => $tutor->address ?? '',
-                    'number' => $tutor->number ?? 'S/N',
-                    'additionalInformation' => $tutor->complement ?? '',
-                    'district' => $tutor->neighborhood ?? '',
-                    'city' => [
-                        'code' => $tutor->city_ibge ?? $branch->municipio_ibge ?? '',
-                        'name' => $tutor->city ?? $branch->city ?? '',
-                    ],
-                    'state' => strtoupper(substr($tutor->state ?? $branch->state ?? 'SP', 0, 2)),
-                    'postalCode' => preg_replace('/\D/', '', $tutor->zipcode ?? ''),
-                ],
-            ],
+            'buyer' => $buyer,
             'items' => $produtos,
         ];
     }

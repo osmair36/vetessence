@@ -9,8 +9,8 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label>CPF *</label>
-                    <input type="text" wire:model="cpf" class="form-control @error('cpf') is-invalid @enderror" required>
+                    <label>CPF <small class="text-muted">(opcional)</small></label>
+                    <input type="text" wire:model="cpf" class="form-control @error('cpf') is-invalid @enderror" placeholder="Opcional">
                     @error('cpf') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>
@@ -33,8 +33,8 @@
             </div>
             <div class="col-md-6">
                 <div class="form-group">
-                    <label>E-mail *</label>
-                    <input type="email" wire:model="email" class="form-control @error('email') is-invalid @enderror" required>
+                    <label>E-mail <small class="text-muted">(opcional)</small></label>
+                    <input type="email" wire:model="email" class="form-control @error('email') is-invalid @enderror" placeholder="Opcional">
                     @error('email') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>

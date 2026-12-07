@@ -33,10 +33,13 @@
                     <select wire:model="species" class="form-control @error('species') is-invalid @enderror" required>
                         <option value="">Selecione...</option>
                         <option value="all">Todas as espécies</option>
-                        @php $speciesList = config('species'); @endphp
+                        @php $speciesList = config('species_active', config('species')); @endphp
                         @foreach($speciesList as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
+                        @if($species && $species !== 'all' && !array_key_exists($species, $speciesList))
+                            <option value="{{ $species }}">{{ \App\Models\Pet::translateSpecies($species) }}</option>
+                        @endif
                     </select>
                     @error('species') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>

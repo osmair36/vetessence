@@ -63,7 +63,7 @@
         $t = $p->tutors->first();
         return [$p->id => [
             'name' => $p->name,
-            'species' => ucfirst((string) ($p->species ?? '-')),
+            'species' => $p->species_label,
             'breed' => $p->breed ?: 'SRD',
             'age' => $p->age ?: '-',
             'weight' => $p->weight ? number_format((float) $p->weight, 2, ',', '.') . ' kg' : '-',
@@ -264,14 +264,14 @@
                     </div>
                     <div class="col-md-3">
                         <div class="form-group mb-2">
-                            <label class="small mb-1">Frequência</label>
-                            <input type="text" name="items[{{ $idx }}][frequency]" value="{{ $item['frequency'] ?? '' }}" class="form-control form-control-sm rx-freq" placeholder="Ex: a cada 12 horas">
+                            <label class="small mb-1">Frequência (horas ou texto)</label>
+                            <input type="text" name="items[{{ $idx }}][frequency]" list="rx_freq_list" value="{{ $item['frequency'] ?? '' }}" class="form-control form-control-sm rx-freq" placeholder="Ex: 24, 12, 8 ou a cada 12 horas">
                         </div>
                     </div>
                     <div class="col-md-2">
                         <div class="form-group mb-2">
-                            <label class="small mb-1">Duração</label>
-                            <input type="text" name="items[{{ $idx }}][duration]" value="{{ $item['duration'] ?? '' }}" class="form-control form-control-sm rx-dur" placeholder="Ex: 7 dias">
+                            <label class="small mb-1">Duração (dias ou texto)</label>
+                            <input type="text" name="items[{{ $idx }}][duration]" list="rx_dur_list" value="{{ $item['duration'] ?? '' }}" class="form-control form-control-sm rx-dur" placeholder="Ex: 5, 7 ou 7 dias">
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -306,6 +306,24 @@
 </datalist>
 <datalist id="rx_routes_list">
     @foreach($routes as $r)<option value="{{ $r }}">@endforeach
+</datalist>
+<datalist id="rx_freq_list">
+    <option value="a cada 24 horas">
+    <option value="a cada 12 horas">
+    <option value="a cada 8 horas">
+    <option value="a cada 6 horas">
+    <option value="1x ao dia">
+    <option value="2x ao dia">
+    <option value="dose única">
+</datalist>
+<datalist id="rx_dur_list">
+    <option value="3 dias">
+    <option value="5 dias">
+    <option value="7 dias">
+    <option value="10 dias">
+    <option value="14 dias">
+    <option value="30 dias">
+    <option value="uso contínuo">
 </datalist>
 
 <div class="form-group mt-3">
@@ -355,6 +373,50 @@
         if (validityWrap) validityWrap.style.display = isCtrl ? 'block' : 'none';
     }
 
+    function formatDoseJS(dosage, unit) {
+        if (!dosage && !unit) return '';
+        if (!unit) return dosage;
+        const num = parseFloat(dosage.replace(',', '.'));
+        let u = unit;
+        const m = u.match(/^(.+)\(s\)$/i);
+        if (m) {
+            u = (!isNaN(num) && num <= 1) ? m[1] : (m[1] + 's');
+        }
+        return [dosage, u].filter(Boolean).join(' ');
+    }
+
+    function formatRouteJS(route) {
+        if (!route) return '';
+        const clean = route.replace(/\s*\([A-Z]{2,4}\)\s*$/, '').trim().toLowerCase() || route.toLowerCase();
+        return clean.startsWith('via ') ? 'por ' + clean : 'por via ' + clean;
+    }
+
+    function formatFreqJS(freq) {
+        if (!freq) return '';
+        const mNum = freq.match(/^(\d+)\s*(?:h|hs|hr|hrs|hora|horas)?$/i);
+        if (mNum && parseInt(mNum[1], 10) > 0) {
+            const h = parseInt(mNum[1], 10);
+            return 'a cada ' + h + (h === 1 ? ' hora' : ' horas');
+        }
+        const mPair = freq.match(/^(\d+)\s*\/\s*\1\s*(?:h|hs|hr|hrs|hora|horas)?$/i);
+        if (mPair && parseInt(mPair[1], 10) > 0) {
+            const h = parseInt(mPair[1], 10);
+            return 'a cada ' + h + (h === 1 ? ' hora' : ' horas');
+        }
+        return freq;
+    }
+
+    function formatDurJS(dur) {
+        if (!dur) return '';
+        const mNum = dur.match(/^(\d+)$/);
+        if (mNum && parseInt(mNum[1], 10) > 0) {
+            const d = parseInt(mNum[1], 10);
+            return 'durante ' + d + (d === 1 ? ' dia' : ' dias');
+        }
+        if (/^(?:durante|por)\s+/i.test(dur)) return dur;
+        return 'durante ' + dur;
+    }
+
     function updatePosologyPreview(card) {
         const preview = card.querySelector('.rx-posology-preview');
         if (!preview) return;
@@ -364,13 +426,16 @@
         const freq = card.querySelector('.rx-freq')?.value.trim() || '';
         const dur = card.querySelector('.rx-dur')?.value.trim() || '';
         const parts = [];
-        const dosePart = [dosage, unit].filter(Boolean).join(' ');
+        const dosePart = formatDoseJS(dosage, unit);
         if (dosePart) parts.push('Administrar ' + dosePart);
-        if (route) parts.push('por via ' + route);
-        if (freq) parts.push(freq);
-        if (dur) parts.push('durante ' + dur);
+        const routePart = formatRouteJS(route);
+        if (routePart) parts.push(routePart);
+        const freqPart = formatFreqJS(freq);
+        if (freqPart) parts.push(freqPart);
+        const durPart = formatDurJS(dur);
+        if (durPart) parts.push(durPart);
         preview.innerHTML = parts.length
-            ? '<i class="fas fa-magic mr-1"></i> <strong>Posologia sugerida:</strong> ' + parts.join(', ') + '.'
+            ? '<i class="fas fa-magic mr-1"></i> <strong>Posologia na receita:</strong> ' + parts.join(' ') + '.'
             : '';
     }
 
@@ -438,8 +503,8 @@
                     <div class="row">
                         <div class="col-md-2"><div class="form-group mb-2"><label class="small mb-1">Dosagem</label><input type="text" name="items[${idx}][dosage]" class="form-control form-control-sm rx-dosage" placeholder="Ex: 1"></div></div>
                         <div class="col-md-2"><div class="form-group mb-2"><label class="small mb-1">Unidade</label><input type="text" name="items[${idx}][unit]" list="rx_units_list" class="form-control form-control-sm rx-unit"></div></div>
-                        <div class="col-md-3"><div class="form-group mb-2"><label class="small mb-1">Frequência</label><input type="text" name="items[${idx}][frequency]" class="form-control form-control-sm rx-freq" placeholder="Ex: a cada 12 horas"></div></div>
-                        <div class="col-md-2"><div class="form-group mb-2"><label class="small mb-1">Duração</label><input type="text" name="items[${idx}][duration]" class="form-control form-control-sm rx-dur" placeholder="Ex: 7 dias"></div></div>
+                        <div class="col-md-3"><div class="form-group mb-2"><label class="small mb-1">Frequência (horas ou texto)</label><input type="text" name="items[${idx}][frequency]" list="rx_freq_list" class="form-control form-control-sm rx-freq" placeholder="Ex: 24, 12, 8 ou a cada 12 horas"></div></div>
+                        <div class="col-md-2"><div class="form-group mb-2"><label class="small mb-1">Duração (dias ou texto)</label><input type="text" name="items[${idx}][duration]" list="rx_dur_list" class="form-control form-control-sm rx-dur" placeholder="Ex: 5, 7 ou 7 dias"></div></div>
                         <div class="col-md-3"><div class="form-group mb-2"><label class="small mb-1">Via de Administração</label><input type="text" name="items[${idx}][route]" list="rx_routes_list" class="form-control form-control-sm rx-route"></div></div>
                     </div>
                     <div class="small text-info rx-posology-preview mb-2"></div>

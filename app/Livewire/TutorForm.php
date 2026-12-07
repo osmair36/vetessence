@@ -30,8 +30,8 @@ class TutorForm extends Component
 
     protected $rules = [
         'name' => 'required|string|max:255',
-        'cpf' => 'required|string|unique:tutors,cpf',
-        'email' => 'required|email|unique:tutors,email',
+        'cpf' => 'nullable|cpf|unique:tutors,cpf',
+        'email' => 'nullable|email|unique:tutors,email',
         'phone' => 'required',
         'address' => 'nullable|string',
         'number' => 'nullable|string|max:20',
@@ -55,8 +55,8 @@ class TutorForm extends Component
         $tutor = Tutor::findOrFail($id);
         $this->name = $tutor->name;
         $this->birth_date = $tutor->birth_date ? $tutor->birth_date->format('Y-m-d') : '';
-        $this->cpf = $tutor->cpf;
-        $this->email = $tutor->email;
+        $this->cpf = $tutor->cpf ?? '';
+        $this->email = $tutor->email ?? '';
         $this->phone = $tutor->phone;
         $this->address = $tutor->address ?? '';
         $this->number = $tutor->number ?? '';
@@ -142,14 +142,17 @@ class TutorForm extends Component
     {
         $this->state_id = $this->state_id ?: null;
         $this->city_id = $this->city_id ?: null;
-        $this->cpf = preg_replace('/[^0-9]/', '', $this->cpf ?? '');
+        $cleanCpf = preg_replace('/[^0-9]/', '', (string) ($this->cpf ?? ''));
+        $this->cpf = $cleanCpf !== '' ? $cleanCpf : null;
+        $cleanEmail = trim((string) ($this->email ?? ''));
+        $this->email = $cleanEmail !== '' ? $cleanEmail : null;
 
         $id = $this->tutorId;
 
         $rules = $this->rules;
         if ($id) {
-            $rules['cpf'] = 'required|string|unique:tutors,cpf,' . $id;
-            $rules['email'] = 'required|email|unique:tutors,email,' . $id;
+            $rules['cpf'] = 'nullable|cpf|unique:tutors,cpf,' . $id;
+            $rules['email'] = 'nullable|email|unique:tutors,email,' . $id;
         }
 
         $this->validate($rules);

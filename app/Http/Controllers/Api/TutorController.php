@@ -47,10 +47,17 @@ class TutorController extends Controller
 
     public function store(Request $request)
     {
+        $cleanCpf = preg_replace('/[^0-9]/', '', (string) $request->input('cpf', ''));
+        $cleanEmail = trim((string) $request->input('email', ''));
+        $request->merge([
+            'cpf' => $cleanCpf !== '' ? $cleanCpf : null,
+            'email' => $cleanEmail !== '' ? $cleanEmail : null,
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'cpf' => 'required|cpf|unique:tutors',
-            'email' => 'required|email|unique:tutors',
+            'cpf' => 'nullable|cpf|unique:tutors,cpf',
+            'email' => 'nullable|email|unique:tutors,email',
             'phone' => 'required',
         ]);
 
@@ -67,7 +74,7 @@ class TutorController extends Controller
             'name' => 'sometimes|string|max:255',
             'phone' => 'sometimes|nullable|string',
             'phone_secondary' => 'sometimes|nullable|string',
-            'email' => 'sometimes|email|unique:tutors,email,' . $id,
+            'email' => 'sometimes|nullable|email|unique:tutors,email,' . $id,
             'address' => 'sometimes|nullable|string',
             'city' => 'sometimes|nullable|string',
             'state' => 'sometimes|nullable|string|max:2',

@@ -34,8 +34,8 @@
         <x-report-header title="Certificado de Vacinação" subtitle="Emissão: {{ now()->format('d/m/Y') }} — {{ branding_clinic_name() }}" />
 
         <table class="pet-info">
-            <tr><td class="label">Pet:</td><td>{{ $pet->name }}</td><td class="label">Espécie:</td><td>{{ ucfirst((string) ($pet->species ?? '-')) }}</td></tr>
-            <tr><td class="label">Raça:</td><td>{{ $pet->breed ?? 'SRD' }}</td><td class="label">Sexo:</td><td>{{ $genderLabel }}</td></tr>
+            <tr><td class="label">Pet:</td><td>{{ $pet->name }}</td><td class="label">Espécie:</td><td>{{ $pet->species_label }}</td></tr>
+            <tr><td class="label">Raça:</td><td>{{ $pet->breed ?? 'SRD' }}</td><td class="label">Sexo:</td><td>{{ $pet->gender_label }}</td></tr>
             <tr><td class="label">Pelagem:</td><td>{{ $pet->color ?? $pet->coat ?? '-' }}</td><td class="label">Idade:</td><td>{{ $pet->age ?? '-' }}</td></tr>
             <tr><td class="label">Data Nasc.:</td><td>{{ $pet->birth_date ? $pet->birth_date->format('d/m/Y') : '-' }}</td><td class="label">Microchip:</td><td>{{ $pet->microchip ?? $pet->microchip_number ?? '-' }}</td></tr>
             <tr><td class="label">Tutor:</td><td colspan="3">{{ $pet->tutors->pluck('name')->join(', ') ?: '-' }}</td></tr>

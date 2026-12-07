@@ -1,6 +1,6 @@
 @extends('layouts.print', [
     'title' => 'Carteira de Vacinação Veterinária',
-    'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
+    'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . $pet->species_label . ' | Raça: ' . ($pet->breed ?? 'SRD'),
     'pdfUrl' => $pdfUrl ?? null,
     'backUrl' => $backUrl ?? null,
     'docTitle' => 'Carteira de Vacinação - ' . $pet->name,
@@ -21,9 +21,9 @@
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
                 <td style="width: 25%;"><span class="info-label">Nome do Pet:</span> <br><strong style="font-size: 13px;">{{ $pet->name }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst((string) ($pet->species ?? '-')) }} / {{ $pet->breed ?? 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $genderLabel }} | {{ $pet->age ?? '-' }}</td>
-                <td style="width: 25%;"><span class="info-label">Microchip:</span> <br>{{ $pet->microchip ?? '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ $pet->species_label }} / {{ $pet->breed ?? 'SRD' }}</td>
+                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $pet->gender_label }} | {{ $pet->age ?? '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Microchip:</span> <br>{{ $pet->microchip_number ?: '-' }}</td>
             </tr>
             <tr>
                 <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor(es):</span> <br><strong>{{ $pet->tutors->pluck('name')->join(', ') ?: '-' }}</strong></td>

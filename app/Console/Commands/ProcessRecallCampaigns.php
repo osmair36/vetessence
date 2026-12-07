@@ -50,6 +50,8 @@ class ProcessRecallCampaigns extends Command
                     $destination = $tutor->phone;
                 }
 
+                if (!$destination) continue;
+
                 $template = $templates->firstWhere('channel', $channel);
                 $message = $template
                     ? str_replace(['{pet_name}', '{vaccine_name}'], [$pet->name, $lastVaccine->vaccine], $template->content)

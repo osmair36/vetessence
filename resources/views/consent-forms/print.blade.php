@@ -39,8 +39,8 @@
             </tr>
             <tr>
                 <td style="padding-top: 6px;"><span class="info-label">Paciente / Animal:</span><br><strong>{{ $pet->name ?? 'Não informado' }}</strong></td>
-                <td style="padding-top: 6px;"><span class="info-label">Espécie / Raça:</span><br>{{ ucfirst((string) ($pet->species ?? '-')) }} / {{ $pet->breed ?: 'SRD' }}</td>
-                <td style="padding-top: 6px;"><span class="info-label">Sexo / Idade:</span><br>{{ $genderLabel }} | {{ $pet?->age ?? '-' }}</td>
+                <td style="padding-top: 6px;"><span class="info-label">Espécie / Raça:</span><br>{{ $pet?->species_label ?? '-' }} / {{ $pet->breed ?: 'SRD' }}</td>
+                <td style="padding-top: 6px;"><span class="info-label">Sexo / Idade:</span><br>{{ $pet?->gender_label ?? '-' }} | {{ $pet?->age ?? '-' }}</td>
             </tr>
             <tr>
                 <td style="padding-top: 6px;"><span class="info-label">Tutor / Responsável:</span><br><strong>{{ $consentForm->client_name ?: ($tutor?->name ?? 'Não informado') }}</strong></td>
@@ -49,7 +49,7 @@
             </tr>
             <tr>
                 <td style="padding-top: 6px;"><span class="info-label">Médico(a) Veterinário(a):</span><br><strong>{{ $vet?->name ?? 'Não informado' }}</strong></td>
-                <td style="padding-top: 6px;"><span class="info-label">CRMV:</span><br>{{ $vet?->crmv ? 'CRMV ' . $vet->crmv : '-' }}</td>
+                <td style="padding-top: 6px;"><span class="info-label">CRMV:</span><br>{{ $vet?->formatted_crmv ?? '-' }}</td>
                 <td style="padding-top: 6px;"><span class="info-label">Testemunha:</span><br>{{ $consentForm->witness?->name ?? '-' }}</td>
             </tr>
         </table>

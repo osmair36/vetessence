@@ -38,6 +38,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\SetBranchContext::class,
+            \App\Http\Middleware\EnsureUserCanLogin::class,
         ],
 
         'api' => [

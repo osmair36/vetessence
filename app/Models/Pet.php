@@ -116,6 +116,101 @@ class Pet extends Model
         return $this->hasMany(Hospitalization::class);
     }
 
+    public function healthCertificates(): HasMany
+    {
+        return $this->hasMany(HealthCertificate::class);
+    }
+
+    public static function translateSpecies(?string $species): string
+    {
+        $raw = trim((string) ($species ?? ''));
+        if ($raw === '') {
+            return '-';
+        }
+
+        $key = mb_strtolower($raw);
+        $map = [
+            'canine' => 'Canino',
+            'canino' => 'Canino',
+            'canina' => 'Canino',
+            'cao' => 'Canino',
+            'cão' => 'Canino',
+            'dog' => 'Canino',
+            'feline' => 'Felino',
+            'felino' => 'Felino',
+            'felina' => 'Felino',
+            'gato' => 'Felino',
+            'cat' => 'Felino',
+            'avian' => 'Ave',
+            'bird' => 'Ave',
+            'ave' => 'Ave',
+            'aves' => 'Ave',
+            'equine' => 'Equino',
+            'equino' => 'Equino',
+            'equina' => 'Equino',
+            'bovine' => 'Bovino',
+            'ovine' => 'Ovino',
+            'caprine' => 'Caprino',
+            'swine' => 'Suíno',
+            'lagomorph' => 'Coelho',
+            'rodent' => 'Roedor',
+            'reptile' => 'Réptil',
+            'amphibian' => 'Anfíbio',
+            'fish' => 'Peixe',
+            'exotic' => 'Exótico',
+            'other' => 'Outro',
+            'all' => 'Todas',
+        ];
+
+        if (isset($map[$key])) {
+            return $map[$key];
+        }
+
+        $fromConfig = config('species.' . $key);
+        if (is_string($fromConfig) && $fromConfig !== '') {
+            return $fromConfig;
+        }
+
+        return ucfirst($raw);
+    }
+
+    public static function translateGender(?string $gender): string
+    {
+        $raw = trim((string) ($gender ?? ''));
+        if ($raw === '') {
+            return '-';
+        }
+
+        return match (mb_strtolower($raw)) {
+            'male', 'macho', 'm' => 'Macho',
+            'female', 'femea', 'fêmea', 'f' => 'Fêmea',
+            default => ucfirst($raw),
+        };
+    }
+
+    public function getSpeciesLabelAttribute(): string
+    {
+        return static::translateSpecies($this->species);
+    }
+
+    public function getGenderLabelAttribute(): string
+    {
+        return static::translateGender($this->gender);
+    }
+
+    public function getSizeLabelAttribute(): string
+    {
+        return match (mb_strtolower(trim((string) ($this->size ?? '')))) {
+            'mini', 'toy' => 'Mini',
+            'small', 'pequeno' => 'Pequeno',
+            'medium', 'medio', 'médio' => 'Médio',
+            'large', 'grande' => 'Grande',
+            'giant', 'gigante' => 'Gigante',
+            '' => '-',
+            default => ucfirst((string) $this->size),
+        };
+    }
+
     public function getAgeMonthsAttribute(): int
     {
         if (!$this->birth_date) {

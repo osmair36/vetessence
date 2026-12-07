@@ -2,9 +2,11 @@
 
 namespace App\Livewire;
 
-use App\Models\Product;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Supplier;
+use App\Services\ProductExpiryAlertService;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -12,6 +14,8 @@ class ProductForm extends Component
 {
     public $productId;
     public $name = '';
+    public $manufacturer = '';
+    public $product_type = '';
     public $sku = '';
     public $category_id = '';
     public $supplier_id = '';
@@ -22,12 +26,15 @@ class ProductForm extends Component
     public $fractional_sale_price = '';
     public $stock_unit = 'un';
     public $dispensing_unit = '';
-    public $package_quantity = 1;
+    public $package_quantity = '';
     public $allows_fractional = false;
     public $requires_container_tracking = false;
     public $opened_use_days = '';
     public $reconstituted_use_days = '';
     public $active_ingredient = '';
+    public $presentation = '';
+    public $usage_instructions = '';
+    public $description = '';
     public $target_species = '';
     public $reapplication_interval = '';
     public $reapplication_unit = '';
@@ -41,39 +48,53 @@ class ProductForm extends Component
 
     protected function rules()
     {
+        $skuUnique = 'nullable|string|max:50|unique:products,sku' . ($this->productId ? ',' . $this->productId : '');
+
         $rules = [
             'name' => 'required|string|max:255',
-            'sku' => 'required|string|max:255',
+            'manufacturer' => 'nullable|string|max:150',
+            'product_type' => 'nullable|in:vaccine,dewormer,antiparasitic,medication,food,accessory,other',
+            'sku' => $skuUnique,
             'category_id' => 'nullable|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
-            'cost_price' => 'required|numeric|min:0',
-            'sale_price' => 'required|numeric|min:0',
+            'cost_price' => 'nullable|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
             'fractional_cost_price' => 'nullable|numeric|min:0',
             'fractional_sale_price' => 'nullable|numeric|min:0',
-            'stock_unit' => 'required|in:ml,mg,g,comprimido,dose,un',
+            'stock_unit' => 'nullable|in:ml,mg,g,comprimido,dose,un',
             'dispensing_unit' => 'nullable|in:ml,mg,g,comprimido,dose,un',
-            'package_quantity' => 'required|numeric|gt:0',
+            'package_quantity' => 'nullable|numeric|gt:0',
             'allows_fractional' => 'boolean',
             'requires_container_tracking' => 'boolean',
             'opened_use_days' => 'nullable|integer|min:1',
             'reconstituted_use_days' => 'nullable|integer|min:1',
             'active_ingredient' => 'nullable|string|max:200',
+            'presentation' => 'nullable|string|max:120',
+            'usage_instructions' => 'nullable|string|max:1000',
+            'description' => 'nullable|string|max:2000',
             'target_species' => 'nullable|string|max:50',
             'reapplication_interval' => 'nullable|integer|min:1|max:3650',
             'reapplication_unit' => 'nullable|in:days,weeks,months|required_with:reapplication_interval',
+            'batch_number' => 'nullable|string|max:100',
+            'lot_number' => 'nullable|string|max:100',
+            'expiration_date' => 'nullable|date',
             'is_active' => 'boolean',
         ];
+
         if (!$this->productId) {
-            $rules['stock'] = 'required|integer|min:0';
+            $rules['stock'] = 'nullable|numeric|min:0';
         }
+
         return $rules;
     }
 
     public function mount($id = null)
     {
-        $this->categories = Category::where('type', 'product')->orderBy('name')->get();
+        $this->categories = Category::whereIn('type', ['product', 'vaccine'])->orderBy('name')->get();
         $this->suppliers = Supplier::orderBy('name')->get();
-        if ($id) $this->load($id);
+        if ($id) {
+            $this->load($id);
+        }
     }
 
     #[On('editProduct')]
@@ -82,29 +103,34 @@ class ProductForm extends Component
         $this->productId = $id;
         $product = Product::findOrFail($id);
         $this->name = $product->name;
+        $this->manufacturer = $product->manufacturer ?? '';
+        $this->product_type = $product->product_type ?? '';
         $this->sku = $product->sku ?? '';
         $this->category_id = (string) ($product->category_id ?? '');
         $this->supplier_id = (string) ($product->supplier_id ?? '');
-        $this->cost_price = (string) $product->cost_price;
-        $this->sale_price = (string) $product->sale_price;
-        $this->fractional_cost_price = (string) ($product->fractional_cost_price ?? '');
-        $this->fractional_sale_price = (string) ($product->fractional_sale_price ?? '');
+        $this->cost_price = $product->cost_price !== null ? (string) $product->cost_price : '';
+        $this->sale_price = $product->sale_price !== null ? (string) $product->sale_price : '';
+        $this->fractional_cost_price = $product->fractional_cost_price !== null ? (string) $product->fractional_cost_price : '';
+        $this->fractional_sale_price = $product->fractional_sale_price !== null ? (string) $product->fractional_sale_price : '';
         $this->stock_unit = $product->stock_unit ?? 'un';
         $this->dispensing_unit = $product->dispensing_unit ?? '';
-        $this->package_quantity = (string) ($product->package_quantity ?? 1);
+        $this->package_quantity = $product->package_quantity !== null ? (string) $product->package_quantity : '';
         $this->allows_fractional = (bool) $product->allows_fractional;
         $this->requires_container_tracking = (bool) $product->requires_container_tracking;
         $this->opened_use_days = (string) ($product->opened_use_days ?? '');
         $this->reconstituted_use_days = (string) ($product->reconstituted_use_days ?? '');
         $this->active_ingredient = (string) ($product->active_ingredient ?? '');
+        $this->presentation = (string) ($product->presentation ?? '');
+        $this->usage_instructions = (string) ($product->usage_instructions ?? '');
+        $this->description = (string) ($product->description ?? '');
         $this->target_species = (string) ($product->target_species ?? '');
         $this->reapplication_interval = (string) ($product->reapplication_interval ?? '');
         $this->reapplication_unit = (string) ($product->reapplication_unit ?? '');
         $this->batch_number = $product->batch_number ?? '';
         $this->lot_number = $product->lot_number ?? '';
         $this->expiration_date = $product->expiration_date ? $product->expiration_date->format('Y-m-d') : '';
-        $this->is_active = $product->is_active;
-        $this->categories = Category::where('type', 'product')->orderBy('name')->get();
+        $this->is_active = (bool) $product->is_active;
+        $this->categories = Category::whereIn('type', ['product', 'vaccine'])->orderBy('name')->get();
         $this->suppliers = Supplier::orderBy('name')->get();
     }
 
@@ -113,6 +139,8 @@ class ProductForm extends Component
     {
         $this->productId = null;
         $this->name = '';
+        $this->manufacturer = '';
+        $this->product_type = '';
         $this->sku = '';
         $this->category_id = '';
         $this->supplier_id = '';
@@ -122,12 +150,15 @@ class ProductForm extends Component
         $this->fractional_sale_price = '';
         $this->stock_unit = 'un';
         $this->dispensing_unit = '';
-        $this->package_quantity = 1;
+        $this->package_quantity = '';
         $this->allows_fractional = false;
         $this->requires_container_tracking = false;
         $this->opened_use_days = '';
         $this->reconstituted_use_days = '';
         $this->active_ingredient = '';
+        $this->presentation = '';
+        $this->usage_instructions = '';
+        $this->description = '';
         $this->target_species = '';
         $this->reapplication_interval = '';
         $this->reapplication_unit = '';
@@ -136,32 +167,42 @@ class ProductForm extends Component
         $this->lot_number = '';
         $this->expiration_date = '';
         $this->is_active = true;
-        $this->categories = Category::where('type', 'product')->orderBy('name')->get();
+        $this->categories = Category::whereIn('type', ['product', 'vaccine'])->orderBy('name')->get();
         $this->suppliers = Supplier::orderBy('name')->get();
         $this->resetValidation();
     }
 
     public function save()
     {
-        foreach (['category_id', 'supplier_id'] as $f) {
-            $this->$f = $this->$f ?: null;
+        foreach ([
+            'category_id', 'supplier_id', 'sku', 'manufacturer', 'product_type',
+            'cost_price', 'sale_price', 'fractional_cost_price', 'fractional_sale_price',
+            'dispensing_unit', 'package_quantity', 'opened_use_days', 'reconstituted_use_days',
+            'active_ingredient', 'presentation', 'usage_instructions', 'description',
+            'target_species', 'reapplication_interval', 'reapplication_unit',
+            'batch_number', 'lot_number', 'expiration_date', 'stock',
+        ] as $field) {
+            if (is_string($this->$field) && trim($this->$field) === '') {
+                $this->$field = null;
+            }
         }
+
         $this->is_active = (bool) $this->is_active;
         $this->validate();
 
         $data = [
-            'name' => $this->name,
-            'sku' => $this->sku,
-            'category_id' => $this->category_id,
-            'supplier_id' => $this->supplier_id,
-            'cost_price' => $this->cost_price,
-            'sale_price' => $this->sale_price,
-            'stock' => $this->stock,
-            'fractional_cost_price' => $this->fractional_cost_price ?: null,
-            'fractional_sale_price' => $this->fractional_sale_price ?: null,
-            'stock_unit' => $this->stock_unit,
+            'name' => trim((string) $this->name),
+            'sku' => $this->sku ?: null,
+            'category_id' => $this->category_id ?: null,
+            'supplier_id' => $this->supplier_id ?: null,
+            'cost_price' => $this->cost_price !== null ? $this->cost_price : null,
+            'sale_price' => $this->sale_price !== null ? $this->sale_price : null,
+            'stock' => $this->stock !== null ? $this->stock : 0,
+            'fractional_cost_price' => $this->fractional_cost_price !== null ? $this->fractional_cost_price : null,
+            'fractional_sale_price' => $this->fractional_sale_price !== null ? $this->fractional_sale_price : null,
+            'stock_unit' => $this->stock_unit ?: 'un',
             'dispensing_unit' => $this->dispensing_unit ?: null,
-            'package_quantity' => $this->package_quantity,
+            'package_quantity' => $this->package_quantity !== null ? $this->package_quantity : 1,
             'allows_fractional' => (bool) $this->allows_fractional,
             'requires_container_tracking' => (bool) $this->requires_container_tracking,
             'opened_use_days' => $this->opened_use_days ?: null,
@@ -169,22 +210,34 @@ class ProductForm extends Component
             'batch_number' => $this->batch_number ?: null,
             'lot_number' => $this->lot_number ?: null,
             'expiration_date' => $this->expiration_date ?: null,
+            'description' => $this->description ?: null,
             'is_active' => $this->is_active,
         ];
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'reapplication_interval')) {
+        if (Schema::hasColumn('products', 'reapplication_interval')) {
             $data['active_ingredient'] = $this->active_ingredient ?: null;
             $data['target_species'] = $this->target_species ?: null;
-            $data['reapplication_interval'] = $this->reapplication_interval !== '' ? (int) $this->reapplication_interval : null;
-            $data['reapplication_unit'] = $this->reapplication_interval !== '' ? ($this->reapplication_unit ?: null) : null;
+            $data['reapplication_interval'] = $this->reapplication_interval !== null ? (int) $this->reapplication_interval : null;
+            $data['reapplication_unit'] = $this->reapplication_interval !== null ? ($this->reapplication_unit ?: null) : null;
+        }
+
+        if (Schema::hasColumn('products', 'manufacturer')) {
+            $data['manufacturer'] = $this->manufacturer ?: null;
+            $data['product_type'] = $this->product_type ?: null;
+            $data['presentation'] = $this->presentation ?: null;
+            $data['usage_instructions'] = $this->usage_instructions ?: null;
         }
 
         if ($this->productId) {
             unset($data['stock']);
-            Product::findOrFail($this->productId)->update($data);
+            $product = Product::findOrFail($this->productId);
+            $product->update($data);
         } else {
-            Product::create($data);
+            $product = Product::create($data);
         }
+
+        // Sincroniza alertas de vencimento imediatamente caso possua data de validade
+        app(ProductExpiryAlertService::class)->syncForProduct($product);
 
         $this->dispatch('product-saved');
         $this->dispatch('close-modal');

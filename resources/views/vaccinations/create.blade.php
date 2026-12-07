@@ -49,22 +49,27 @@
                         </div>
                         <div class="col-md-7">
                             <div class="form-group">
-                                <label for="vac_product_id">Produto Cadastrado (opcional — protocolo e baixa de estoque)</label>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label for="vac_product_id" class="mb-1">Produto Cadastrado (opcional — protocolo e baixa de estoque)</label>
+                                    <a href="{{ route('products.index') }}" target="_blank" class="small text-primary">
+                                        <i class="fas fa-plus-circle"></i> Cadastrar novo produto
+                                    </a>
+                                </div>
                                 <select name="product_id" id="vac_product_id" class="form-control tom-select" data-max-options="150" data-placeholder="— Sem produto vinculado —">
                                     <option value="">— Sem produto vinculado —</option>
                                     @foreach($products as $p)
                                     @php
-                                        $catType = $p->category?->type ?? '';
+                                        $catType = $p->product_type ?: ($p->category?->type ?? '');
                                         $trustedRecordType = in_array($catType, ['vaccine', 'dewormer', 'antiparasitic'], true) ? $catType : '';
                                     @endphp
                                     <option value="{{ $p->id }}"
                                             data-name="{{ $p->name }}"
-                                            data-price="{{ $p->sale_price }}"
+                                            data-price="{{ (float) ($p->sale_price ?? 0) }}"
                                             data-active-ingredient="{{ $p->active_ingredient ?? '' }}"
                                             data-batch="{{ $p->batch_number ?? $p->lot_number ?? '' }}"
                                             data-trusted-type="{{ $trustedRecordType }}"
                                             {{ (string) old('product_id') === (string) $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }} (estoque: {{ $p->stock }}) — R$ {{ number_format((float) $p->sale_price, 2, ',', '.') }}
+                                        {{ $p->name }} (estoque: {{ $p->stock ?? 0 }})@if($p->sale_price !== null) — R$ {{ number_format((float) $p->sale_price, 2, ',', '.') }}@endif
                                     </option>
                                     @endforeach
                                 </select>

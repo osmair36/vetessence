@@ -87,6 +87,7 @@ class PetController extends Controller
             'parasiteControls',
             'laboratoryOrders.tests',
             'laboratoryOrders.vet',
+            'healthCertificates' => fn($q) => $q->with('issuerVet')->orderByDesc('issue_date')->orderByDesc('id'),
             'weightRecords',
         ]);
         return view('pets.show', compact('pet'));

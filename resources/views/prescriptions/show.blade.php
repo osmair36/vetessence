@@ -34,7 +34,7 @@
         <div class="row mb-3">
             <div class="col-md-4">
                 <strong>Animal:</strong>
-                <p class="mb-0">@if($pet)<a href="{{ route('pets.show', $pet) }}">{{ $pet->name }}</a> ({{ ucfirst((string) ($pet->species ?? '-')) }} / {{ $pet->breed ?: 'SRD' }}) @else - @endif</p>
+                <p class="mb-0">@if($pet)<a href="{{ route('pets.show', $pet) }}">{{ $pet->name }}</a> ({{ $pet->species_label }} / {{ $pet->breed ?: 'SRD' }}) @else - @endif</p>
             </div>
             <div class="col-md-4">
                 <strong>Tutor:</strong>
@@ -42,7 +42,7 @@
             </div>
             <div class="col-md-4">
                 <strong>Veterinário / Data:</strong>
-                <p class="mb-0">{{ $vet?->name ?? '-' }} @if($vet?->crmv)(CRMV {{ $vet->crmv }})@endif<br><small class="text-muted">{{ ($prescription->prescription_date ?? $prescription->created_at)?->format('d/m/Y') }}</small></p>
+                <p class="mb-0">{{ $vet?->name ?? '-' }} @if($vet?->formatted_crmv)({{ $vet->formatted_crmv }})@endif<br><small class="text-muted">{{ ($prescription->prescription_date ?? $prescription->created_at)?->format('d/m/Y') }}</small></p>
             </div>
         </div>
 

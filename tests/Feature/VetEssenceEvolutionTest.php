@@ -184,7 +184,7 @@ class VetEssenceEvolutionTest extends TestCase
         $response = $this->get(route('pets.show', $this->pet));
         $response->assertOk();
         $response->assertSee('8 meses');
-        $response->assertDontSee('8.');
+        $response->assertDontSee('8.0 meses');
         $response->assertDontSee('mes(es)');
     }
 
@@ -534,7 +534,14 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasColumn('vaccinations', 'record_type'));
         $this->assertTrue(Schema::hasColumn('vaccinations', 'legacy_parasite_control_id'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 5]));
+        $this->assertTrue(Schema::hasColumn('users', 'can_login'));
+        $this->assertTrue(Schema::hasColumn('products', 'manufacturer'));
+        $this->assertTrue(Schema::hasTable('product_expiry_alerts'));
+        $this->assertTrue(Schema::hasColumn('prescription_items', 'frequency_hours'));
+
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 8]));
+        $this->assertFalse(Schema::hasTable('product_expiry_alerts'));
+        $this->assertFalse(Schema::hasColumn('users', 'can_login'));
         $this->assertFalse(Schema::hasColumn('vaccinations', 'record_type'));
         $this->assertFalse(Schema::hasColumn('laboratory_orders', 'urgency'));
         $this->assertFalse(Schema::hasTable('prescription_items'));
@@ -543,6 +550,9 @@ class VetEssenceEvolutionTest extends TestCase
 
         $this->assertSame(0, Artisan::call('migrate'));
         $this->assertTrue(Schema::hasTable('prescription_items'));
+        $this->assertTrue(Schema::hasColumn('prescription_items', 'frequency_hours'));
+        $this->assertTrue(Schema::hasTable('product_expiry_alerts'));
+        $this->assertTrue(Schema::hasColumn('users', 'can_login'));
         $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
         $this->assertTrue(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'urgency'));

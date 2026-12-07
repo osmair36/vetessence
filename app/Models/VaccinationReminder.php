@@ -11,14 +11,18 @@ class VaccinationReminder extends Model
 {
     use HasFactory;
 
-    // 7 estados distintos do ciclo de vida da mensagem
+    // Estados distintos do ciclo de vida da notificação
     public const STATUS_PREPARED = 'prepared';
     public const STATUS_PENDING = 'pending';
     public const STATUS_SENT_TO_API = 'sent_to_api';
     public const STATUS_DELIVERED = 'delivered';
     public const STATUS_READ = 'read';
+    public const STATUS_MANUAL_NOTIFIED = 'manual_notified';
     public const STATUS_FAILED = 'failed';
     public const STATUS_CANCELLED = 'cancelled';
+
+    public const CHANNEL_MANUAL = 'manual';
+    public const CHANNEL_WHATSAPP = 'whatsapp';
 
     // Categorias de notificacao da Central WhatsApp
     public const CATEGORY_VACCINATION = 'vaccination';
@@ -31,6 +35,7 @@ class VaccinationReminder extends Model
     public const TYPE_DUE_TODAY = 'due_today';
     public const TYPE_OVERDUE = 'overdue';
     public const TYPE_MANUAL = 'manual';
+    public const TYPE_MANUAL_CONTACT = 'manual_contact';
     public const TYPE_BIRTHDAY = 'birthday';
     public const TYPE_BIRTHDAY_MANUAL = 'birthday_manual';
     public const TYPE_GROOMING_1_DAY = 'grooming_1_day';
@@ -61,15 +66,37 @@ class VaccinationReminder extends Model
         static::deleted(fn () => Cache::forget('vaccination_center_dashboard_stats'));
     }
 
+    public function getIsManualNotificationAttribute(): bool
+    {
+        return $this->status === self::STATUS_MANUAL_NOTIFIED || $this->channel === self::CHANNEL_MANUAL;
+    }
+
+    public function getIsWhatsappSentAttribute(): bool
+    {
+        return !$this->is_manual_notification && in_array($this->status, [
+            self::STATUS_SENT_TO_API,
+            'sent',
+            self::STATUS_DELIVERED,
+            self::STATUS_READ,
+        ], true);
+    }
+
+    public function getManualSummaryAttribute(): string
+    {
+        $when = ($this->sent_at ?? $this->created_at)?->format('d/m/Y \à\s H:i');
+        return 'Notificado manualmente' . ($when ? ' — ' . $when : '');
+    }
+
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
             self::STATUS_PREPARED => 'Preparada',
             self::STATUS_PENDING => 'Aguardando envio',
-            self::STATUS_SENT_TO_API, 'sent' => 'Enviada à API',
-            self::STATUS_DELIVERED => 'Entregue',
-            self::STATUS_READ => 'Lida',
-            self::STATUS_FAILED => 'Com falha',
+            self::STATUS_SENT_TO_API, 'sent' => 'Notificado por WhatsApp',
+            self::STATUS_DELIVERED => 'Entregue (WhatsApp)',
+            self::STATUS_READ => 'Lida (WhatsApp)',
+            self::STATUS_MANUAL_NOTIFIED => 'Notificado manualmente',
+            self::STATUS_FAILED => 'Falha de envio',
             self::STATUS_CANCELLED => 'Cancelada',
             default => ucfirst((string) $this->status),
         };
@@ -83,6 +110,7 @@ class VaccinationReminder extends Model
             self::STATUS_SENT_TO_API, 'sent' => 'info',
             self::STATUS_DELIVERED => 'primary',
             self::STATUS_READ => 'success',
+            self::STATUS_MANUAL_NOTIFIED => 'teal',
             self::STATUS_FAILED => 'danger',
             self::STATUS_CANCELLED => 'dark',
             default => 'light',
@@ -92,11 +120,12 @@ class VaccinationReminder extends Model
     public function getTypeLabelAttribute(): string
     {
         return match ($this->reminder_type) {
-            self::TYPE_BEFORE_7_DAYS => 'Vacina: 7 dias antes',
-            self::TYPE_BEFORE_2_DAYS => 'Vacina: 2 dias antes',
-            self::TYPE_DUE_TODAY => 'Vacina: no dia previsto',
-            self::TYPE_OVERDUE => 'Vacina: em atraso (#' . ($this->attempt_number ?? 1) . ')',
-            self::TYPE_MANUAL => 'Vacina: envio manual',
+            self::TYPE_BEFORE_7_DAYS => 'Preventivo: 7 dias antes',
+            self::TYPE_BEFORE_2_DAYS => 'Preventivo: 2 dias antes',
+            self::TYPE_DUE_TODAY => 'Preventivo: no dia previsto',
+            self::TYPE_OVERDUE => 'Preventivo: em atraso (#' . ($this->attempt_number ?? 1) . ')',
+            self::TYPE_MANUAL => 'Preventivo: envio WhatsApp',
+            self::TYPE_MANUAL_CONTACT => 'Notificação manual ao tutor',
             self::TYPE_BIRTHDAY => 'Aniversariante do dia',
             self::TYPE_BIRTHDAY_MANUAL => 'Aniversário (manual)',
             self::TYPE_GROOMING_1_DAY => 'Banho e Tosa (1 dia antes)',

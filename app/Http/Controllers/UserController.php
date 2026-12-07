@@ -47,18 +47,25 @@ class UserController extends Controller
             'email' => 'required|email|unique:users',
             'password' => 'required|min:8|confirmed',
             'phone' => 'nullable|string|max:20',
+            'crmv' => 'nullable|string|max:40',
             'role_id' => 'nullable|exists:roles,id',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'boolean',
+            'can_login' => 'boolean',
+            'is_veterinarian' => 'boolean',
         ]);
 
+        $cleanCrmv = trim((string) ($validated['crmv'] ?? ''));
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'phone' => $validated['phone'] ?? null,
+            'crmv' => ($cleanCrmv === '' || $cleanCrmv === '-') ? null : $cleanCrmv,
             'branch_id' => $validated['branch_id'] ?? null,
             'is_active' => $request->boolean('is_active', true),
+            'can_login' => $request->boolean('can_login', true),
+            'is_veterinarian' => $request->boolean('is_veterinarian', false),
         ]);
 
         if (!empty($validated['role_id'])) {
@@ -89,16 +96,29 @@ class UserController extends Controller
             'email' => 'required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|min:8|confirmed',
             'phone' => 'nullable|string|max:20',
+            'crmv' => 'nullable|string|max:40',
             'role_id' => 'nullable|exists:roles,id',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'boolean',
+            'can_login' => 'boolean',
+            'is_veterinarian' => 'boolean',
         ]);
 
+        $cleanCrmv = trim((string) ($validated['crmv'] ?? ''));
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->phone = $validated['phone'] ?? null;
+        if ($request->has('crmv')) {
+            $user->crmv = ($cleanCrmv === '' || $cleanCrmv === '-') ? null : $cleanCrmv;
+        }
         $user->branch_id = $validated['branch_id'] ?? null;
         $user->is_active = $request->boolean('is_active', true);
+        if ($request->has('can_login')) {
+            $user->can_login = $request->boolean('can_login', true);
+        }
+        if ($request->has('is_veterinarian')) {
+            $user->is_veterinarian = $request->boolean('is_veterinarian', false);
+        }
 
         if (!empty($validated['password'])) {
             if ($user->isDemoAccount()) {
@@ -116,6 +136,10 @@ class UserController extends Controller
         }
 
         $user->save();
+
+        if (!$user->canAuthenticate()) {
+            $user->tokens()->delete();
+        }
 
         return redirect()->route('users.index')->with('success', 'Usuário atualizado!');
     }

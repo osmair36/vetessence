@@ -221,27 +221,23 @@
                             <span class="badge badge-{{ $vac->classification_badge }}">{{ $vac->classification_label }}</span>
                         </td>
                         <td>
-                            @if($lastRem)
-                                <span class="badge badge-{{ $lastRem->status_badge }}">{{ $lastRem->status_label }}</span>
-                                <br><small class="text-muted">{{ ($lastRem->sent_at ?? $lastRem->created_at)?->format('d/m H:i') }}</small>
-                            @elseif($vac->last_contact_at)
-                                <span class="badge badge-info">Contatado</span>
-                                <br><small class="text-muted">{{ $vac->last_contact_at->format('d/m H:i') }}</small>
-                            @else
-                                <span class="badge badge-light border">Sem contato</span>
-                            @endif
+                            @include('vaccination-center._contact_status_badge', [
+                                'reminders' => $vac->reminders,
+                                'lastContactAt' => $vac->last_contact_at,
+                                'lastContactNotes' => $vac->last_contact_notes,
+                            ])
                         </td>
                         <td class="text-nowrap">
                             @if($vac->pet)
-                                <a href="{{ route('vaccinations.index', ['pet_id' => $vac->pet_id]) }}" class="btn btn-xs btn-secondary" title="Histórico de Vacinação"><i class="fas fa-history"></i></a>
+                                <a href="{{ route('vaccinations.index', ['pet_id' => $vac->pet_id]) }}" class="btn btn-xs btn-secondary" title="Histórico Preventivo"><i class="fas fa-history"></i></a>
                                 <a href="{{ route('pets.show', $vac->pet) }}" class="btn btn-xs btn-info" title="Abrir Cadastro do Animal"><i class="fas fa-paw"></i></a>
                             @endif
                             @if($tutor)
                                 <a href="{{ route('tutors.show', $tutor) }}" class="btn btn-xs btn-outline-info" title="Abrir Cadastro do Tutor"><i class="fas fa-user"></i></a>
                                 <button type="button" onclick="openWhatsAppPreviewModal({{ $vac->id }}, {{ $tutor->id }})" class="btn btn-xs btn-success" title="Enviar Mensagem pelo WhatsApp"><i class="fab fa-whatsapp"></i></button>
                             @endif
-                            <button type="button" onclick="openRegisterContactModal({{ $vac->id }}, '{{ addslashes(($vac->pet->name ?? '') . ' - ' . $vac->vaccine) }}', '{{ addslashes((string) ($vac->last_contact_notes ?? '')) }}')" class="btn btn-xs btn-outline-secondary" title="Registrar Contato Realizado"><i class="fas fa-phone-alt"></i></button>
-                            <a href="{{ route('vaccinations.create', ['pet_id' => $vac->pet_id, 'complete_vaccination_id' => $vac->id]) }}" class="btn btn-xs btn-primary" title="Registrar Vacinação Aplicada"><i class="fas fa-check"></i></a>
+                            <button type="button" onclick="openManualNotifyModal('vaccination', {{ $vac->id }}, '{{ addslashes(($vac->pet->name ?? '') . ' - ' . $vac->vaccine) }}', '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente"><i class="fas fa-user-check"></i></button>
+                            <a href="{{ route('vaccinations.create', ['pet_id' => $vac->pet_id, 'complete_vaccination_id' => $vac->id]) }}" class="btn btn-xs btn-primary" title="Registrar Aplicação Realizada"><i class="fas fa-check"></i></a>
                         </td>
                     </tr>
                     @endforeach
@@ -285,12 +281,15 @@
                                         <span class="text-danger small">Sem tutor</span>
                                     @endif
                                 </td>
-                                <td class="text-center align-middle">
+                                <td class="text-center align-middle text-nowrap">
                                     @if($tutor)
                                         <button type="button" onclick="openBirthdayWhatsAppModal({{ $pet->id }}, {{ $tutor->id }})" class="btn btn-xs btn-success" title="Enviar Parabéns pelo WhatsApp">
-                                            <i class="fab fa-whatsapp"></i> Enviar
+                                            <i class="fab fa-whatsapp"></i>
                                         </button>
                                     @endif
+                                    <button type="button" onclick="openManualNotifyModal('birthday', {{ $pet->id }}, '{{ addslashes('Aniversário: ' . $pet->name) }}', '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente">
+                                        <i class="fas fa-user-check"></i>
+                                    </button>
                                 </td>
                             </tr>
                             @endforeach
@@ -339,12 +338,15 @@
                                     @endif
                                     <br><small class="text-muted">{{ $svcNames }}</small>
                                 </td>
-                                <td class="text-center align-middle">
+                                <td class="text-center align-middle text-nowrap">
                                     @if($tutor)
-                                        <button type="button" onclick="openGroomingWhatsAppModal({{ $appt->id }}, {{ $tutor->id }})" class="btn btn-xs btn-success" title="Enviar Lembrete de Banho e Tosa">
-                                            <i class="fab fa-whatsapp"></i> Enviar
+                                        <button type="button" onclick="openGroomingWhatsAppModal({{ $appt->id }}, {{ $tutor->id }})" class="btn btn-xs btn-success" title="Enviar Lembrete pelo WhatsApp">
+                                            <i class="fab fa-whatsapp"></i>
                                         </button>
                                     @endif
+                                    <button type="button" onclick="openManualNotifyModal('appointment', {{ $appt->id }}, '{{ addslashes(($appt->pet?->name ?? 'Pet') . ' — Banho & Tosa ' . $hora) }}', '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente">
+                                        <i class="fas fa-user-check"></i>
+                                    </button>
                                 </td>
                             </tr>
                             @endforeach

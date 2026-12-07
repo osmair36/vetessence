@@ -39,6 +39,8 @@ class SendVaccineReminders extends Command
                     $destination = $tutor->phone;
                 }
 
+                if (!$destination) continue;
+
                 $message = "Olá {$tutor->name},\n\n" .
                     "Lembrando que a vacina {$vaccination->vaccine} do pet {$vaccination->pet->name} " .
                     "está agendada para o dia {$vaccination->next_date->format('d/m/Y')}.\n\n" .

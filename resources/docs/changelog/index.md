@@ -2,6 +2,31 @@
 
 ## [Não versionado] — 2026-12-07
 
+## [v1.19.0] — 2026-12-07
+
+### Melhorias Gerais ("Novo Sistema Amigo Bicho")
+- **Veterinários, CRMV e Controle de Acesso de Usuários**:
+  - Adicionado campo de `CRMV` e controle explícito de acesso (`can_login`) em `EmployeeForm`, `UserController` e listagem de usuários, com accessor `User::formatted_crmv` (evitando duplicações `CRMV CRMV-PR` e eliminando o caractere `-`).
+  - Corrigido o bloqueio real de contas inativas ou sem permissão de login no login web (`LoginRequest`), API (`Api\AuthController`), sessões ativas (`EnsureUserCanLogin` middleware) e recuperação de senha (`PasswordResetLinkController` / `NewPasswordController`).
+  - Criado comando auditável e idempotente `php artisan clinic:apply-master-setup [--dry-run]`: cadastra/atualiza **Danieli Cristiane Martins Hafemann (`CRMV-PR 10554`)** e **Dra. Joelma Scarabelli Neves (`CRMV-PR 08147`)** como profissionais assinantes sem login, mantém apenas `super@vet.com` habilitado para autenticação, desativa contas demo preservando 100% do histórico, atualiza CNPJ oficial (`14.961.720/0001-28`) e desativa os 5 protocolos aprovados.
+- **Notificação Manual do Tutor ("Marcar como Notificado Manualmente")**:
+  - Implementado registro auditável de notificação manual (`channel='manual'`, `status='manual_notified'`) com data, hora e usuário responsável automáticos em `VaccinationNotificationCenterService` e `VaccinationCenterController` (suportando Vacinas/Preventivos, Banho & Tosa e Aniversariantes), preservando múltiplas ocorrências e opção de desfazer sem apagar histórico.
+  - Exibição da etiqueta **`Notificado manualmente — DD/MM/AAAA às HH:mm`** diferenciada de envios WhatsApp, sem contato e falhas de envio no Dashboard, Central WhatsApp e detalhes de Vacinas.
+- **Atestado de Viagem / Certificados Sanitários na Ficha do Animal**:
+  - Adicionado botão principal **"Emitir e Imprimir"** em `health-certificates/create.blade.php` (status padrão `Emitido`), criado `health-certificates/print.blade.php` estendendo `layouts.print` (com barra de impressão/PDF/voltar/fechar) e corrigido `microchip_number` e CRMV dinâmico.
+  - Adicionada a seção **"Certificados Sanitários"** (`#card-certificados`) diretamente na ficha do animal (`pets/show.blade.php`) com ações diretas de visualização, impressão, PDF, edição e emissão.
+- **Cadastro Manual de Produtos, Campos Opcionais e 3 Avisos Automáticos de Vencimento**:
+  - Migrations aditivas tornando `sku` e `sale_price` opcionais e adicionando `manufacturer`, `product_type`, `presentation`, `usage_instructions` e a tabela `product_expiry_alerts` com anti-duplicação `(product_id, expiration_date, alert_stage)`.
+  - `ProductForm` e `ProductController` simplificados mantendo apenas **Nome do Produto** obrigatório; tratamento seguro de preços/SKU nulos em telas e faturamento.
+  - `ProductExpiryAlertService` + comando diário `products:check-expiry-alerts` + configuração das **3 antecedências editáveis** (padrão 30, 15 e 7 dias) em `/stock/expiring`, alerta no Dashboard e correção do relatório impresso `stock/expiring-print.blade.php`.
+- **Tradução na Origem para Português (PT-BR)**:
+  - Accessors padronizados `Pet::species_label`, `Pet::gender_label`, `Pet::size_label` e `HealthCertificate::type_label`, `status_label`, `formatted_destination`, aplicados nos certificados sanitários, receituário, ficha do pet, prontuário, carteira de vacinação, termos, exames e protocolos (removendo `canine`, `female`, `domestic`, `brazil`, `Core?`).
+- **Tutor com CPF e E-mail Opcionais**:
+  - Retirada a obrigatoriedade de `cpf` e `email` em `TutorForm`, `TutorController`, `Api\TutorController` e formulário Blade (convertendo vazio para `null` sem colisão de unicidade e preservando validação de formato quando preenchidos), com correção de nulidade nos comandos de campanha, faturas e NFE.io.
+- **Espécies Ativas e Protocolos de Vacinação**:
+  - Config `config/species_active.php` restringindo novos cadastros para `Canino` e `Felino` (preservando `config/species.php` para exibição histórica), botão de desativação/exclusão em `vaccine-protocols/index.blade.php` e filtro padrão para protocolos ativos.
+- **Reformulações no Receituário Veterinário**:
+  - Removido código `REC-...` do cabeçalho impresso (mantido internamente no banco), incluído CNPJ **`14.961.720/0001-28`**, removidos cidade/data e `Cód.: ...` da área de assinatura, ampliado o espaço em branco para assinatura manual (`margin-top: 95px`) e corrigida a composição de posologia (horas e dias) em `PrescriptionItem::buildPosologyText()`, `PrescriptionController` e prévia JS (`Administrar 1 comprimido por via oral a cada 24 horas durante 5 dias.`).
 ## [v1.18.0] — 2026-12-07
 
 ### Unificação do Módulo de Vacinas, Vermífugos e Antiparasitários

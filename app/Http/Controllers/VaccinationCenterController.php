@@ -17,7 +17,15 @@ class VaccinationCenterController extends Controller
     public function __construct(
         protected VaccinationNotificationCenterService $service,
     ) {
-        $this->middleware('can:lembrete-vacinas')->except(['previewGrooming', 'sendManualGrooming']);
+        $this->middleware('can:lembrete-vacinas')->except([
+            'previewGrooming',
+            'sendManualGrooming',
+            'registerContact',
+            'markManualVaccination',
+            'markManualAppointment',
+            'markManualBirthday',
+            'undoManualNotification',
+        ]);
     }
 
     public function index(Request $request)
@@ -212,17 +220,89 @@ class VaccinationCenterController extends Controller
     }
 
     /**
-     * Registra contato realizado com o tutor (sem marcar a vacina como aplicada).
+     * Registra contato / notificação manual com o tutor (sem marcar a vacina como aplicada).
      */
     public function registerContact(Request $request, Vaccination $vaccination)
     {
+        return $this->markManualVaccination($request, $vaccination);
+    }
+
+    public function markManualVaccination(Request $request, Vaccination $vaccination)
+    {
+        if (!Gate::any(['lembrete-vacinas', 'vacinas', 'atendimentos'])) {
+            abort(403);
+        }
+
         $validated = $request->validate([
-            'contact_notes' => 'required|string|max:1000',
+            'contact_notes' => 'nullable|string|max:1000',
+            'contact_method' => 'nullable|string|max:100',
         ]);
 
-        $this->service->registerContact($vaccination, $validated['contact_notes']);
+        $reminder = $this->service->markManualNotifiedForVaccination(
+            $vaccination,
+            auth()->id(),
+            $validated['contact_notes'] ?? null,
+            $validated['contact_method'] ?? null
+        );
 
-        return back()->with('success', 'Contato com o tutor registrado com sucesso.');
+        return back()->with('success', $reminder->manual_summary . ' registrado com sucesso!');
+    }
+
+    public function markManualAppointment(Request $request, Appointment $appointment)
+    {
+        if (!Gate::any(['lembrete-vacinas', 'atendimentos', 'pet-shop-subscriptions.view'])) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'contact_notes' => 'nullable|string|max:1000',
+            'contact_method' => 'nullable|string|max:100',
+        ]);
+
+        $reminder = $this->service->markManualNotifiedForAppointment(
+            $appointment,
+            auth()->id(),
+            $validated['contact_notes'] ?? null,
+            $validated['contact_method'] ?? null
+        );
+
+        return back()->with('success', $reminder->manual_summary . ' registrado para o agendamento!');
+    }
+
+    public function markManualBirthday(Request $request, Pet $pet)
+    {
+        if (!Gate::any(['lembrete-vacinas', 'atendimentos'])) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'contact_notes' => 'nullable|string|max:1000',
+            'contact_method' => 'nullable|string|max:100',
+        ]);
+
+        $reminder = $this->service->markManualNotifiedForBirthday(
+            $pet,
+            auth()->id(),
+            $validated['contact_notes'] ?? null,
+            $validated['contact_method'] ?? null
+        );
+
+        return back()->with('success', $reminder->manual_summary . ' registrado!');
+    }
+
+    public function undoManualNotification(Request $request, VaccinationReminder $vaccinationReminder)
+    {
+        if (!Gate::any(['lembrete-vacinas', 'vacinas', 'atendimentos'])) {
+            abort(403);
+        }
+
+        if (!$vaccinationReminder->is_manual_notification) {
+            return back()->with('error', 'Apenas notificações manuais podem ser desfeitas por esta ação.');
+        }
+
+        $this->service->undoManualNotification($vaccinationReminder, auth()->id(), $request->input('reason'));
+
+        return back()->with('info', 'Marcação manual desfeita (histórico preservado para auditoria).');
     }
 
     /**

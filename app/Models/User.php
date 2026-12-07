@@ -18,7 +18,7 @@ class User extends Authenticatable
     protected string $guard_name = 'web';
 
     protected $fillable = [
-        'name', 'email', 'password', 'role_id', 'avatar', 'phone', 'is_active',
+        'name', 'email', 'password', 'role_id', 'avatar', 'phone', 'is_active', 'can_login',
         'branch_id', 'department_id', 'position_id', 'hire_date', 'contract_type',
         'is_veterinarian',
         'crmv', 'emergency_contact', 'emergency_phone',
@@ -31,9 +31,37 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_active' => 'boolean',
+        'can_login' => 'boolean',
         'is_veterinarian' => 'boolean',
         'hire_date' => 'date',
     ];
+
+    public function canAuthenticate(): bool
+    {
+        if (!$this->is_active) {
+            return false;
+        }
+
+        if (array_key_exists('can_login', $this->attributes) && $this->attributes['can_login'] !== null) {
+            return (bool) $this->attributes['can_login'];
+        }
+
+        return true;
+    }
+
+    public function getFormattedCrmvAttribute(): ?string
+    {
+        $raw = trim((string) ($this->crmv ?? ''));
+        if ($raw === '' || $raw === '-') {
+            return null;
+        }
+
+        if (preg_match('/^CRMV/i', $raw)) {
+            return $raw;
+        }
+
+        return 'CRMV ' . $raw;
+    }
 
     public function role(): BelongsTo
     {

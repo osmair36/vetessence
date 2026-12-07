@@ -210,14 +210,9 @@
                                     <span class="badge badge-{{ $st['badge'] }}">{{ $st['label'] }}</span>
                                 </td>
                                 <td class="align-middle">
-                                    @if($waSent)
-                                        <span class="badge badge-success"><i class="fas fa-check mr-1"></i>Avisado</span>
-                                        <br><small class="text-muted">{{ ($waSent->sent_at ?? $waSent->created_at)?->format('d/m H:i') }}</small>
-                                    @elseif($lastRem)
-                                        <span class="badge badge-{{ $lastRem->status_badge }}">{{ $lastRem->status_label }}</span>
-                                    @else
-                                        <span class="badge badge-light border text-muted">Não avisado</span>
-                                    @endif
+                                    @include('vaccination-center._contact_status_badge', [
+                                        'reminders' => $appt->reminders,
+                                    ])
                                 </td>
                                 <td class="align-middle text-nowrap">
                                     @if($tutor)
@@ -225,6 +220,9 @@
                                             <i class="fab fa-whatsapp"></i> Avisar
                                         </button>
                                     @endif
+                                    <button type="button" onclick="openManualNotifyModal('appointment', {{ $appt->id }}, '{{ addslashes(($appt->pet?->name ?? 'Pet') . ' — Banho & Tosa ' . $hora) }}', '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente">
+                                        <i class="fas fa-user-check"></i> Manual
+                                    </button>
                                     @if($st['next'] && \Illuminate\Support\Facades\Gate::allows('atendimentos'))
                                         <button type="button" class="btn btn-xs btn-outline-primary js-dash-groom-status" data-id="{{ $appt->id }}" data-status="{{ $st['next'] }}" title="Avançar para {{ $st['next_label'] }}">
                                             <i class="fas fa-arrow-right mr-1"></i>{{ $st['next_label'] }}

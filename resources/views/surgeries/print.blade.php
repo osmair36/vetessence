@@ -86,8 +86,8 @@
             </td>
             <td style="width: 50%;">
                 <div class="signature-line"></div>
-                <div class="signature-name">{{ $surgery->vet->name ?? 'Médico Veterinário' }}</div>
-                <div class="signature-sub">Cirurgião Responsável — CRMV-PR 08147</div>
+                <div class="signature-name">{{ $surgery->vet->name ?? 'Médico(a) Veterinário(a)' }}</div>
+                <div class="signature-sub">Cirurgião(ã) Responsável@if($surgery->vet?->formatted_crmv) — {{ $surgery->vet->formatted_crmv }}@endif</div>
             </td>
         </tr>
     </table>

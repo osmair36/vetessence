@@ -47,7 +47,7 @@
                         <span class="badge badge-success ml-1" style="font-size: 0.7rem; font-weight: 500;">Cadastro em foco</span>
                     </div>
                     <div class="small text-muted text-truncate">
-                        {{ ucfirst((string) ($resolvedPet->species ?? '')) }}@if($resolvedPet->breed) • {{ $resolvedPet->breed }}@endif@if($resolvedPet->age) • {{ $resolvedPet->age }}@endif
+                        {{ $resolvedPet->species_label }}@if($resolvedPet->breed) • {{ $resolvedPet->breed }}@endif@if($resolvedPet->age) • {{ $resolvedPet->age }}@endif
                         @if($tutor)
                             <span class="ml-1">| <strong>Tutor:</strong> {{ $tutor->name }}</span>
                         @endif

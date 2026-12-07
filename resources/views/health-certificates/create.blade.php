@@ -22,10 +22,10 @@
                         <label for="type">Tipo *</label>
                         <select name="type" id="type" class="form-control" required>
                             <option value="">Selecione</option>
+                            <option value="domestic" {{ old('type', 'domestic') == 'domestic' ? 'selected' : '' }}>Nacional</option>
                             <option value="international" {{ old('type') == 'international' ? 'selected' : '' }}>Internacional</option>
-                            <option value="domestic" {{ old('type') == 'domestic' ? 'selected' : '' }}>Nacional</option>
-                            <option value="boarding" {{ old('type') == 'boarding' ? 'selected' : '' }}>Hospedagem</option>
-                            <option value="exhibition" {{ old('type') == 'exhibition' ? 'selected' : '' }}>Exposição</option>
+                            <option value="boarding" {{ old('type') == 'boarding' ? 'selected' : '' }}>Hospedagem / Creche</option>
+                            <option value="exhibition" {{ old('type') == 'exhibition' ? 'selected' : '' }}>Exposição / Evento</option>
                             <option value="other" {{ old('type') == 'other' ? 'selected' : '' }}>Outro</option>
                         </select>
                     </div>
@@ -66,8 +66,8 @@
                     <div class="form-group">
                         <label for="status">Status *</label>
                         <select name="status" id="status" class="form-control" required>
-                            <option value="draft" {{ old('status', 'draft') == 'draft' ? 'selected' : '' }}>Rascunho</option>
-                            <option value="issued" {{ old('status') == 'issued' ? 'selected' : '' }}>Emitido</option>
+                            <option value="issued" {{ old('status', 'issued') == 'issued' ? 'selected' : '' }}>Emitido</option>
+                            <option value="draft" {{ old('status') == 'draft' ? 'selected' : '' }}>Rascunho</option>
                         </select>
                     </div>
                 </div>
@@ -89,8 +89,18 @@
                             @error('notes')<span class="invalid-feedback">{{ $message }}</span>@enderror
             </div>
         </div>
-        <div class="card-footer">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Emitir Certificado</button>
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap">
+            <a href="{{ safe_return_to(old('return_to', $returnTo ?? request('return_to')), route('health-certificates.index'), old('pet_id', $selectedPetId ?? request('pet_id')) ? (int) old('pet_id', $selectedPetId ?? request('pet_id')) : null, '#card-certificados') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left mr-1"></i> Voltar
+            </a>
+            <div>
+                <button type="submit" class="btn btn-outline-primary mr-1">
+                    <i class="fas fa-save mr-1"></i> Emitir Certificado
+                </button>
+                <button type="submit" name="print_after_save" value="1" class="btn btn-success">
+                    <i class="fas fa-print mr-1"></i> Emitir e Imprimir
+                </button>
+            </div>
         </div>
     </form>
 </div>

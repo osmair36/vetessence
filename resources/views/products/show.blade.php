@@ -8,19 +8,19 @@
                 <div class="row">
                     <div class="col-6">
                         <small class="text-muted text-uppercase">SKU</small>
-                        <p class="font-monospace">{{ $product->sku }}</p>
+                        <p class="font-monospace">{{ $product->sku ?: '-' }}</p>
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Estoque</small>
-                        <p class="{{ $product->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $product->stock }}</p>
+                        <p class="{{ $product->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $product->stock ?? 0 }}</p>
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Preço Custo</small>
-                        <p>R$ {{ number_format($product->cost_price, 2, ',', '.') }}</p>
+                        <p>{{ $product->cost_price !== null ? 'R$ ' . number_format((float) $product->cost_price, 2, ',', '.') : '-' }}</p>
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Preço Venda</small>
-                        <p class="font-weight-bold">R$ {{ number_format($product->sale_price, 2, ',', '.') }}</p>
+                        <p class="font-weight-bold">{{ $product->sale_price !== null ? 'R$ ' . number_format((float) $product->sale_price, 2, ',', '.') : '-' }}</p>
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Margem</small>

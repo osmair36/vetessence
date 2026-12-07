@@ -31,9 +31,61 @@ class HealthCertificate extends Model
         'embarkation_date' => 'date',
     ];
 
+    public const TYPES = [
+        'domestic' => 'Nacional',
+        'international' => 'Internacional',
+        'boarding' => 'Hospedagem / Creche',
+        'exhibition' => 'Exposição / Evento',
+        'other' => 'Outro',
+    ];
+
+    public const STATUSES = [
+        'draft' => 'Rascunho',
+        'issued' => 'Emitido',
+        'cancelled' => 'Cancelado',
+        'expired' => 'Expirado',
+    ];
+
     public function pet(): BelongsTo { return $this->belongsTo(Pet::class); }
     public function issuerVet(): BelongsTo { return $this->belongsTo(User::class, 'issuer_vet_id'); }
     public function approvedBy(): BelongsTo { return $this->belongsTo(User::class, 'approved_by'); }
+
+    public function getTypeLabelAttribute(): string
+    {
+        $key = mb_strtolower(trim((string) ($this->type ?? '')));
+        return self::TYPES[$key] ?? ($this->type ? ucfirst($this->type) : '-');
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        $key = mb_strtolower(trim((string) ($this->status ?? '')));
+        return self::STATUSES[$key] ?? ($this->status ? ucfirst($this->status) : '-');
+    }
+
+    public function getStatusBadgeAttribute(): string
+    {
+        return match ($this->status) {
+            'issued' => 'success',
+            'draft' => 'secondary',
+            'cancelled' => 'danger',
+            'expired' => 'warning',
+            default => 'light',
+        };
+    }
+
+    public function getFormattedDestinationAttribute(): string
+    {
+        $raw = trim((string) ($this->destination ?? ''));
+        if ($raw === '') {
+            return '-';
+        }
+
+        if (in_array(mb_strtolower($raw), ['brazil', 'brasil'], true)) {
+            return 'Brasil';
+        }
+
+        return $raw;
+    }
 
     public static function generateNumber(): string
     {

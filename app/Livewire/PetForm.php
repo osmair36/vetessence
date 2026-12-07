@@ -53,7 +53,7 @@ class PetForm extends Component
 
     public function mount($id = null)
     {
-        $this->speciesOptions = config('species');
+        $this->speciesOptions = config('species_active', config('species'));
         $this->species = '';
         $this->loadBreeds();
         if ($id) $this->load($id);
@@ -64,6 +64,10 @@ class PetForm extends Component
     {
         $this->petId = $id;
         $pet = Pet::with('tutors', 'breedRelation')->findOrFail($id);
+        $this->speciesOptions = config('species_active', config('species'));
+        if ($pet->species && !array_key_exists($pet->species, $this->speciesOptions)) {
+            $this->speciesOptions[$pet->species] = Pet::translateSpecies($pet->species);
+        }
         $this->name = $pet->name;
         $this->tutor_id = (string) ($pet->tutors->first()->id ?? '');
         $this->tutorName = $pet->tutors->first()->name ?? '';

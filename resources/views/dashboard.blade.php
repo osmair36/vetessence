@@ -45,6 +45,29 @@
 </div>
 @endif
 
+@if(!empty($expirySummary) && ($expirySummary['total_attention'] ?? 0) > 0)
+<div class="alert alert-{{ ($expirySummary['expired_count'] ?? 0) > 0 ? 'danger' : 'warning' }} d-flex justify-content-between align-items-center flex-wrap py-2 mb-3">
+    <div>
+        <i class="fas fa-calendar-times mr-1"></i>
+        <strong>Controle de Validade de Produtos:</strong>
+        @if(($expirySummary['expired_count'] ?? 0) > 0)
+            <span class="badge badge-dark ml-1">{{ $expirySummary['expired_count'] }} vencido(s)</span>
+        @endif
+        @if(($expirySummary['expiring_count'] ?? 0) > 0)
+            <span class="badge badge-light ml-1">{{ $expirySummary['expiring_count'] }} próximo(s) do vencimento (até {{ $expirySummary['max_days'] ?? 30 }}d)</span>
+        @endif
+        <small class="d-block mt-1">
+            Avisos internos configurados: {{ $expirySummary['alert_days']['stage_1'] ?? 30 }}d, {{ $expirySummary['alert_days']['stage_2'] ?? 15 }}d e {{ $expirySummary['alert_days']['stage_3'] ?? 7 }}d antes do vencimento.
+        </small>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a href="{{ route('stock.expiring') }}" class="btn btn-xs btn-light text-dark font-weight-bold">
+            <i class="fas fa-eye mr-1"></i> Ver Validades e Configurar Avisos
+        </a>
+    </div>
+</div>
+@endif
+
 <div class="row">
     <div class="col-lg-3 col-6">
         <div class="small-box bg-info">

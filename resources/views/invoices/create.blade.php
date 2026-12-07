@@ -77,8 +77,8 @@
                                         <select id="product-select" class="form-control form-control-sm select2">
                                             <option value="">Selecione um produto...</option>
                                             @foreach($products as $p)
-                                                <option value="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->sale_price }}" data-stock="{{ $p->stock }}">
-                                                    {{ $p->name }} — R$ {{ number_format($p->sale_price, 2, ',', '.') }} ({{ $p->stock }} unid.)
+                                                <option value="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ (float) ($p->sale_price ?? 0) }}" data-stock="{{ $p->stock ?? 0 }}">
+                                                    {{ $p->name }} — R$ {{ number_format((float) ($p->sale_price ?? 0), 2, ',', '.') }} ({{ $p->stock ?? 0 }} unid.)
                                                 </option>
                                             @endforeach
                                         </select>

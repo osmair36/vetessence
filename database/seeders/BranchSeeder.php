@@ -27,7 +27,7 @@ class BranchSeeder extends Seeder
                 'zip_code' => '85935-000',
                 'phone' => '(44) 3528-2481',
                 'email' => 'contato@amigobicho.com.br',
-                'cnpj' => '00.000.000/0001-00',
+                'cnpj' => '14.961.720/0001-28',
                 'municipio_ibge' => '4102000',
                 'state_id' => $state?->id,
                 'city_id' => $city?->id,

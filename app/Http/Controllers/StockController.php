@@ -215,11 +215,48 @@ class StockController extends Controller
         return view('stock.reorder-suggestions', compact('suggestions'));
     }
 
-    public function expiring(StockForecastService $service, Request $request)
+    public function expiring(StockForecastService $service, \App\Services\ProductExpiryAlertService $expiryService, Request $request)
     {
-        $days = $request->integer('days', 30);
+        $expiryService->syncAllAlerts();
+        $alertDays = $expiryService->getAlertDays();
+        $defaultWindow = max($alertDays);
+        $days = $request->integer('days', $defaultWindow);
+
         $products = $service->expiringProducts($days);
-        return view('stock.expiring', compact('products', 'days'));
+        $summary = $expiryService->getDashboardSummary();
+        $expiredProducts = $summary['expired_products'];
+        $activeAlerts = $summary['active_alerts'];
+        $recentHistory = $summary['recent_history'];
+
+        return view('stock.expiring', compact(
+            'products', 'days', 'alertDays', 'expiredProducts', 'activeAlerts', 'recentHistory'
+        ));
+    }
+
+    public function updateExpiryAlertSettings(\App\Services\ProductExpiryAlertService $expiryService, Request $request)
+    {
+        $validated = $request->validate([
+            'alert_1_days' => 'required|integer|min:1|max:730',
+            'alert_2_days' => 'required|integer|min:1|max:730',
+            'alert_3_days' => 'required|integer|min:1|max:730',
+        ]);
+
+        $expiryService->saveAlertDays(
+            (int) $validated['alert_1_days'],
+            (int) $validated['alert_2_days'],
+            (int) $validated['alert_3_days']
+        );
+        $expiryService->syncAllAlerts();
+
+        return redirect()->route('stock.expiring')
+            ->with('success', 'Antecedências dos 3 avisos automáticos de vencimento salvas e sincronizadas!');
+    }
+
+    public function acknowledgeExpiryAlert(\App\Models\ProductExpiryAlert $alert, \App\Services\ProductExpiryAlertService $expiryService, Request $request)
+    {
+        $expiryService->acknowledge($alert, auth()->id(), $request->input('notes'));
+
+        return back()->with('success', 'Ciência registrada para o aviso de vencimento.');
     }
 
     public function dashboard(StockForecastService $service)

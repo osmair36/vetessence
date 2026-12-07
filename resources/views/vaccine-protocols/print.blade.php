@@ -12,7 +12,7 @@
                 </div>
                 <div class="info-cell" style="width:33%">
                     <span class="info-label">Espécies Cobertas:</span><br>
-                    <span class="info-value font-bold">{{ $protocols->pluck('species')->unique()->implode(', ') ?: '-' }}</span>
+                    <span class="info-value font-bold">{{ $protocols->pluck('species')->unique()->map(fn($s) => \App\Models\Pet::translateSpecies($s))->implode(', ') ?: '-' }}</span>
                 </div>
                 <div class="info-cell" style="width:33%">
                     <span class="info-label">Ativos:</span><br>
@@ -26,13 +26,13 @@
 @php $bySpecies = $protocols->groupBy('species'); @endphp
 @foreach($bySpecies as $species => $speciesProtocols)
 <div class="section-box">
-    <div class="section-title">🐾 {{ ucfirst($species) }} ({{ $speciesProtocols->count() }} protocolo(s))</div>
+    <div class="section-title">🐾 {{ \App\Models\Pet::translateSpecies($species) }} ({{ $speciesProtocols->count() }} protocolo(s))</div>
     <div class="section-body">
         <table class="table-doc">
             <thead>
                 <tr>
                     <th>Vacina</th>
-                    <th class="text-center">Core?</th>
+                    <th class="text-center">Essencial?</th>
                     <th class="text-center">Inicial?</th>
                     <th class="text-center">Dose Nº</th>
                     <th>Idade Início</th>

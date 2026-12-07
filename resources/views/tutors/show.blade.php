@@ -31,7 +31,7 @@
                 <div class="text-left">
                     <div class="mb-2">
                         <i class="fas fa-id-card text-muted mr-2" style="width: 18px;"></i>
-                        <span>{{ $tutor->cpf }}</span>
+                        <span>{{ $tutor->cpf ?: 'Não informado' }}</span>
                     </div>
                     @if($tutor->birth_date)
                     <div class="mb-2">
@@ -51,7 +51,7 @@
                     @endif
                     <div class="mb-2">
                         <i class="fas fa-envelope text-muted mr-2" style="width: 18px;"></i>
-                        <span>{{ $tutor->email }}</span>
+                        <span>{{ $tutor->email ?: 'Não informado' }}</span>
                     </div>
                     @php
                         $locCity = $tutor->city?->name ?? $tutor->city;

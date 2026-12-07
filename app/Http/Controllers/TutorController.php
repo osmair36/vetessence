@@ -40,10 +40,17 @@ class TutorController extends Controller
 
     public function store(Request $request)
     {
+        $cleanCpf = preg_replace('/[^0-9]/', '', (string) $request->input('cpf', ''));
+        $cleanEmail = trim((string) $request->input('email', ''));
+        $request->merge([
+            'cpf' => $cleanCpf !== '' ? $cleanCpf : null,
+            'email' => $cleanEmail !== '' ? $cleanEmail : null,
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'cpf' => 'required|cpf|unique:tutors',
-            'email' => 'required|email|unique:tutors',
+            'cpf' => 'nullable|cpf|unique:tutors,cpf',
+            'email' => 'nullable|email|unique:tutors,email',
             'phone' => 'required',
             'address' => 'nullable|string',
             'number' => 'nullable|string|max:20',
@@ -108,10 +115,17 @@ class TutorController extends Controller
 
     public function update(Request $request, Tutor $tutor)
     {
+        $cleanCpf = preg_replace('/[^0-9]/', '', (string) $request->input('cpf', ''));
+        $cleanEmail = trim((string) $request->input('email', ''));
+        $request->merge([
+            'cpf' => $cleanCpf !== '' ? $cleanCpf : null,
+            'email' => $cleanEmail !== '' ? $cleanEmail : null,
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'cpf' => 'required|cpf|unique:tutors,cpf,' . $tutor->id,
-            'email' => 'required|email|unique:tutors,email,' . $tutor->id,
+            'cpf' => 'nullable|cpf|unique:tutors,cpf,' . $tutor->id,
+            'email' => 'nullable|email|unique:tutors,email,' . $tutor->id,
             'phone' => 'required',
             'address' => 'nullable|string',
             'number' => 'nullable|string|max:20',

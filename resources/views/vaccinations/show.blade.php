@@ -32,6 +32,9 @@
                             <i class="fas fa-ban mr-1"></i> Cancelar
                         </button>
                     @endif
+                    <button type="button" onclick="openManualNotifyModal('vaccination', {{ $vaccination->id }}, '{{ addslashes(($vaccination->pet->name ?? '') . ' - ' . $vaccination->vaccine) }}', '')" class="btn bg-teal text-white btn-sm mr-1" title="Marcar como Notificado Manualmente">
+                        <i class="fas fa-user-check mr-1"></i> Notificado Manualmente
+                    </button>
                     <a href="{{ $editUrl }}" class="btn btn-primary btn-sm mr-1"><i class="fas fa-edit"></i> Editar</a>
                     <a href="{{ $backUrl }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> {{ $resolvedReturnTo === 'pet' ? 'Voltar à Ficha' : 'Voltar' }}</a>
                 </div>
@@ -125,10 +128,75 @@
                     </tbody>
                 </table>
                 @endif
+
+                {{-- Histórico de Notificações ao Tutor (Manual e WhatsApp) --}}
+                <hr>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0"><i class="fas fa-bell mr-1 text-teal"></i> Histórico de Notificações ao Tutor ({{ $vaccination->reminders->count() }})</h5>
+                    <div>
+                        @include('vaccination-center._contact_status_badge', [
+                            'reminders' => $vaccination->reminders,
+                            'lastContactAt' => $vaccination->last_contact_at,
+                            'lastContactNotes' => $vaccination->last_contact_notes,
+                            'showUndo' => false,
+                        ])
+                    </div>
+                </div>
+                @if($vaccination->reminders->count() > 0)
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>Data / Hora</th>
+                                <th>Canal</th>
+                                <th>Situação</th>
+                                <th>Responsável</th>
+                                <th>Detalhes</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($vaccination->reminders->sortByDesc('id') as $rem)
+                            <tr>
+                                <td>{{ ($rem->sent_at ?? $rem->created_at)?->format('d/m/Y \à\s H:i') }}</td>
+                                <td>
+                                    @if($rem->is_manual_notification)
+                                        <span class="badge bg-teal text-white"><i class="fas fa-user-check mr-1"></i>Manual ({{ $rem->destination ?: 'Clínica' }})</span>
+                                    @else
+                                        <span class="badge badge-success"><i class="fab fa-whatsapp mr-1"></i>WhatsApp</span>
+                                    @endif
+                                </td>
+                                <td><span class="badge badge-{{ $rem->status_badge }}">{{ $rem->status_label }}</span></td>
+                                <td>{{ $rem->sentByUser?->name ?? 'Automático' }}</td>
+                                <td class="small">
+                                    {{ $rem->message_body ?: '-' }}
+                                    @if($rem->cancelled_reason)
+                                        <br><span class="text-danger">Cancelado: {{ $rem->cancelled_reason }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($rem->is_manual_notification && $rem->status !== \App\Models\VaccinationReminder::STATUS_CANCELLED)
+                                        <form action="{{ route('vaccination-center.manual-notify.undo', $rem) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-xs btn-outline-secondary" onclick="return confirm('Desfazer esta marcação manual? O histórico de auditoria será preservado.')">
+                                                <i class="fas fa-undo"></i> Desfazer
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-muted small">—</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @else
+                    <p class="text-muted small mb-0">Nenhuma notificação registrada ainda para este item.</p>
+                @endif
             </div>
         </div>
     </div>
 </div>
+@include('vaccination-center._modals')
 
 @if($st === 'scheduled')
 <!-- Modal Confirmar Aplicação -->

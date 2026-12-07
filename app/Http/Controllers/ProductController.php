@@ -46,26 +46,52 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
+        $sku = trim((string) $request->input('sku', ''));
+        $request->merge(['sku' => $sku !== '' ? $sku : null]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'sku' => 'required|string|max:255',
+            'manufacturer' => 'nullable|string|max:150',
+            'product_type' => 'nullable|in:vaccine,dewormer,antiparasitic,medication,food,accessory,other',
+            'sku' => 'nullable|string|max:50|unique:products,sku',
             'category_id' => 'nullable|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
-            'cost_price' => 'required|numeric|min:0',
-            'sale_price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
+            'cost_price' => 'nullable|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
+            'stock' => 'nullable|numeric|min:0',
+            'stock_unit' => 'nullable|in:ml,mg,g,comprimido,dose,un',
+            'package_quantity' => 'nullable|numeric|gt:0',
+            'batch_number' => 'nullable|string|max:100',
+            'lot_number' => 'nullable|string|max:100',
+            'expiration_date' => 'nullable|date',
             'active_ingredient' => 'nullable|string|max:200',
+            'presentation' => 'nullable|string|max:120',
+            'usage_instructions' => 'nullable|string|max:1000',
+            'description' => 'nullable|string|max:2000',
             'target_species' => 'nullable|string|max:50',
             'reapplication_interval' => 'nullable|integer|min:1|max:3650',
             'reapplication_unit' => 'nullable|in:days,weeks,months|required_with:reapplication_interval',
             'is_active' => 'boolean',
         ]);
 
+        $validated['stock'] = $validated['stock'] ?? 0;
+        $validated['stock_unit'] = $validated['stock_unit'] ?? 'un';
+        $validated['package_quantity'] = $validated['package_quantity'] ?? 1;
+        $validated['is_active'] = $request->boolean('is_active', true);
+
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'reapplication_interval')) {
             unset($validated['active_ingredient'], $validated['target_species'], $validated['reapplication_interval'], $validated['reapplication_unit']);
         }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'manufacturer')) {
+            unset($validated['manufacturer'], $validated['product_type'], $validated['presentation'], $validated['usage_instructions']);
+        }
 
-        Product::create($validated);
+        $product = Product::create($validated);
+        app(\App\Services\ProductExpiryAlertService::class)->syncForProduct($product);
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'product' => $product], 201);
+        }
 
         return redirect()->route('products.index')->with('success', 'Produto cadastrado com sucesso!');
     }
@@ -83,14 +109,25 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
+        $sku = trim((string) $request->input('sku', ''));
+        $request->merge(['sku' => $sku !== '' ? $sku : null]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'sku' => 'required|string|max:255',
+            'manufacturer' => 'nullable|string|max:150',
+            'product_type' => 'nullable|in:vaccine,dewormer,antiparasitic,medication,food,accessory,other',
+            'sku' => 'nullable|string|max:50|unique:products,sku,' . $product->id,
             'category_id' => 'nullable|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
-            'cost_price' => 'required|numeric|min:0',
-            'sale_price' => 'required|numeric|min:0',
+            'cost_price' => 'nullable|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
+            'batch_number' => 'nullable|string|max:100',
+            'lot_number' => 'nullable|string|max:100',
+            'expiration_date' => 'nullable|date',
             'active_ingredient' => 'nullable|string|max:200',
+            'presentation' => 'nullable|string|max:120',
+            'usage_instructions' => 'nullable|string|max:1000',
+            'description' => 'nullable|string|max:2000',
             'target_species' => 'nullable|string|max:50',
             'reapplication_interval' => 'nullable|integer|min:1|max:3650',
             'reapplication_unit' => 'nullable|in:days,weeks,months|required_with:reapplication_interval',
@@ -100,8 +137,12 @@ class ProductController extends Controller
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'reapplication_interval')) {
             unset($validated['active_ingredient'], $validated['target_species'], $validated['reapplication_interval'], $validated['reapplication_unit']);
         }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'manufacturer')) {
+            unset($validated['manufacturer'], $validated['product_type'], $validated['presentation'], $validated['usage_instructions']);
+        }
 
         $product->update($validated);
+        app(\App\Services\ProductExpiryAlertService::class)->syncForProduct($product);
 
         return redirect()->route('products.index')->with('success', 'Produto atualizado com sucesso!');
     }

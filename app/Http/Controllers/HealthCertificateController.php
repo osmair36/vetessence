@@ -64,7 +64,19 @@ class HealthCertificateController extends Controller
 
         $certificate = HealthCertificate::create($validated);
 
-        $targetUrl = safe_return_to($request->input('return_to'), route('health-certificates.index'), $certificate->pet_id);
+        if ($request->boolean('print_after_save')) {
+            return redirect()->route('health-certificates.print', [
+                'healthCertificate' => $certificate->id,
+                'return_to' => $request->input('return_to'),
+            ])->with('success', 'Certificado emitido com sucesso!');
+        }
+
+        $targetUrl = safe_return_to(
+            $request->input('return_to'),
+            route('health-certificates.show', $certificate),
+            $certificate->pet_id,
+            '#card-certificados'
+        );
         return redirect()->to($targetUrl)
             ->with('success', 'Certificado emitido com sucesso!');
     }
@@ -113,23 +125,35 @@ class HealthCertificateController extends Controller
             ->with('success', 'Certificado excluído!');
     }
 
-    public function print(HealthCertificate $healthCertificate)
+    public function print(Request $request, HealthCertificate $healthCertificate)
     {
         $healthCertificate->load(['pet.tutors', 'issuerVet']);
+        $branch = \App\Models\Branch::where('id', $healthCertificate->branch_id)->first()
+            ?? \App\Models\Branch::where('is_active', true)->first();
 
-        $view = $healthCertificate->is_cvi ? 'health-certificates.cvi-pdf' : 'health-certificates.pdf';
+        $view = $healthCertificate->is_cvi ? 'health-certificates.cvi-pdf' : 'health-certificates.print';
         $pdfUrl = route('health-certificates.pdf', $healthCertificate);
+        $backUrl = safe_return_to(
+            $request->query('return_to'),
+            route('health-certificates.show', $healthCertificate),
+            $healthCertificate->pet_id,
+            '#card-certificados'
+        );
 
         return view($view, [
             'healthCertificate' => $healthCertificate,
+            'branch' => $branch,
             'isPdf' => false,
             'pdfUrl' => $pdfUrl,
+            'backUrl' => $backUrl,
         ]);
     }
 
     public function pdf(HealthCertificate $healthCertificate)
     {
-        $healthCertificate->load(['pet', 'issuerVet']);
+        $healthCertificate->load(['pet.tutors', 'issuerVet']);
+        $branch = \App\Models\Branch::where('id', $healthCertificate->branch_id)->first()
+            ?? \App\Models\Branch::where('is_active', true)->first();
 
         $healthCertificate->update([
             'pdf_generated_at' => now(),
@@ -138,16 +162,18 @@ class HealthCertificateController extends Controller
 
         $view = $healthCertificate->is_cvi ? 'health-certificates.cvi-pdf' : 'health-certificates.pdf';
         $filename = $healthCertificate->is_cvi
-            ? "cvi-" . str_replace('/', '-', $healthCertificate->cvi_number) . ".pdf"
+            ? "cvi-" . str_replace('/', '-', $healthCertificate->cvi_number ?? $healthCertificate->certificate_number) . ".pdf"
             : "certificado-" . str_replace('/', '-', $healthCertificate->certificate_number) . ".pdf";
 
-        $pdf = Pdf::loadView($view, compact('healthCertificate'));
+        $pdf = Pdf::loadView($view, compact('healthCertificate', 'branch'));
         return $pdf->download($filename);
     }
 
     public function downloadCviPdf(HealthCertificate $healthCertificate)
     {
         $healthCertificate->load(['pet.tutors', 'issuerVet']);
+        $branch = \App\Models\Branch::where('id', $healthCertificate->branch_id)->first()
+            ?? \App\Models\Branch::where('is_active', true)->first();
 
         $healthCertificate->update([
             'pdf_generated_at' => now(),
@@ -156,7 +182,7 @@ class HealthCertificateController extends Controller
 
         $filename = "cvi-" . str_replace('/', '-', $healthCertificate->cvi_number ?? $healthCertificate->certificate_number) . ".pdf";
 
-        $pdf = Pdf::loadView('health-certificates.cvi-pdf', compact('healthCertificate'));
+        $pdf = Pdf::loadView('health-certificates.cvi-pdf', compact('healthCertificate', 'branch'));
         return $pdf->download($filename);
     }
 

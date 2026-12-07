@@ -9,7 +9,7 @@
     <div class="card mb-3">
         <div class="card-body py-2">
             <strong>{{ $pet->name }}</strong> —
-            {{ $pet->species ?? '' }} {{ $pet->breed ?? '' }} {{ $pet->gender ? '(' . $pet->gender . ')' : '' }}
+            {{ $pet->species_label }} {{ $pet->breed ?? '' }} {{ $pet->gender ? '(' . $pet->gender_label . ')' : '' }}
             @if($pet->age) | {{ $pet->age }} @endif
             @if($pet->weight) | {{ $pet->weight }} kg @endif
         </div>

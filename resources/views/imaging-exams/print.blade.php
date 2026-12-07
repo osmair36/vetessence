@@ -70,13 +70,13 @@
         <tr>
             <td style="width: 50%;">
                 <div class="signature-line"></div>
-                <div class="signature-name">{{ $exam->vet->name ?? 'Médico Veterinário' }}</div>
-                <div class="signature-sub">Veterinário Solicitante</div>
+                <div class="signature-name">{{ $exam->vet->name ?? 'Médico(a) Veterinário(a)' }}</div>
+                <div class="signature-sub">Veterinário(a) Solicitante@if($exam->vet?->formatted_crmv) — {{ $exam->vet->formatted_crmv }}@endif</div>
             </td>
             <td style="width: 50%;">
                 <div class="signature-line"></div>
-                <div class="signature-name">{{ $exam->radiologist->name ?? 'Dra. Joelma Scarabelli Neves' }}</div>
-                <div class="signature-sub">Médico Veterinário Imaginologista — CRMV-PR 08147</div>
+                <div class="signature-name">{{ $exam->radiologist->name ?? \App\Models\Setting::get('clinic.technical_responsible', 'Médico(a) Veterinário(a)') }}</div>
+                <div class="signature-sub">Imaginologista@if($exam->radiologist?->formatted_crmv) — {{ $exam->radiologist->formatted_crmv }}@elseif(!$exam->radiologist && \App\Models\Setting::get('clinic.crmv')) — {{ \App\Models\Setting::get('clinic.crmv') }}@endif</div>
             </td>
         </tr>
     </table>

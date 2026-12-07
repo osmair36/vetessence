@@ -56,22 +56,26 @@
             <tbody>
                 @foreach($products as $prod)
                 <tr>
-                    <td><code>{{ $prod->sku }}</code></td>
+                    <td><code>{{ $prod->sku ?: '-' }}</code></td>
                     <td>
                         <strong>{{ $prod->name }}</strong>
+                        @if($prod->manufacturer)
+                            <br><small class="text-muted">{{ $prod->manufacturer }}</small>
+                        @endif
                         @if($prod->isLowStock)
                             <span class="text-danger"><i class="fas fa-exclamation-triangle"></i> Baixo</span>
                         @endif
                     </td>
                     <td>{{ $prod->batch_number ?? $prod->lot_number ?? '-' }}</td>
-                    <td class="{{ $prod->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $prod->stock }}</td>
-                    <td>R$ {{ number_format($prod->sale_price, 2, ',', '.') }}</td>
+                    <td class="{{ $prod->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $prod->stock ?? 0 }}</td>
+                    <td>{{ $prod->sale_price !== null ? 'R$ ' . number_format((float) $prod->sale_price, 2, ',', '.') : '-' }}</td>
                     <td data-order="{{ $prod->expiration_date?->format('Y-m-d') }}">
                         @if($prod->expiration_date)
-                            @php $diff = now()->diffInDays($prod->expiration_date, false); @endphp
-                            <span class="badge {{ $diff <= 0 ? 'badge-danger' : ($diff <= 30 ? 'badge-warning' : 'badge-secondary') }}">
+                            @php $diff = (int) today()->diffInDays($prod->expiration_date->copy()->startOfDay(), false); @endphp
+                            <span class="badge {{ $diff < 0 ? 'badge-danger' : ($diff <= 30 ? 'badge-warning' : 'badge-secondary') }}">
                                 {{ $prod->expiration_date->format('d/m/Y') }}
-                                @if($diff <= 0) <i class="fas fa-times-circle"></i> Vencido
+                                @if($diff < 0) <i class="fas fa-times-circle"></i> Vencido
+                                @elseif($diff === 0) <i class="fas fa-exclamation-circle"></i> Vence hoje
                                 @elseif($diff <= 30) <i class="fas fa-clock"></i> {{ $diff }}d
                                 @endif
                             </span>

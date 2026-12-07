@@ -160,8 +160,8 @@
             </td>
             <td style="width: 50%;">
                 <div class="signature-line"></div>
-                <div class="signature-name">{{ $hospitalization->vet->name ?? 'Médico Veterinário' }}</div>
-                <div class="signature-sub">Veterinário Responsável pela Internação — CRMV-PR 08147</div>
+                <div class="signature-name">{{ $hospitalization->vet->name ?? 'Médico(a) Veterinário(a)' }}</div>
+                <div class="signature-sub">Veterinário(a) Responsável@if($hospitalization->vet?->formatted_crmv) — {{ $hospitalization->vet->formatted_crmv }}@endif</div>
             </td>
         </tr>
     </table>
