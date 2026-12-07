@@ -100,7 +100,7 @@
                         {{ $log->supplier_name ?: 'Movimento interno' }}
                     @endif
                 </td>
-                <td>{{ $log->user->name ?? 'Dra. Joelma Scarabelli Neves' }}</td>
+                <td>{{ document_display_person($log->user->name ?? null, 'Dra. Joelma Scarabelli Neves') }}</td>
             </tr>
             @empty
             <tr>

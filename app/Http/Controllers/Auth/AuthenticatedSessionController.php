@@ -8,6 +8,8 @@ use App\Models\Tutor;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -33,6 +35,15 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        // Remove qualquer cookie/token antigo de "lembrar-me" e gera token exclusivo de sessão por aba/janela
+        $user = Auth::guard('web')->user();
+        if ($user && !empty($user->remember_token)) {
+            $user->forceFill(['remember_token' => null])->save();
+        }
+        Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));
+        $request->session()->put('tab_guard_token', Str::random(40));
+        $request->session()->put('tab_guard_pending_seed', true);
+
         if (Auth::user()->hasRole('tutor')) {
             $tutor = Tutor::where('user_id', Auth::id())->first();
             if ($tutor) {
@@ -52,12 +63,44 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request)
     {
+        $this->performFullLogout($request);
+
+        return redirect()->route('login');
+    }
+
+    /**
+     * Encerra a sessão automaticamente quando o usuário fechou a aba ou navegador e retornou ao sistema.
+     */
+    public function tabLogout(Request $request)
+    {
+        $this->performFullLogout($request);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'redirect' => route('login'),
+            ]);
+        }
+
+        return redirect()->route('login');
+    }
+
+    protected function performFullLogout(Request $request): void
+    {
+        $recallerName = Auth::guard('web')->getRecallerName();
+        $user = Auth::guard('web')->user();
+        if ($user && !empty($user->remember_token)) {
+            $user->forceFill(['remember_token' => null])->save();
+        }
+
         Auth::guard('web')->logout();
+        if (Auth::guard('tutor')->check()) {
+            Auth::guard('tutor')->logout();
+        }
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        Cookie::queue(Cookie::forget($recallerName));
     }
 }

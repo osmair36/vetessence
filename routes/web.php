@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
     
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::post('session/tab-logout', [AuthenticatedSessionController::class, 'tabLogout'])->name('session.tab-logout');
 });
 
 // Documentation diagrams (BPMN SVGs) — slug sem extensão para nginx não interceptar

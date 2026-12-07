@@ -40,22 +40,28 @@
         </div>
     </div>
     
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <label class="custom-checkbox-modern" for="remember">
-            <input type="checkbox" id="remember" name="remember" {{ old('remember') ? 'checked' : '' }}>
-            <span>Lembrar-me</span>
-        </label>
-        
-        @unless(config('demo.enabled'))
-            <a href="{{ route('password.request') }}" class="forgot-link">Esqueceu a senha?</a>
-        @endunless
+    @unless(config('demo.enabled'))
+    <div class="d-flex align-items-center justify-content-end mb-4">
+        <a href="{{ route('password.request') }}" class="forgot-link">Esqueceu a senha?</a>
     </div>
+    @else
+    <div class="mb-4"></div>
+    @endunless
 
     <button type="submit" class="btn-modern-primary">
         <i class="fas fa-sign-in-alt"></i>
         <span>Entrar</span>
     </button>
 </form>
+<script>
+(function() {
+    try {
+        sessionStorage.removeItem('ab_tab_auth_token');
+        sessionStorage.removeItem('ab_tab_unloaded_at');
+        sessionStorage.removeItem('ab_tab_id');
+    } catch (e) {}
+})();
+</script>
 @endsection
 
 @push('after_login_box')

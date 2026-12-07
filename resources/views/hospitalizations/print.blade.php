@@ -65,7 +65,7 @@
                         <small>{{ $dr->heart_rate ? $dr->heart_rate . ' bpm' : '' }} {{ $dr->respiratory_rate ? '| ' . $dr->respiratory_rate . ' mpm' : '' }}</small>
                     </td>
                     <td>{{ $dr->notes ?? $dr->clinical_evolution ?? '-' }}</td>
-                    <td>{{ $dr->user->name ?? '-' }}</td>
+                    <td>{{ document_display_person($dr->user->name ?? null, '-') }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="4" class="text-center" style="color: #777;">Nenhum registro diário lançado.</td></tr>

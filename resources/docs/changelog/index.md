@@ -2,6 +2,18 @@
 
 ## [Não versionado] — 2026-12-07
 
+## [v1.21.0] — 2026-12-07
+
+### Relatórios/PDFs e Segurança de Sessão
+- **Remoção do nome/perfil de usuário em todos os relatórios, formulários e PDFs**:
+  - Removido o trecho `por {{ auth()->user()->name }}` (ex.: `por Super Administrador`) do rodapé mestre [layouts/print.blade.php](resources/views/layouts/print.blade.php) — aplicado automaticamente em todos os relatórios impressos e PDFs gerados via `DocumentPdfService`.
+  - Removido `auth()->user()->name` do bloco de assinatura do extrato de movimentações de estoque (`stock/movements-print.blade.php`) e adicionado helper `document_display_person()` em `app/helpers.php` para suprimir rótulos genéricos de perfil (`Super Administrador`, `Administrador`, `Usuário do Sistema`) nas colunas de relatórios impressos/PDFs, preservando nomes reais de profissionais.
+- **Exigência de login ao sair ou fechar o navegador/aba**:
+  - Alterado `config/session.php` (`expire_on_close => env('SESSION_EXPIRE_ON_CLOSE', true)`), `.env` e `installer/bootstrap.php` para expirar o cookie de sessão ao fechar o navegador.
+  - Desativado o cookie persistente *"Lembrar-me"* em `LoginRequest`, removido o checkbox *"Lembrar-me"* da tela de login (`auth/login.blade.php`) e removidos cookies antigos de recaller ao autenticar/desconectar.
+  - Implementada proteção por aba/guia (`partials/session-tab-guard.blade.php` + endpoint `POST /session/tab-logout` em `AuthenticatedSessionController`) nos layouts autenticados (`adminlte`, `app` e visualização de impressão `print`): fechar a aba ou o navegador (mesmo com restauração automática do Chrome) invalida a sessão no servidor e exige e-mail e senha novamente no próximo acesso, preservando normalmente navegações, recarregamentos e abas de impressão/PDF abertas a partir de uma aba ativa.
+- **Instalador Windows**:
+  - Gerado novo executável `installer/dist/AmigoBicho-Instalador-v1.21.0.exe`.
 ## [v1.20.0] — 2026-12-07
 
 ### Controle Automático de Doses, Projeção em Série e Notificações para Todos os Produtos

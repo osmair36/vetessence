@@ -70,7 +70,7 @@
             <td style="text-align: center;" class="font-bold {{ in_array($m->type, ['in', 'purchase', 'transfer_in']) ? 'text-success' : 'text-danger' }}">
                 {{ in_array($m->type, ['in', 'purchase', 'transfer_in']) ? '+' : '-' }}{{ $m->quantity }}
             </td>
-            <td>{{ $m->user->name ?? 'Sistema' }}</td>
+            <td>{{ document_display_person($m->user->name ?? null, '-') }}</td>
             <td>{{ $m->notes ?: ($m->reason ?: '-') }}</td>
         </tr>
         @empty
@@ -86,9 +86,9 @@
 <div class="signature-area" style="margin-top: 30px;">
     <div class="signature-col">
         <div class="signature-line">
-            <span class="font-bold">Emissor do Relatório</span>
+            <span class="font-bold">Responsável pela Conferência</span>
             <br>
-            <span style="font-size: 10px;">{{ auth()->user()->name ?? 'Usuário do Sistema' }}</span>
+            <span style="font-size: 10px;">{{ branding_clinic_name() }}</span>
         </div>
     </div>
     <div class="signature-col">

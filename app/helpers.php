@@ -141,3 +141,37 @@ if (!function_exists('feature_enabled')) {
         return (bool) config('features.' . $feature, $default);
     }
 }
+
+if (!function_exists('document_display_person')) {
+    /**
+     * Suprime rótulos genéricos de perfil de usuário (ex.: "Super Administrador", "Administrador")
+     * em relatórios, formulários e PDFs gerados pelo sistema, preservando nomes reais de profissionais.
+     */
+    function document_display_person(?string $name, string $fallback = '-'): string
+    {
+        $clean = trim((string) ($name ?? ''));
+        if ($clean === '') {
+            return $fallback;
+        }
+
+        $normalized = mb_strtolower(\Illuminate\Support\Str::ascii($clean));
+        $blockedProfiles = [
+            'super administrador',
+            'super-administrador',
+            'super admin',
+            'super-admin',
+            'superadmin',
+            'administrador',
+            'admin',
+            'usuario do sistema',
+            'usuario',
+            'sistema',
+        ];
+
+        if (in_array($normalized, $blockedProfiles, true)) {
+            return $fallback;
+        }
+
+        return $clean;
+    }
+}

@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if(!isset($isPdf) || !$isPdf)
+        @include('partials.session-tab-guard')
+    @endif
     <title>{{ $docTitle ?? $title ?? branding_clinic_name() }}</title>
     <style>
         * {
@@ -326,11 +329,7 @@
 
         <div class="doc-footer">
             <p style="margin: 0;">
-                Documento emitido em {{ now()->format('d/m/Y \à\s H:i:s') }}
-                @auth
-                    por {{ auth()->user()->name }}
-                @endauth
-                — {{ branding_clinic_name() }}
+                Documento emitido em {{ now()->format('d/m/Y \à\s H:i:s') }} — {{ branding_clinic_name() }}
             </p>
         </div>
     </div>

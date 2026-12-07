@@ -121,6 +121,7 @@ if (!is_file($envFile)) {
             'DB_CONNECTION=sqlite',
             'DB_DATABASE=database/database.sqlite',
             'SESSION_DRIVER=file',
+            'SESSION_EXPIRE_ON_CLOSE=true',
             'CACHE_DRIVER=file',
             'QUEUE_CONNECTION=sync',
             '',
@@ -134,9 +135,10 @@ if (is_file($envFile)) {
     $envContent = (string) @file_get_contents($envFile);
     $originalEnv = $envContent;
 
-    // Forcar DB_CONNECTION=sqlite
+    // Forcar DB_CONNECTION=sqlite e expiracao de sessao ao fechar navegador
     $envContent = upsertEnvVar($envContent, 'DB_CONNECTION', 'sqlite');
     $envContent = upsertEnvVar($envContent, 'DB_DATABASE', 'database/database.sqlite');
+    $envContent = upsertEnvVar($envContent, 'SESSION_EXPIRE_ON_CLOSE', 'true');
 
     // Garantir APP_KEY preenchida
     if (!preg_match('/^APP_KEY=base64:[A-Za-z0-9+\/=]{20,}/m', $envContent)) {

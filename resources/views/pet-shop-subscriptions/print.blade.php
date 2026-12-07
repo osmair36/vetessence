@@ -109,7 +109,7 @@
                 <td class="font-bold">{{ $c->service_date ? $c->service_date->format('d/m/Y') : '-' }}</td>
                 <td>{{ $c->service->name ?? 'Serviço do Pacote' }}</td>
                 <td class="text-success font-bold">R$ {{ number_format($c->savings_amount, 2, ',', '.') }}</td>
-                <td>{{ $c->user->name ?? '-' }}</td>
+                <td>{{ document_display_person($c->user->name ?? null, '-') }}</td>
             </tr>
             @endforeach
         </tbody>
