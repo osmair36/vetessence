@@ -21,7 +21,19 @@
         <div class="row">
             <div class="col-md-3"><strong>Destino:</strong><p>{{ $healthCertificate->formatted_destination }}</p></div>
             <div class="col-md-3"><strong>Emissão:</strong><p>{{ $healthCertificate->issue_date->format('d/m/Y') }}</p></div>
-            <div class="col-md-3"><strong>Validade:</strong><p>{{ $healthCertificate->expiration_date ? $healthCertificate->expiration_date->format('d/m/Y') : '-' }}</p></div>
+            <div class="col-md-3">
+                <strong>Validade:</strong>
+                <p>
+                    @if($healthCertificate->expiration_date)
+                        {{ $healthCertificate->expiration_date->format('d/m/Y') }}
+                        @if($healthCertificate->validity_days !== null)
+                            <small class="text-muted">({{ $healthCertificate->validity_days }} {{ $healthCertificate->validity_days === 1 ? 'dia' : 'dias' }})</small>
+                        @endif
+                    @else
+                        Indeterminada
+                    @endif
+                </p>
+            </div>
             <div class="col-md-3"><strong>Veterinário:</strong><p>{{ $healthCertificate->issuerVet->name ?? '-' }}@if($healthCertificate->issuerVet?->formatted_crmv) ({{ $healthCertificate->issuerVet->formatted_crmv }})@endif</p></div>
         </div>
         <div class="row">

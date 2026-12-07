@@ -2,6 +2,20 @@
 
 ## [Não versionado] — 2026-12-07
 
+## [v1.23.0] — 2026-12-07
+
+### Cálculo Automático de Validade no Certificado Sanitário / CVI
+- **Cálculo automático e sugestões rápidas de prazo (`HealthCertificateValidityService`, `health-certificates/_validity-fields.blade.php`)**:
+  - No cadastro de novo Certificado Sanitário (`health-certificates/create`), o campo **Validade** já abre calculado automaticamente com **+10 dias** a partir da **Data Emissão** (padrão oficial mais comum em viagens nacionais aéreas e atestado clínico para solicitação do CVI), recalculando em tempo real sempre que a **Data Emissão** é alterada em modo automático.
+  - Adicionados botões de seleção rápida de duração: **`10 dias (Padrão)`**, **`30 dias`** (viagens rodoviárias, hospedagens, eventos) e **`60 dias`** (CVI Mercosul — Argentina, Uruguai, Paraguai), além do botão **`Limpar`** para validade indeterminada.
+  - Adicionada faixa orientativa contextual dinâmica conforme o **Tipo** (`Nacional`, `Internacional`, `Hospedagem / Creche`, `Exposição / Evento`) e o **Destino** (com atalho sugerido de `60 dias` ao detectar destinos do Mercosul, aplicado somente por clique do usuário).
+- **Prevalência absoluta da edição manual e preservação na edição**:
+  - Qualquer data informada ou alterada manualmente no campo **Validade** prevalece integralmente sobre o cálculo automático (tanto na interface quanto no backend via `HealthCertificateValidityService::resolveExpirationDate`).
+  - Na edição de certificados existentes (`health-certificates/edit`), a validade já gravada é preservada na abertura sem sobrescrita automática, exibindo a duração em dias (`validity_days`) e oferecendo botões rápidos (`10d / 30d / 60d`) e recálculo sob demanda caso a **Data Emissão** seja modificada.
+  - Exibição da duração em dias na ficha do certificado (`health-certificates/show`), validação com mensagem em português para datas anteriores à emissão e correção da persistência ao desmarcar `Exportação/CITES` na edição.
+- **Testes automatizados e instalador Windows**:
+  - Nova suíte `tests/Feature/HealthCertificateValidityTest.php` cobrindo pré-preenchimento padrão de 10 dias, presets de 30 e 60 dias, prevalência manual absoluta, limpeza manual, preservação na edição e validação de datas.
+  - Gerado novo instalador Windows `installer/dist/AmigoBicho-Instalador-v1.23.0.exe`.
 ## [v1.22.0] — 2026-12-07
 
 ### Anexos de Exames e Resultados em PDF na Ficha do Paciente (Pet)

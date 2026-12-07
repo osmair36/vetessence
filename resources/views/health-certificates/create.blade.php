@@ -37,30 +37,15 @@
                     </div>
                 </div>
             </div>
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="issue_date">Data Emissão *</label>
-                        <input type="date" name="issue_date" id="issue_date" class="form-control" value="{{ old('issue_date', date('Y-m-d')) }}" required>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="expiration_date">Validade</label>
-                        <input type="date" name="expiration_date" id="expiration_date" class="form-control" value="{{ old('expiration_date') }}">
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="issuer_vet_id">Veterinário Emissor *</label>
-                        <x-tom-select name="issuer_vet_id" id="issuer_vet_id" :value="old('issuer_vet_id')" required>
-                            @foreach($veterinarians as $vet)
-                                <option value="{{ $vet->id }}" {{ old('issuer_vet_id') == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
-                            @endforeach
-                        </x-tom-select>
-                    </div>
-                </div>
-            </div>
+            @include('health-certificates._validity-fields', [
+                'mode' => 'create',
+                'issueDateValue' => $defaultIssueDate ?? today()->toDateString(),
+                'expirationDateValue' => $defaultExpirationDate ?? today()->addDays(\App\Services\HealthCertificateValidityService::DEFAULT_DAYS)->toDateString(),
+                'defaultValidityDays' => $defaultValidityDays ?? \App\Services\HealthCertificateValidityService::DEFAULT_DAYS,
+                'validityPresets' => $validityPresets ?? \App\Services\HealthCertificateValidityService::PRESET_DAYS,
+                'veterinarians' => $veterinarians,
+                'selectedVetId' => old('issuer_vet_id'),
+            ])
             <div class="row">
                 <div class="col-md-6">
                     <div class="form-group">

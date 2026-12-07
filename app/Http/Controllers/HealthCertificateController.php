@@ -6,12 +6,13 @@ use App\Models\HealthCertificate;
 use App\Models\Pet;
 use App\Models\User;
 use App\Models\Role;
+use App\Services\HealthCertificateValidityService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class HealthCertificateController extends Controller
 {
-    public function __construct()
+    public function __construct(private readonly HealthCertificateValidityService $validityService)
     {
         $this->middleware('can:certificado-sanitario');
     }
@@ -42,7 +43,24 @@ class HealthCertificateController extends Controller
         $selectedPetId = $request->query('pet_id');
         $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
         $returnTo = $request->query('return_to');
-        return view('health-certificates.create', compact('pets', 'veterinarians', 'selectedPetId', 'selectedPet', 'returnTo'));
+        $defaultValidityDays = HealthCertificateValidityService::DEFAULT_DAYS;
+        $validityPresets = HealthCertificateValidityService::PRESET_DAYS;
+        $defaultIssueDate = today()->toDateString();
+        $defaultExpirationDate = $this->validityService
+            ->calculateExpirationDate($defaultIssueDate, $defaultValidityDays)
+            ->toDateString();
+
+        return view('health-certificates.create', compact(
+            'pets',
+            'veterinarians',
+            'selectedPetId',
+            'selectedPet',
+            'returnTo',
+            'defaultValidityDays',
+            'validityPresets',
+            'defaultIssueDate',
+            'defaultExpirationDate'
+        ));
     }
 
     public function store(Request $request)
@@ -54,11 +72,25 @@ class HealthCertificateController extends Controller
             'issuer_vet_id' => 'required|exists:users,id',
             'issue_date' => 'required|date',
             'expiration_date' => 'nullable|date|after_or_equal:issue_date',
+            'validity_days' => 'nullable|integer|in:10,30,60',
+            'expiration_date_manual' => 'nullable|boolean',
             'clinical_notes' => 'nullable|string',
             'is_export' => 'boolean',
             'status' => 'required|string|max:20',
             'notes' => 'nullable|string',
+        ], [
+            'expiration_date.after_or_equal' => 'A data de validade deve ser igual ou posterior à data de emissão.',
         ]);
+
+        $validated['expiration_date'] = $this->validityService->resolveExpirationDate(
+            $validated['issue_date'],
+            $validated['expiration_date'] ?? null,
+            $request->boolean('expiration_date_manual'),
+            $validated['validity_days'] ?? null,
+            true
+        );
+        $validated['is_export'] = $request->boolean('is_export');
+        unset($validated['validity_days'], $validated['expiration_date_manual']);
 
         $validated['certificate_number'] = HealthCertificate::generateNumber();
 
@@ -93,7 +125,17 @@ class HealthCertificateController extends Controller
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $returnTo = $request->query('return_to');
-        return view('health-certificates.edit', compact('healthCertificate', 'pets', 'veterinarians', 'returnTo'));
+        $defaultValidityDays = HealthCertificateValidityService::DEFAULT_DAYS;
+        $validityPresets = HealthCertificateValidityService::PRESET_DAYS;
+
+        return view('health-certificates.edit', compact(
+            'healthCertificate',
+            'pets',
+            'veterinarians',
+            'returnTo',
+            'defaultValidityDays',
+            'validityPresets'
+        ));
     }
 
     public function update(Request $request, HealthCertificate $healthCertificate)
@@ -105,11 +147,25 @@ class HealthCertificateController extends Controller
             'issuer_vet_id' => 'required|exists:users,id',
             'issue_date' => 'required|date',
             'expiration_date' => 'nullable|date|after_or_equal:issue_date',
+            'validity_days' => 'nullable|integer|in:10,30,60',
+            'expiration_date_manual' => 'nullable|boolean',
             'clinical_notes' => 'nullable|string',
             'is_export' => 'boolean',
             'status' => 'required|string|max:20',
             'notes' => 'nullable|string',
+        ], [
+            'expiration_date.after_or_equal' => 'A data de validade deve ser igual ou posterior à data de emissão.',
         ]);
+
+        $validated['expiration_date'] = $this->validityService->resolveExpirationDate(
+            $validated['issue_date'],
+            $validated['expiration_date'] ?? null,
+            $request->boolean('expiration_date_manual'),
+            $validated['validity_days'] ?? null,
+            false
+        );
+        $validated['is_export'] = $request->boolean('is_export');
+        unset($validated['validity_days'], $validated['expiration_date_manual']);
 
         $healthCertificate->update($validated);
 

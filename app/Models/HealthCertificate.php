@@ -31,6 +31,10 @@ class HealthCertificate extends Model
         'embarkation_date' => 'date',
     ];
 
+    public const DEFAULT_VALIDITY_DAYS = 10;
+
+    public const VALIDITY_PRESETS = [10, 30, 60];
+
     public const TYPES = [
         'domestic' => 'Nacional',
         'international' => 'Internacional',
@@ -85,6 +89,18 @@ class HealthCertificate extends Model
         }
 
         return $raw;
+    }
+
+    public function getValidityDaysAttribute(): ?int
+    {
+        if (!$this->issue_date || !$this->expiration_date) {
+            return null;
+        }
+
+        return (int) $this->issue_date->copy()->startOfDay()->diffInDays(
+            $this->expiration_date->copy()->startOfDay(),
+            false
+        );
     }
 
     public static function generateNumber(): string

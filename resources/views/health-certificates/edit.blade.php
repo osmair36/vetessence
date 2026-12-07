@@ -5,7 +5,7 @@
     <div class="card-header">
         <h3 class="card-title">Editar Certificado {{ $healthCertificate->certificate_number }}</h3>
         <div class="card-tools">
-            <a href="{{ route('health-certificates.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
+            <a href="{{ safe_return_to(old('return_to', $returnTo ?? request('return_to')), route('health-certificates.index'), $healthCertificate->pet_id, '#card-certificados') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
         </div>
     </div>
     <form action="{{ route('health-certificates.update', $healthCertificate) }}" method="POST">
@@ -20,10 +20,10 @@
                     <div class="form-group">
                         <label for="type">Tipo *</label>
                         <select name="type" id="type" class="form-control" required>
-                            <option value="international" {{ old('type', $healthCertificate->type) == 'international' ? 'selected' : '' }}>Internacional</option>
                             <option value="domestic" {{ old('type', $healthCertificate->type) == 'domestic' ? 'selected' : '' }}>Nacional</option>
-                            <option value="boarding" {{ old('type', $healthCertificate->type) == 'boarding' ? 'selected' : '' }}>Hospedagem</option>
-                            <option value="exhibition" {{ old('type', $healthCertificate->type) == 'exhibition' ? 'selected' : '' }}>Exposição</option>
+                            <option value="international" {{ old('type', $healthCertificate->type) == 'international' ? 'selected' : '' }}>Internacional</option>
+                            <option value="boarding" {{ old('type', $healthCertificate->type) == 'boarding' ? 'selected' : '' }}>Hospedagem / Creche</option>
+                            <option value="exhibition" {{ old('type', $healthCertificate->type) == 'exhibition' ? 'selected' : '' }}>Exposição / Evento</option>
                             <option value="other" {{ old('type', $healthCertificate->type) == 'other' ? 'selected' : '' }}>Outro</option>
                         </select>
                     </div>
@@ -31,34 +31,19 @@
                 <div class="col-md-3">
                     <div class="form-group">
                         <label for="destination">Destino</label>
-                        <input type="text" name="destination" id="destination" class="form-control" value="{{ old('destination', $healthCertificate->destination) }}">
+                        <input type="text" name="destination" id="destination" class="form-control" value="{{ old('destination', $healthCertificate->destination) }}" placeholder="País/Cidade">
                     </div>
                 </div>
             </div>
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="issue_date">Data Emissão *</label>
-                        <input type="date" name="issue_date" id="issue_date" class="form-control" value="{{ old('issue_date', $healthCertificate->issue_date->format('Y-m-d')) }}" required>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="expiration_date">Validade</label>
-                        <input type="date" name="expiration_date" id="expiration_date" class="form-control" value="{{ old('expiration_date', $healthCertificate->expiration_date ? $healthCertificate->expiration_date->format('Y-m-d') : '') }}">
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label for="issuer_vet_id">Veterinário Emissor *</label>
-                        <x-tom-select name="issuer_vet_id" id="issuer_vet_id" :value="old('issuer_vet_id', $healthCertificate->issuer_vet_id)" required>
-                            @foreach($veterinarians as $vet)
-                                <option value="{{ $vet->id }}" {{ old('issuer_vet_id', $healthCertificate->issuer_vet_id) == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
-                            @endforeach
-                        </x-tom-select>
-                    </div>
-                </div>
-            </div>
+            @include('health-certificates._validity-fields', [
+                'mode' => 'edit',
+                'issueDateValue' => $healthCertificate->issue_date ? $healthCertificate->issue_date->format('Y-m-d') : today()->toDateString(),
+                'expirationDateValue' => $healthCertificate->expiration_date ? $healthCertificate->expiration_date->format('Y-m-d') : '',
+                'defaultValidityDays' => $defaultValidityDays ?? \App\Services\HealthCertificateValidityService::DEFAULT_DAYS,
+                'validityPresets' => $validityPresets ?? \App\Services\HealthCertificateValidityService::PRESET_DAYS,
+                'veterinarians' => $veterinarians,
+                'selectedVetId' => old('issuer_vet_id', $healthCertificate->issuer_vet_id),
+            ])
             <div class="row">
                 <div class="col-md-6">
                     <div class="form-group">
