@@ -97,7 +97,7 @@ class PetController extends Controller
         $pet->load([
             'tutors.user',
             'weightRecords' => fn($q) => $q->latest('measurement_date')->take(10),
-            'vaccinations' => fn($q) => $q->latest('applied_at'),
+            'vaccinations' => fn($q) => $q->with('vet')->orderByRaw('COALESCE(date, scheduled_date) DESC'),
             'parasiteControls' => fn($q) => $q->latest('application_date'),
             'medicalRecords.veterinarian',
             'exams' => fn($q) => $q->latest()->take(10),
@@ -118,7 +118,7 @@ class PetController extends Controller
         $pet->load([
             'tutors.user',
             'weightRecords' => fn($q) => $q->latest('measurement_date')->take(10),
-            'vaccinations' => fn($q) => $q->latest('applied_at'),
+            'vaccinations' => fn($q) => $q->with('vet')->orderByRaw('COALESCE(date, scheduled_date) DESC'),
             'parasiteControls' => fn($q) => $q->latest('application_date'),
             'medicalRecords.veterinarian',
             'exams' => fn($q) => $q->latest()->take(10),

@@ -1,7 +1,18 @@
 # Changelog
 
-## [Não versionado] — 2026-12-03
+## [Não versionado] — 2026-12-07
 
+## [v1.18.0] — 2026-12-07
+
+### Unificação do Módulo de Vacinas, Vermífugos e Antiparasitários
+- **Módulo unificado em `Vacinas` (Alternativa A — aditiva e segura)**:
+  - Migration aditiva e reversível (`2026_12_07_120000_add_unified_preventive_fields_to_vaccinations_table`) estendendo `vaccinations` com `record_type` (`vaccine`, `dewormer`, `antiparasitic`), `parasite_subtype`, `active_ingredient`, `status` (`applied`, `scheduled`, `cancelled`), `scheduled_date`, `schedule_group_id`, `sequence_number`, `total_in_series`, `interval_value`, `interval_unit`, `cancelled_at` e `legacy_parasite_control_id` (preservando a tabela `parasite_controls` intacta).
+  - Classificação explícita e obrigatória (`Vacina`, `Vermífugo` ou `Antiparasitário`) no cadastro e edição unificados em `vaccinations`, mantendo herança inteligente do animal em foco (`<x-pet-context-field>`), autopreenchimento a partir de produto/protocolo e suporte completo a séries recorrentes (programação de aplicações futuras, prévia de datas, confirmação com baixa de estoque somente ao aplicar, reagendamento com opção de deslocar doses subsequentes, cancelamento preservando histórico e proteção anti-duplicação).
+  - **Isolamento estrito de documentos oficiais**: **Carteira de Vacinação** (`pets.vaccinations.card.print/pdf`) e **Certificado de Vacinação** (`vaccinations.certificate`) agora filtram rigorosamente apenas registros `record_type = 'vaccine'` e `status = 'applied'` (nunca exibem vermífugos, antiparasitários, itens planejados ou cancelados).
+  - Novo **Histórico Preventivo Unificado** (`pets.preventive.print` / `pets.preventive.pdf`) e relatório geral unificado com identificação visual por categoria, cabeçalho oficial da clínica e filtros por classificação e status.
+  - Ficha do Animal (`pets/show.blade.php` e `pets/print.blade.php`), Linha do Tempo (`PatientTimelineController`), Dashboard (`DashboardController`), Faturamento (`GenerateInvoiceFromAppointment`) e Central de Notificações WhatsApp (`VaccinationNotificationCenterService`) unificados respeitando `record_type` e `status`.
+  - Removido o item independente *Controle Parasitário* do menu lateral; URLs legadas `/parasite-controls*` redirecionam com segurança (`302`) para o módulo unificado preservando compatibilidade retroativa.
+  - Comandos Artisan auditáveis e idempotentes com `--dry-run`: `php artisan preventive:migrate-parasite-controls` e `php artisan preventive:classify-legacy`.
 ## [v1.17.1] — 2026-12-03
 
 ### Corrigido

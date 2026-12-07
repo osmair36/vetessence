@@ -7,10 +7,6 @@
         @page { margin: 1.5cm; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 11px; color: #000; }
         .border-page { border: 3px double #000; padding: 1cm; }
-        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
-        .header h1 { font-size: 16px; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 2px; }
-        .header h2 { font-size: 11px; margin: 0; font-weight: normal; }
-        .header .crmv-seal { width: 70px; height: 70px; border: 2px solid #000; border-radius: 50%; margin: 8px auto; display: flex; align-items: center; justify-content: center; font-size: 8px; text-align: center; font-weight: bold; }
         .pet-info { width: 100%; margin: 10px 0; }
         .pet-info td { padding: 3px 8px; border: none; }
         .pet-info .label { font-weight: bold; width: 25%; }
@@ -26,20 +22,28 @@
     </style>
 </head>
 <body>
+@php
+    $primaryVet = $vaccinations->first()?->vet;
+    $genderLabel = match (strtolower((string) ($pet->gender ?? ''))) {
+        'male', 'm', 'macho' => 'Macho',
+        'female', 'f', 'femea', 'fêmea' => 'Fêmea',
+        default => '-',
+    };
+@endphp
     <div class="border-page">
-        <x-report-header title="Certificado de Vacinação" subtitle="Resp. Técnica: Dra. Joelma Scarabelli Neves — CRMV-PR 08147 | Emissão: {{ now()->format('d/m/Y') }}" />
+        <x-report-header title="Certificado de Vacinação" subtitle="Emissão: {{ now()->format('d/m/Y') }} — {{ branding_clinic_name() }}" />
 
         <table class="pet-info">
-            <tr><td class="label">Pet:</td><td>{{ $pet->name }}</td><td class="label">Espécie:</td><td>{{ $pet->species ?? '-' }}</td></tr>
-            <tr><td class="label">Raça:</td><td>{{ $pet->breed ?? 'SRD' }}</td><td class="label">Sexo:</td><td>{{ $pet->gender ?? '-' }}</td></tr>
-            <tr><td class="label">Pelagem:</td><td>{{ $pet->coat ?? '-' }}</td><td class="label">Porte:</td><td>{{ $pet->size ?? '-' }}</td></tr>
-            <tr><td class="label">Data Nasc.:</td><td>{{ $pet->birth_date ? $pet->birth_date->format('d/m/Y') : '-' }}</td><td class="label">Microchip:</td><td>{{ $pet->microchip_number ?? '-' }}</td></tr>
-            <tr><td class="label">Tutor:</td><td colspan="3">{{ $pet->tutors->pluck('name')->join(', ') }}</td></tr>
+            <tr><td class="label">Pet:</td><td>{{ $pet->name }}</td><td class="label">Espécie:</td><td>{{ ucfirst((string) ($pet->species ?? '-')) }}</td></tr>
+            <tr><td class="label">Raça:</td><td>{{ $pet->breed ?? 'SRD' }}</td><td class="label">Sexo:</td><td>{{ $genderLabel }}</td></tr>
+            <tr><td class="label">Pelagem:</td><td>{{ $pet->color ?? $pet->coat ?? '-' }}</td><td class="label">Idade:</td><td>{{ $pet->age ?? '-' }}</td></tr>
+            <tr><td class="label">Data Nasc.:</td><td>{{ $pet->birth_date ? $pet->birth_date->format('d/m/Y') : '-' }}</td><td class="label">Microchip:</td><td>{{ $pet->microchip ?? $pet->microchip_number ?? '-' }}</td></tr>
+            <tr><td class="label">Tutor:</td><td colspan="3">{{ $pet->tutors->pluck('name')->join(', ') ?: '-' }}</td></tr>
         </table>
 
         @if($vaccinations->isEmpty())
             <p style="text-align: center; margin-top: 20px; padding: 10px; border: 1px solid #000;">
-                Nenhuma vacina registrada para este pet.
+                Nenhuma vacina aplicada registrada para este pet.
             </p>
         @else
             <table class="vax">
@@ -60,11 +64,8 @@
                         <td>{{ $vac->date instanceof \Carbon\Carbon ? $vac->date->format('d/m/Y') : $vac->date }}</td>
                         <td>{{ $vac->batch ?? $vac->lot ?? '-' }}</td>
                         <td>{{ $vac->laboratory ?? $vac->manufacturer ?? '-' }}</td>
-                        <td>
-                            @php $next = $vac->next_date ?? $vac->next_due_date; @endphp
-                            {{ $next ? ($next instanceof \Carbon\Carbon ? $next->format('d/m/Y') : \Carbon\Carbon::parse($next)->format('d/m/Y')) : '-' }}
-                        </td>
-                        <td>{{ $vac->vet->name ?? '-' }} {{ $vac->vet->crmv ? 'CRMV/'.$vac->vet->crmv : '' }}</td>
+                        <td>{{ $vac->next_date ? $vac->next_date->format('d/m/Y') : '-' }}</td>
+                        <td>{{ $vac->vet->name ?? '-' }} {{ $vac->vet?->crmv ? 'CRMV ' . $vac->vet->crmv : '' }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -73,18 +74,17 @@
 
         <div class="signature">
             <div class="line">
-                <div class="name">{{ $vaccinations->first()->vet->name ?? 'Médico Veterinário' }}</div>
-                <div class="crmv">CRMV: {{ $vaccinations->first()->vet->crmv ?? '___________________' }}</div>
+                <div class="name">{{ $primaryVet?->name ?? 'Médico(a) Veterinário(a)' }}</div>
+                <div class="crmv">CRMV: {{ $primaryVet?->crmv ?? '___________________' }}</div>
             </div>
             <p style="font-size: 9px; margin-top: 2px;">Assinatura e Carimbo</p>
         </div>
 
         <div class="footer">
-            <p>Documento gerado eletronicamente em {{ now()->format('d/m/Y H:i:s') }} — {{ branding('clinic_name', config('app.name', 'Amigo Bicho')) }}</p>
+            <p>Documento gerado eletronicamente em {{ now()->format('d/m/Y H:i:s') }} — {{ branding_clinic_name() }}</p>
         </div>
         <div class="disclaimer">
-            <p>Este certificado é válido apenas com assinatura e carimbo do veterinário responsável, nos termos da Resolução CFMV nº 957/2006.</p>
-            <p>Consulte o CRMV de sua jurisdição para validação.</p>
+            <p>Este certificado contempla exclusivamente vacinas aplicadas e é válido com assinatura e carimbo do médico veterinário responsável, nos termos da Resolução CFMV nº 957/2006.</p>
         </div>
     </div>
 </body>

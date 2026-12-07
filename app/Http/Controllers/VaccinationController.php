@@ -2,74 +2,133 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Vaccination;
-use App\Models\Pet;
-use App\Models\User;
-use App\Models\Role;
 use App\Events\ProcedurePerformed;
+use App\Models\Branch;
+use App\Models\Pet;
+use App\Models\Product;
+use App\Models\User;
+use App\Models\Vaccination;
+use App\Services\ApplicationScheduleService;
+use App\Services\Vaccination\VaccinationNotificationCenterService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class VaccinationController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('can:vacinas');
+        $this->middleware(function ($request, $next) {
+            abort_unless(Gate::any(['vacinas', 'parasitario']), 403);
+            return $next($request);
+        });
     }
 
     public function index(Request $request)
     {
-        $query = Vaccination::with(['pet', 'vet']);
+        $hasUnifiedCols = Schema::hasColumn('vaccinations', 'record_type');
+        $hasScheduledCol = Schema::hasColumn('vaccinations', 'scheduled_date');
 
-        if ($request->pet_id) {
+        $query = Vaccination::with(['pet.tutors', 'vet', 'product']);
+
+        if ($request->filled('pet_id')) {
             $query->where('pet_id', $request->pet_id);
         }
 
-        if ($request->search) {
-            $term = $request->search;
-            $query->where(function ($q) use ($term) {
+        if ($request->filled('product_id')) {
+            $query->where('product_id', $request->product_id);
+        }
+
+        if ($hasUnifiedCols && $request->filled('record_type') && in_array($request->record_type, Vaccination::VALID_RECORD_TYPES, true)) {
+            $query->where('record_type', $request->record_type);
+        }
+
+        if ($request->filled('status')) {
+            if ($request->status === 'overdue') {
+                $query->overduePreventive();
+            } elseif (in_array($request->status, [Vaccination::STATUS_APPLIED, Vaccination::STATUS_SCHEDULED, Vaccination::STATUS_CANCELLED], true)) {
+                $query->where('status', $request->status);
+            }
+        }
+
+        if ($request->filled('search')) {
+            $term = trim((string) $request->search);
+            $query->where(function ($q) use ($term, $hasUnifiedCols) {
                 $q->where('vaccine', 'like', "%{$term}%")
                   ->orWhere('laboratory', 'like', "%{$term}%")
                   ->orWhere('manufacturer', 'like', "%{$term}%")
                   ->orWhere('batch', 'like', "%{$term}%")
-                  ->orWhereHas('pet', fn($pq) => $pq->where('name', 'like', "%{$term}%"));
+                  ->orWhereHas('pet', fn ($pq) => $pq->where('name', 'like', "%{$term}%"));
+                if ($hasUnifiedCols) {
+                    $q->orWhere('active_ingredient', 'like', "%{$term}%");
+                }
             });
         }
 
-        if ($request->date_from) {
-            $query->whereDate('date', '>=', $request->date_from);
+        if ($request->filled('date_from')) {
+            $from = $request->date_from;
+            $query->where(function ($q) use ($from, $hasScheduledCol) {
+                $q->whereDate('date', '>=', $from);
+                if ($hasScheduledCol) {
+                    $q->orWhere(function ($sub) use ($from) {
+                        $sub->whereNull('date')->whereDate('scheduled_date', '>=', $from);
+                    });
+                }
+            });
         }
 
-        if ($request->date_to) {
-            $query->whereDate('date', '<=', $request->date_to);
+        if ($request->filled('date_to')) {
+            $to = $request->date_to;
+            $query->where(function ($q) use ($to, $hasScheduledCol) {
+                $q->whereDate('date', '<=', $to);
+                if ($hasScheduledCol) {
+                    $q->orWhere(function ($sub) use ($to) {
+                        $sub->whereNull('date')->whereDate('scheduled_date', '<=', $to);
+                    });
+                }
+            });
+        }
+
+        if ($hasScheduledCol) {
+            $query->orderByRaw('CASE WHEN COALESCE(date, scheduled_date) IS NULL THEN 1 ELSE 0 END ASC')
+                ->orderByRaw('COALESCE(date, scheduled_date) DESC');
+        } else {
+            $query->orderByRaw('CASE WHEN date IS NULL THEN 1 ELSE 0 END ASC')
+                ->orderBy('date', 'desc');
         }
 
         $vaccinations = $query
-            ->orderByRaw('CASE WHEN date IS NULL THEN 1 ELSE 0 END ASC')
-            ->orderBy('date', 'desc')
             ->orderBy('next_date', 'desc')
             ->orderBy('id', 'desc')
             ->paginate(20);
 
-        return view('vaccinations.index', compact('vaccinations'));
+        $pets = Pet::where('is_active', true)->select('id', 'name')->orderBy('name')->get();
+        $products = Product::where('is_active', true)->select('id', 'name')->orderBy('name')->get();
+
+        return view('vaccinations.index', compact('vaccinations', 'pets', 'products'));
     }
 
     public function create(Request $request)
     {
-        $pets = Pet::where('is_active', true)->orderBy('name')->get();
+        $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians();
         $completingVaccination = $request->complete_vaccination_id
             ? Vaccination::with('pet.tutors')->find($request->complete_vaccination_id)
             : null;
         $selectedPet = $completingVaccination?->pet
             ?? ($request->pet_id ? Pet::with('tutors')->find($request->pet_id) : null);
-        $products = \App\Models\Product::where('is_active', true)->orderBy('name')->get();
+        $products = Product::with('category')->where('is_active', true)->orderBy('name')->get();
         $laboratories = $this->getKnownLaboratories();
         $vaccineOptions = $this->getKnownVaccineOptions();
         $returnTo = $request->query('return_to');
-        $submissionToken = (string) \Illuminate\Support\Str::uuid();
+        $requestedType = $request->query('record_type');
+        $defaultRecordType = $completingVaccination?->record_type
+            ?: (in_array($requestedType, Vaccination::VALID_RECORD_TYPES, true) ? $requestedType : '');
+        $submissionToken = (string) Str::uuid();
 
         return view('vaccinations.create', compact(
             'pets',
@@ -80,6 +139,7 @@ class VaccinationController extends Controller
             'completingVaccination',
             'vaccineOptions',
             'returnTo',
+            'defaultRecordType',
             'submissionToken'
         ));
     }
@@ -99,117 +159,310 @@ class VaccinationController extends Controller
                     $request->integer('pet_id') ?: null,
                     'card-vacinas'
                 );
-                return redirect()->to($targetUrl)->with('info', 'Esta vacina já havia sido registrada (envio duplicado ignorado).');
+                return redirect()->to($targetUrl)->with('info', 'Este registro já havia sido salvo (envio duplicado ignorado).');
             }
         }
 
-        $validated = $request->validate([
+        // Aceita alias product_name caso algum formulário/cliente envie assim
+        if (!$request->filled('vaccine') && $request->filled('product_name')) {
+            $request->merge(['vaccine' => $request->input('product_name')]);
+        }
+
+        $hasUnifiedCols = Schema::hasColumn('vaccinations', 'record_type')
+            && Schema::hasColumn('vaccinations', 'scheduled_date');
+        $isSeriesMode = $request->boolean('schedule_future') && $hasUnifiedCols;
+        $firstAlreadyApplied = !$isSeriesMode || $request->boolean('first_already_applied', true);
+
+        $rules = [
             'pet_id' => 'required|exists:pets,id',
-            'vaccine' => 'required|string|max:100',
+            'record_type' => 'required|in:vaccine,dewormer,antiparasitic',
+            'parasite_subtype' => 'nullable|string|max:50',
+            'vaccine' => 'required|string|max:150',
+            'active_ingredient' => 'nullable|string|max:200',
             'date' => 'required|date',
-            'next_date' => 'nullable|date|after:date',
+            'next_date' => 'nullable|date|after_or_equal:date',
             'next_date_manual' => 'nullable|boolean',
             'batch' => 'nullable|string|max:50',
             'lot' => 'nullable|string|max:50',
             'laboratory' => 'nullable|string|max:100',
             'manufacturer' => 'nullable|string|max:100',
-            'dose' => 'nullable|string|max:50',
-            'vet_id' => 'required|exists:users,id',
+            'dose' => 'nullable|string|max:100',
+            'vet_id' => $firstAlreadyApplied ? 'required|exists:users,id' : 'nullable|exists:users,id',
             'product_id' => 'nullable|exists:products,id',
+            'medical_record_id' => 'nullable|exists:medical_records,id',
             'notes' => 'nullable|string',
             'complete_vaccination_id' => 'nullable|exists:vaccinations,id',
+        ];
+
+        if ($isSeriesMode) {
+            $rules['future_count'] = 'required|integer|min:1|max:24';
+            $rules['interval_value'] = 'required|integer|min:1|max:730';
+            $rules['interval_unit'] = 'required|in:days,weeks,months';
+        }
+
+        $validated = $request->validate($rules, [
+            'record_type.required' => 'Selecione a classificação do registro (Vacina, Vermífugo ou Antiparasitário).',
+            'record_type.in' => 'Classificação inválida. Escolha Vacina, Vermífugo ou Antiparasitário.',
         ]);
 
         $explicitPendingId = $validated['complete_vaccination_id'] ?? null;
         $wasManual = (bool) ($validated['next_date_manual'] ?? false);
-        unset($validated['complete_vaccination_id'], $validated['next_date_manual']);
+        $recordType = $validated['record_type'];
+        $scheduleContext = $recordType === Vaccination::TYPE_VACCINE ? 'vaccination' : 'parasite_control';
 
-        // Cálculo confiável no backend: preserva alteração manual e preenche automaticamente se omitido
-        $product = !empty($validated['product_id']) ? \App\Models\Product::find($validated['product_id']) : null;
+        $product = !empty($validated['product_id']) ? Product::find($validated['product_id']) : null;
         $pet = Pet::find($validated['pet_id']);
-        $validated['next_date'] = app(\App\Services\ApplicationScheduleService::class)->resolveNextDateForPersistence(
-            $validated['next_date'] ?? null,
-            $wasManual,
-            $validated['date'],
-            $product,
-            $pet,
-            $validated['vaccine'],
-            'vaccination',
-            null,
-            $validated['dose'] ?? null
-        );
+        $scheduleService = app(ApplicationScheduleService::class);
 
         $lab = $validated['laboratory'] ?? $validated['manufacturer'] ?? null;
-        $validated['laboratory'] = $lab;
-        $validated['manufacturer'] = $lab;
+        $batch = $validated['batch'] ?? $validated['lot'] ?? null;
+        $parasiteSubtype = $recordType === Vaccination::TYPE_VACCINE
+            ? null
+            : ($validated['parasite_subtype'] ?? ($recordType === Vaccination::TYPE_DEWORMER ? 'intestinal' : null));
 
-        if (!empty($validated['batch']) && empty($validated['lot'])) {
-            $validated['lot'] = $validated['batch'];
-        } elseif (!empty($validated['lot']) && empty($validated['batch'])) {
-            $validated['batch'] = $validated['lot'];
+        $baseAttributes = [
+            'pet_id' => $validated['pet_id'],
+            'record_type' => $recordType,
+            'parasite_subtype' => $parasiteSubtype,
+            'vaccine' => trim($validated['vaccine']),
+            'active_ingredient' => $validated['active_ingredient'] ?? null,
+            'batch' => $batch,
+            'lot' => $batch,
+            'laboratory' => $lab,
+            'manufacturer' => $lab,
+            'dose' => $validated['dose'] ?? null,
+            'vet_id' => $validated['vet_id'] ?? null,
+            'product_id' => $validated['product_id'] ?? null,
+            'medical_record_id' => $validated['medical_record_id'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+        ];
+
+        // MODO 1: Registro único (aplicação realizada)
+        if (!$isSeriesMode) {
+            $nextDate = $scheduleService->resolveNextDateForPersistence(
+                $validated['next_date'] ?? null,
+                $wasManual,
+                $validated['date'],
+                $product,
+                $pet,
+                $baseAttributes['vaccine'],
+                $scheduleContext,
+                null,
+                $baseAttributes['dose'] ?? null
+            );
+
+            $data = array_merge($baseAttributes, [
+                'date' => $validated['date'],
+                'next_date' => $nextDate,
+                'status' => Vaccination::STATUS_APPLIED,
+                'completed_at' => now(),
+            ]);
+
+            $vaccination = Vaccination::create($data);
+
+            $this->markSubmissionTokenUsed($request, $submissionToken);
+
+            // Conclui automaticamente pendência anterior correspondente da mesma categoria/item
+            app(VaccinationNotificationCenterService::class)
+                ->autoCompletePreviousForNewVaccination($vaccination, $explicitPendingId ? (int) $explicitPendingId : null);
+
+            event(new ProcedurePerformed($vaccination));
+
+            $typeLabel = $vaccination->record_type_label;
+            $successMessage = "{$typeLabel} \"{$vaccination->vaccine}\" registrado(a) com sucesso!";
+
+            if ($request->boolean('save_and_new')) {
+                return redirect()->route('vaccinations.create', array_filter([
+                    'pet_id' => $vaccination->pet_id,
+                    'record_type' => $vaccination->record_type,
+                    'return_to' => $returnTo,
+                ]))->with('success', $successMessage . ' Você já pode lançar o próximo registro.');
+            }
+
+            $targetUrl = safe_return_to($returnTo, route('vaccinations.index'), $vaccination->pet_id, 'card-vacinas');
+            return redirect()->to($targetUrl)->with('success', $successMessage);
         }
 
-        $vaccination = Vaccination::create($validated);
+        // MODO 2: Programação de série recorrente de aplicações futuras
+        $count = (int) $validated['future_count'];
+        $intervalVal = (int) $validated['interval_value'];
+        $intervalUnit = (string) $validated['interval_unit'];
+        $intervalDaysApprox = match ($intervalUnit) {
+            'weeks' => $intervalVal * 7,
+            'months' => $intervalVal * 30,
+            default => $intervalVal,
+        };
 
-        if ($submissionToken !== '') {
-            $usedTokens = (array) $request->session()->get('vaccination_used_tokens', []);
-            $usedTokens[] = $submissionToken;
-            $request->session()->put('vaccination_used_tokens', array_slice($usedTokens, -30));
+        $groupId = (string) Str::uuid();
+        $baseDate = Carbon::parse($validated['date'])->startOfDay();
+        $createdCount = 0;
+        $skippedDuplicates = 0;
+        $firstAppliedModel = null;
+
+        DB::transaction(function () use (
+            $baseAttributes,
+            $baseDate,
+            $count,
+            $intervalVal,
+            $intervalUnit,
+            $intervalDaysApprox,
+            $groupId,
+            $firstAlreadyApplied,
+            $scheduleService,
+            &$createdCount,
+            &$skippedDuplicates,
+            &$firstAppliedModel
+        ) {
+            $dates = [];
+            $cursor = $baseDate->copy();
+
+            if ($firstAlreadyApplied) {
+                $total = $count + 1;
+                $firstNext = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit);
+
+                $firstAppliedModel = Vaccination::create(array_merge($baseAttributes, [
+                    'date' => $cursor->format('Y-m-d'),
+                    'scheduled_date' => $cursor->format('Y-m-d'),
+                    'next_date' => $firstNext?->format('Y-m-d'),
+                    'status' => Vaccination::STATUS_APPLIED,
+                    'schedule_group_id' => $groupId,
+                    'sequence_number' => 1,
+                    'sequence_total' => $total,
+                    'interval_days' => $intervalDaysApprox,
+                    'completed_at' => now(),
+                ]));
+                $createdCount++;
+
+                for ($i = 1; $i <= $count; $i++) {
+                    $cursor = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit) ?? $cursor->copy()->addDays($intervalDaysApprox);
+                    $dates[] = ['seq' => $i + 1, 'total' => $total, 'date' => $cursor->copy()];
+                }
+            } else {
+                for ($i = 0; $i < $count; $i++) {
+                    if ($i > 0) {
+                        $cursor = $scheduleService->addInterval($cursor, $intervalVal, $intervalUnit) ?? $cursor->copy()->addDays($intervalDaysApprox);
+                    }
+                    $dates[] = ['seq' => $i + 1, 'total' => $count, 'date' => $cursor->copy()];
+                }
+            }
+
+            foreach ($dates as $idx => $entry) {
+                $targetDateStr = $entry['date']->format('Y-m-d');
+                $nextInSeries = isset($dates[$idx + 1]) ? $dates[$idx + 1]['date']->format('Y-m-d') : null;
+
+                // Anti-duplicação: não criar agendamento planejado duplicado para mesmo pet, item e data
+                $exists = Vaccination::where('pet_id', $baseAttributes['pet_id'])
+                    ->where('status', Vaccination::STATUS_SCHEDULED)
+                    ->whereDate('scheduled_date', $targetDateStr)
+                    ->whereRaw('LOWER(vaccine) = ?', [mb_strtolower($baseAttributes['vaccine'])])
+                    ->exists();
+
+                if ($exists) {
+                    $skippedDuplicates++;
+                    continue;
+                }
+
+                Vaccination::create(array_merge($baseAttributes, [
+                    'date' => null,
+                    'scheduled_date' => $targetDateStr,
+                    'next_date' => $nextInSeries,
+                    'batch' => null,
+                    'lot' => null,
+                    'status' => Vaccination::STATUS_SCHEDULED,
+                    'followup_status' => Vaccination::FOLLOWUP_PENDING,
+                    'schedule_group_id' => $groupId,
+                    'sequence_number' => $entry['seq'],
+                    'sequence_total' => $entry['total'],
+                    'interval_days' => $intervalDaysApprox,
+                ]));
+                $createdCount++;
+            }
+        });
+
+        $this->markSubmissionTokenUsed($request, $submissionToken);
+
+        // Estoque e conclusão automática ocorrem SOMENTE se a 1ª dose foi efetivamente aplicada
+        if ($firstAppliedModel) {
+            app(VaccinationNotificationCenterService::class)
+                ->autoCompletePreviousForNewVaccination($firstAppliedModel, $explicitPendingId ? (int) $explicitPendingId : null);
+            event(new ProcedurePerformed($firstAppliedModel));
         }
 
-        // Conclui automaticamente a pendencia anterior correspondente e cancela lembretes futuros
-        app(\App\Services\Vaccination\VaccinationNotificationCenterService::class)
-            ->autoCompletePreviousForNewVaccination($vaccination, $explicitPendingId ? (int) $explicitPendingId : null);
-
-        event(new ProcedurePerformed($vaccination));
-
-        $successMessage = "Vacina \"{$vaccination->vaccine}\" registrada com sucesso!";
-
-        if ($request->boolean('save_and_new')) {
-            return redirect()->route('vaccinations.create', array_filter([
-                'pet_id' => $vaccination->pet_id,
-                'return_to' => $returnTo,
-            ]))->with('success', $successMessage . ' Você já pode lançar a próxima vacina.');
+        $msg = "Programação registrada: {$createdCount} registro(s) criado(s) para {$baseAttributes['vaccine']}.";
+        if ($skippedDuplicates > 0) {
+            $msg .= " ({$skippedDuplicates} agendamento(s) já existente(s) na mesma data foram ignorados para evitar duplicidade.)";
         }
 
-        $targetUrl = safe_return_to($returnTo, route('vaccinations.index'), $vaccination->pet_id, 'card-vacinas');
-        return redirect()->to($targetUrl)->with('success', $successMessage);
+        $targetUrl = safe_return_to($returnTo, route('vaccinations.index'), $baseAttributes['pet_id'], 'card-vacinas');
+        return redirect()->to($targetUrl)->with('success', $msg);
     }
 
     public function show(Request $request, Vaccination $vaccination)
     {
-        $vaccination->load(['pet', 'vet']);
+        $vaccination->load(['pet.tutors', 'vet', 'product']);
+        $series = $vaccination->seriesItems();
+        $veterinarians = $this->getVeterinarians($vaccination->vet_id);
         $returnTo = $request->query('return_to');
-        return view('vaccinations.show', compact('vaccination', 'returnTo'));
+
+        return view('vaccinations.show', compact('vaccination', 'series', 'veterinarians', 'returnTo'));
     }
 
     public function edit(Request $request, Vaccination $vaccination)
     {
-        $pets = Pet::where('is_active', true)->orderBy('name')->get();
-        $veterinarians = $this->getVeterinarians();
-        $products = \App\Models\Product::where('is_active', true)->orderBy('name')->get();
+        $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
+        $veterinarians = $this->getVeterinarians($vaccination->vet_id);
+        $products = Product::with('category')->where('is_active', true)->orderBy('name')->get();
         $laboratories = $this->getKnownLaboratories();
         $vaccineOptions = $this->getKnownVaccineOptions($vaccination->vaccine);
         $returnTo = $request->query('return_to');
 
-        return view('vaccinations.edit', compact('vaccination', 'pets', 'veterinarians', 'products', 'laboratories', 'vaccineOptions', 'returnTo'));
+        return view('vaccinations.edit', compact(
+            'vaccination',
+            'pets',
+            'veterinarians',
+            'products',
+            'laboratories',
+            'vaccineOptions',
+            'returnTo'
+        ));
     }
 
     public function update(Request $request, Vaccination $vaccination)
     {
+        $isScheduled = $vaccination->status === Vaccination::STATUS_SCHEDULED;
+
+        if (!$request->filled('vaccine') && $request->filled('product_name')) {
+            $request->merge(['vaccine' => $request->input('product_name')]);
+        }
+
         $validated = $request->validate([
-            'vaccine' => 'required|string|max:100',
-            'date' => 'required|date',
-            'next_date' => 'nullable|date|after_or_equal:date',
+            'record_type' => 'nullable|in:vaccine,dewormer,antiparasitic',
+            'parasite_subtype' => 'nullable|string|max:50',
+            'vaccine' => 'required|string|max:150',
+            'active_ingredient' => 'nullable|string|max:200',
+            'date' => $isScheduled ? 'nullable|date' : 'required|date',
+            'scheduled_date' => $isScheduled ? 'required|date' : 'nullable|date',
+            'next_date' => $isScheduled ? 'nullable|date' : 'nullable|date|after_or_equal:date',
+            'next_date_manual' => 'nullable|boolean',
             'batch' => 'nullable|string|max:50',
             'lot' => 'nullable|string|max:50',
             'laboratory' => 'nullable|string|max:100',
             'manufacturer' => 'nullable|string|max:100',
-            'dose' => 'nullable|string|max:50',
-            'vet_id' => 'required|exists:users,id',
+            'dose' => 'nullable|string|max:100',
+            'vet_id' => ($isScheduled || $vaccination->vet_id === null) ? 'nullable|exists:users,id' : 'required|exists:users,id',
             'product_id' => 'nullable|exists:products,id',
             'notes' => 'nullable|string',
         ]);
+
+        $wasManual = (bool) ($validated['next_date_manual'] ?? true);
+        unset($validated['next_date_manual']);
+
+        $validated['record_type'] = $validated['record_type'] ?? ($vaccination->record_type ?? Vaccination::TYPE_VACCINE);
+        $validated['vaccine'] = trim($validated['vaccine']);
+
+        if ($validated['record_type'] === Vaccination::TYPE_VACCINE) {
+            $validated['parasite_subtype'] = null;
+        }
 
         if (array_key_exists('laboratory', $validated) || array_key_exists('manufacturer', $validated)) {
             $lab = $validated['laboratory'] ?? $validated['manufacturer'] ?? null;
@@ -221,6 +474,23 @@ class VaccinationController extends Controller
             $validated['lot'] = $validated['batch'];
         }
 
+        if (!$isScheduled && !empty($validated['date'])) {
+            $product = !empty($validated['product_id']) ? Product::find($validated['product_id']) : null;
+            $pet = Pet::find($vaccination->pet_id);
+            $ctx = $validated['record_type'] === Vaccination::TYPE_VACCINE ? 'vaccination' : 'parasite_control';
+            $validated['next_date'] = app(ApplicationScheduleService::class)->resolveNextDateForPersistence(
+                $validated['next_date'] ?? null,
+                $wasManual,
+                $validated['date'],
+                $product,
+                $pet,
+                $validated['vaccine'],
+                $ctx,
+                $vaccination->id,
+                $validated['dose'] ?? null
+            );
+        }
+
         $vaccination->update($validated);
 
         $targetUrl = safe_return_to(
@@ -230,152 +500,417 @@ class VaccinationController extends Controller
             'card-vacinas'
         );
 
-        return redirect()->to($targetUrl)->with('success', 'Vacina atualizada!');
+        return redirect()->to($targetUrl)->with('success', $vaccination->record_type_label . ' atualizado(a) com sucesso!');
+    }
+
+    /**
+     * Confirma uma aplicação planejada como efetivamente realizada (sem alterar aplicações anteriores).
+     */
+    public function confirmApplication(Request $request, Vaccination $vaccination)
+    {
+        if ($vaccination->status !== Vaccination::STATUS_SCHEDULED) {
+            return back()->with('warning', 'Apenas aplicações planejadas podem ser confirmadas.');
+        }
+
+        $validated = $request->validate([
+            'application_date' => 'required|date',
+            'vet_id' => 'nullable|exists:users,id',
+            'batch' => 'nullable|string|max:50',
+            'dose' => 'nullable|string|max:100',
+            'notes' => 'nullable|string',
+        ]);
+
+        $batch = $validated['batch'] ?? $vaccination->batch;
+
+        $vaccination->update([
+            'status' => Vaccination::STATUS_APPLIED,
+            'date' => $validated['application_date'],
+            'vet_id' => $validated['vet_id'] ?? $vaccination->vet_id ?? auth()->id(),
+            'batch' => $batch,
+            'lot' => $batch,
+            'dose' => $validated['dose'] ?? $vaccination->dose,
+            'notes' => $validated['notes'] ?? $vaccination->notes,
+            'completed_at' => now(),
+            'followup_status' => $vaccination->next_date ? Vaccination::FOLLOWUP_PENDING : Vaccination::FOLLOWUP_NONE,
+        ]);
+
+        // Baixa estoque no momento em que a aplicação planejada é efetivamente realizada
+        event(new ProcedurePerformed($vaccination));
+
+        $targetUrl = safe_return_to(
+            $request->input('return_to'),
+            route('vaccinations.show', $vaccination),
+            $vaccination->pet_id,
+            'card-vacinas'
+        );
+
+        return redirect()->to($targetUrl)->with('success', 'Aplicação confirmada e registrada no histórico do animal!');
+    }
+
+    /**
+     * Reagenda uma aplicação planejada (com opção de deslocar proporcionalmente as próximas planejadas da série).
+     */
+    public function reschedule(Request $request, Vaccination $vaccination)
+    {
+        if ($vaccination->status !== Vaccination::STATUS_SCHEDULED) {
+            return back()->with('warning', 'Apenas aplicações planejadas podem ser reagendadas.');
+        }
+
+        $validated = $request->validate([
+            'scheduled_date' => 'required|date',
+            'shift_subsequent' => 'nullable|boolean',
+        ]);
+
+        $oldDate = $vaccination->scheduled_date ? $vaccination->scheduled_date->copy()->startOfDay() : null;
+        $newDate = Carbon::parse($validated['scheduled_date'])->startOfDay();
+
+        $duplicate = Vaccination::where('pet_id', $vaccination->pet_id)
+            ->where('id', '!=', $vaccination->id)
+            ->where('status', Vaccination::STATUS_SCHEDULED)
+            ->whereDate('scheduled_date', $newDate->format('Y-m-d'))
+            ->whereRaw('LOWER(vaccine) = ?', [mb_strtolower($vaccination->vaccine)])
+            ->exists();
+
+        if ($duplicate) {
+            return back()->with('error', 'Já existe uma aplicação planejada deste produto para este animal nesta data.');
+        }
+
+        DB::transaction(function () use ($vaccination, $oldDate, $newDate, $request) {
+            $vaccination->update(['scheduled_date' => $newDate->format('Y-m-d')]);
+
+            if ($request->boolean('shift_subsequent') && $oldDate && $vaccination->schedule_group_id) {
+                $deltaDays = (int) $oldDate->diffInDays($newDate, false);
+                if ($deltaDays !== 0) {
+                    $subsequent = Vaccination::where('schedule_group_id', $vaccination->schedule_group_id)
+                        ->where('status', Vaccination::STATUS_SCHEDULED)
+                        ->where('id', '!=', $vaccination->id)
+                        ->when($vaccination->sequence_number, fn ($q) => $q->where('sequence_number', '>', $vaccination->sequence_number))
+                        ->get();
+
+                    foreach ($subsequent as $item) {
+                        if ($item->scheduled_date) {
+                            $item->update([
+                                'scheduled_date' => $item->scheduled_date->copy()->addDays($deltaDays)->format('Y-m-d'),
+                                'next_date' => $item->next_date ? $item->next_date->copy()->addDays($deltaDays)->format('Y-m-d') : null,
+                            ]);
+                        }
+                    }
+                }
+            }
+        });
+
+        return back()->with('success', 'Aplicação futura reagendada para ' . $newDate->format('d/m/Y') . '.');
+    }
+
+    /**
+     * Cancela uma aplicação futura preservando integralmente o histórico.
+     */
+    public function cancelScheduled(Request $request, Vaccination $vaccination)
+    {
+        if ($vaccination->status !== Vaccination::STATUS_SCHEDULED) {
+            return back()->with('warning', 'Apenas aplicações planejadas podem ser canceladas.');
+        }
+
+        $validated = $request->validate([
+            'cancellation_reason' => 'nullable|string|max:255',
+        ]);
+
+        $vaccination->update([
+            'status' => Vaccination::STATUS_CANCELLED,
+            'followup_status' => Vaccination::FOLLOWUP_CANCELLED,
+            'cancelled_at' => now(),
+            'cancellation_reason' => $validated['cancellation_reason'] ?? null,
+        ]);
+
+        return back()->with('success', 'Aplicação futura cancelada (histórico preservado).');
     }
 
     public function destroy(Request $request, Vaccination $vaccination)
     {
         $petId = $vaccination->pet_id;
+        $label = $vaccination->record_type_label;
         $vaccination->delete();
         $targetUrl = safe_return_to($request->input('return_to'), route('vaccinations.index'), $petId, 'card-vacinas');
-        return redirect()->to($targetUrl)->with('success', 'Vacina excluída!');
+        return redirect()->to($targetUrl)->with('success', "{$label} excluído(a)!");
     }
 
+    /**
+     * Certificado Oficial de Vacinação — estritamente registros classificados como VACINA e APLICADOS.
+     */
     public function certificate(Pet $pet)
     {
         $vaccinations = $pet->vaccinations()
+            ->onlyVaccines()
+            ->applied()
             ->with('vet')
-            ->where('status', 'applied')
             ->whereNotNull('date')
             ->orderBy('date', 'desc')
             ->get();
         $pet->load('tutors');
+        $branch = Branch::where('is_active', true)->first();
 
-        $pdf = Pdf::loadView('vaccinations.certificate-pdf', compact('pet', 'vaccinations'));
+        $pdf = Pdf::loadView('vaccinations.certificate-pdf', compact('pet', 'vaccinations', 'branch'));
 
         return $pdf->download("certificado-vacinas-{$pet->name}.pdf");
     }
 
+    /**
+     * Carteira de Vacinação — estritamente registros classificados como VACINA e APLICADOS.
+     */
     public function cardPrint(Pet $pet)
     {
-        $vaccinations = $pet->vaccinations()->with(['vet', 'veterinarian'])->orderBy('date', 'desc')->get();
+        $vaccinations = $pet->vaccinations()
+            ->onlyVaccines()
+            ->applied()
+            ->whereNotNull('date')
+            ->with(['vet', 'veterinarian'])
+            ->orderBy('date', 'desc')
+            ->get();
         $pet->load('tutors');
+        $branch = Branch::where('is_active', true)->first();
 
         return view('vaccinations.card-print', [
             'pet' => $pet,
             'vaccinations' => $vaccinations,
+            'branch' => $branch,
             'title' => 'Carteira de Vacinação Veterinária',
             'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
             'pdfUrl' => route('pets.vaccinations.card.pdf', $pet),
+            'backUrl' => route('pets.show', $pet) . '#card-vacinas',
         ]);
     }
 
     public function cardPdf(Pet $pet)
     {
-        $vaccinations = $pet->vaccinations()->with(['vet', 'veterinarian'])->orderBy('date', 'desc')->get();
+        $vaccinations = $pet->vaccinations()
+            ->onlyVaccines()
+            ->applied()
+            ->whereNotNull('date')
+            ->with(['vet', 'veterinarian'])
+            ->orderBy('date', 'desc')
+            ->get();
         $pet->load('tutors');
+        $branch = Branch::where('is_active', true)->first();
 
         $filename = 'carteira-vacinacao-' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '-', $pet->name)) . '-' . $pet->id;
 
         return \App\Services\DocumentPdfService::download('vaccinations.card-print', [
             'pet' => $pet,
             'vaccinations' => $vaccinations,
+            'branch' => $branch,
             'title' => 'Carteira de Vacinação Veterinária',
+            'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
+        ], $filename);
+    }
+
+    /**
+     * Histórico Preventivo Unificado do Animal (Vacinas, Vermífugos e Antiparasitários — Impressão e PDF).
+     */
+    public function petHistoryPrint(Request $request, Pet $pet)
+    {
+        $pet->load('tutors');
+        $query = $pet->vaccinations()->with(['vet', 'product']);
+        $typeFilter = $request->query('record_type');
+        if ($typeFilter && in_array($typeFilter, Vaccination::VALID_RECORD_TYPES, true)) {
+            $query->byRecordType($typeFilter);
+        } elseif ($typeFilter === 'parasites') {
+            $query->whereIn('record_type', [Vaccination::TYPE_DEWORMER, Vaccination::TYPE_ANTIPARASITIC]);
+        }
+
+        $records = $query
+            ->orderByRaw('COALESCE(date, scheduled_date) DESC')
+            ->orderByDesc('id')
+            ->get();
+        $branch = Branch::where('is_active', true)->first();
+
+        $title = match ($typeFilter) {
+            'vaccine' => 'Histórico de Vacinação do Paciente',
+            'dewormer' => 'Histórico de Vermifugação do Paciente',
+            'antiparasitic' => 'Histórico de Controle Antiparasitário',
+            'parasites' => 'Histórico de Vermifugação e Controle de Parasitas',
+            default => 'Histórico Preventivo Unificado (Vacinas, Vermífugos e Antiparasitários)',
+        };
+
+        return view('vaccinations.preventive-history-print', [
+            'pet' => $pet,
+            'records' => $records,
+            'branch' => $branch,
+            'title' => $title,
+            'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
+            'pdfUrl' => route('pets.preventive.pdf', array_filter(['pet' => $pet, 'record_type' => $typeFilter])),
+            'backUrl' => route('pets.show', $pet) . '#card-vacinas',
+        ]);
+    }
+
+    public function petHistoryPdf(Request $request, Pet $pet)
+    {
+        $pet->load('tutors');
+        $query = $pet->vaccinations()->with(['vet', 'product']);
+        $typeFilter = $request->query('record_type');
+        if ($typeFilter && in_array($typeFilter, Vaccination::VALID_RECORD_TYPES, true)) {
+            $query->byRecordType($typeFilter);
+        } elseif ($typeFilter === 'parasites') {
+            $query->whereIn('record_type', [Vaccination::TYPE_DEWORMER, Vaccination::TYPE_ANTIPARASITIC]);
+        }
+
+        $records = $query
+            ->orderByRaw('COALESCE(date, scheduled_date) DESC')
+            ->orderByDesc('id')
+            ->get();
+        $branch = Branch::where('is_active', true)->first();
+
+        $title = match ($typeFilter) {
+            'vaccine' => 'Histórico de Vacinação do Paciente',
+            'dewormer' => 'Histórico de Vermifugação do Paciente',
+            'antiparasitic' => 'Histórico de Controle Antiparasitário',
+            'parasites' => 'Histórico de Vermifugação e Controle de Parasitas',
+            default => 'Histórico Preventivo Unificado (Vacinas, Vermífugos e Antiparasitários)',
+        };
+
+        $filename = 'historico-preventivo-' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '-', $pet->name)) . '-' . $pet->id;
+
+        return \App\Services\DocumentPdfService::download('vaccinations.preventive-history-print', [
+            'pet' => $pet,
+            'records' => $records,
+            'branch' => $branch,
+            'title' => $title,
             'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
         ], $filename);
     }
 
     public function reportPrint(Request $request)
     {
-        $query = Vaccination::with(['pet.tutors', 'vet']);
-
-        if ($request->pet_id) {
-            $query->where('pet_id', $request->pet_id);
-        }
-        if ($request->date_from) {
-            $query->whereDate('date', '>=', $request->date_from);
-        }
-        if ($request->date_to) {
-            $query->whereDate('date', '<=', $request->date_to);
-        }
-
-        if (!$request->pet_id && !$request->date_from && !$request->date_to) {
-            $query->limit(500);
-        }
-
-        $vaccinations = $query->orderBy('date', 'desc')->get();
-
-        $subtitle = 'Relatório Geral de Vacinações';
-        if ($request->date_from && $request->date_to) {
-            $subtitle .= ' — Período: ' . Carbon::parse($request->date_from)->format('d/m/Y') . ' a ' . Carbon::parse($request->date_to)->format('d/m/Y');
-        }
+        $vaccinations = $this->buildReportQuery($request)->get();
+        $subtitle = $this->buildReportSubtitle($request);
 
         return view('vaccinations.report-print', [
             'vaccinations' => $vaccinations,
-            'title' => 'Relatório Geral de Vacinações',
+            'title' => 'Relatório de Vacinas, Vermífugos e Antiparasitários',
             'periodSubtitle' => $subtitle,
             'pdfUrl' => route('vaccinations.report.pdf', $request->all()),
+            'backUrl' => route('vaccinations.index', $request->all()),
         ]);
     }
 
     public function reportPdf(Request $request)
     {
-        $query = Vaccination::with(['pet.tutors', 'vet']);
-
-        if ($request->pet_id) {
-            $query->where('pet_id', $request->pet_id);
-        }
-        if ($request->date_from) {
-            $query->whereDate('date', '>=', $request->date_from);
-        }
-        if ($request->date_to) {
-            $query->whereDate('date', '<=', $request->date_to);
-        }
-
-        if (!$request->pet_id && !$request->date_from && !$request->date_to) {
-            $query->limit(500);
-        }
-
-        $vaccinations = $query->orderBy('date', 'desc')->get();
-
-        $subtitle = 'Relatório Geral de Vacinações';
-        if ($request->date_from && $request->date_to) {
-            $subtitle .= ' — Período: ' . Carbon::parse($request->date_from)->format('d/m/Y') . ' a ' . Carbon::parse($request->date_to)->format('d/m/Y');
-        }
+        $vaccinations = $this->buildReportQuery($request)->get();
+        $subtitle = $this->buildReportSubtitle($request);
 
         return \App\Services\DocumentPdfService::download('vaccinations.report-print', [
             'vaccinations' => $vaccinations,
-            'title' => 'Relatório Geral de Vacinações',
+            'title' => 'Relatório de Vacinas, Vermífugos e Antiparasitários',
             'periodSubtitle' => $subtitle,
-        ], 'relatorio-vacinacoes-' . now()->format('Y-m-d'), 'landscape');
+        ], 'relatorio-vacinas-preventivos-' . now()->format('Y-m-d'), 'landscape');
     }
 
     public function forecast(Request $request)
     {
         $days = (int) $request->get('days', 30);
         $species = $request->get('species');
+        $recordType = $request->get('record_type');
 
-        $query = \App\Models\Vaccination::with(['pet', 'vet'])
+        $query = Vaccination::with(['pet', 'vet'])
             ->openPending()
             ->whereBetween('next_date', [Carbon::today(), Carbon::today()->addDays($days)]);
 
         if ($species) {
-            $query->whereHas('pet', fn($q) => $q->where('species', $species));
+            $query->whereHas('pet', fn ($q) => $q->where('species', $species));
+        }
+
+        if ($recordType && in_array($recordType, Vaccination::VALID_RECORD_TYPES, true)) {
+            $query->byRecordType($recordType);
         }
 
         $vaccinations = $query->orderBy('next_date')->get();
 
-        $speciesList = \App\Models\Pet::select('species')->distinct()->whereNotNull('species')->pluck('species');
+        $speciesList = Pet::select('species')->distinct()->whereNotNull('species')->pluck('species');
 
-        return view('vaccinations.forecast', compact('vaccinations', 'days', 'species', 'speciesList'));
+        return view('vaccinations.forecast', compact('vaccinations', 'days', 'species', 'speciesList', 'recordType'));
     }
 
-    protected function getVeterinarians()
+    protected function buildReportQuery(Request $request)
     {
-        return User::where('is_active', true)
-            ->where(fn($q) => $q->whereHas('role', fn($q) => $q->where('slug', 'veterinario'))->orWhere('is_veterinarian', true))
-            ->orderBy('name')
-            ->get();
+        $hasUnifiedCols = Schema::hasColumn('vaccinations', 'record_type');
+        $hasScheduledCol = Schema::hasColumn('vaccinations', 'scheduled_date');
+
+        $query = Vaccination::with(['pet.tutors', 'vet', 'product']);
+
+        if ($request->filled('pet_id')) {
+            $query->where('pet_id', $request->pet_id);
+        }
+        if ($request->filled('product_id')) {
+            $query->where('product_id', $request->product_id);
+        }
+        if ($hasUnifiedCols && $request->filled('record_type') && in_array($request->record_type, Vaccination::VALID_RECORD_TYPES, true)) {
+            $query->where('record_type', $request->record_type);
+        }
+        if ($request->filled('status')) {
+            if ($request->status === 'overdue') {
+                $query->overduePreventive();
+            } elseif (in_array($request->status, [Vaccination::STATUS_APPLIED, Vaccination::STATUS_SCHEDULED, Vaccination::STATUS_CANCELLED], true)) {
+                $query->where('status', $request->status);
+            }
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('date', '<=', $request->date_to);
+        }
+        if ($request->filled('search')) {
+            $term = trim((string) $request->search);
+            $query->where(function ($q) use ($term) {
+                $q->where('vaccine', 'like', "%{$term}%")
+                  ->orWhere('laboratory', 'like', "%{$term}%")
+                  ->orWhereHas('pet', fn ($pq) => $pq->where('name', 'like', "%{$term}%"));
+            });
+        }
+
+        if (!$request->filled('pet_id') && !$request->filled('date_from') && !$request->filled('date_to') && !$request->filled('record_type')) {
+            $query->limit(500);
+        }
+
+        return $hasScheduledCol
+            ? $query->orderByRaw('COALESCE(date, scheduled_date) DESC')->orderByDesc('id')
+            : $query->orderBy('date', 'desc')->orderByDesc('id');
+    }
+
+    protected function buildReportSubtitle(Request $request): string
+    {
+        $typeLabel = match ($request->get('record_type')) {
+            'vaccine' => 'Somente Vacinas',
+            'dewormer' => 'Somente Vermífugos',
+            'antiparasitic' => 'Somente Antiparasitários',
+            default => 'Todas as Categorias (Vacinas, Vermífugos e Antiparasitários)',
+        };
+
+        $subtitle = $typeLabel;
+        if ($request->date_from && $request->date_to) {
+            $subtitle .= ' — Período: ' . Carbon::parse($request->date_from)->format('d/m/Y') . ' a ' . Carbon::parse($request->date_to)->format('d/m/Y');
+        }
+        return $subtitle;
+    }
+
+    protected function markSubmissionTokenUsed(Request $request, string $submissionToken): void
+    {
+        if ($submissionToken === '') {
+            return;
+        }
+        $usedTokens = (array) $request->session()->get('vaccination_used_tokens', []);
+        $usedTokens[] = $submissionToken;
+        $request->session()->put('vaccination_used_tokens', array_slice($usedTokens, -30));
+    }
+
+    protected function getVeterinarians(?int $includeUserId = null)
+    {
+        return User::where(function ($q) use ($includeUserId) {
+            $q->where('is_active', true)
+                ->where(fn ($sub) => $sub->whereHas('role', fn ($r) => $r->where('slug', 'veterinario'))->orWhere('is_veterinarian', true));
+            if ($includeUserId) {
+                $q->orWhere('id', $includeUserId);
+            }
+        })->orderBy('name')->get();
     }
 
     protected function getKnownVaccineOptions(?string $ensureIncluded = null): array
@@ -402,8 +937,7 @@ class VaccinationController extends Controller
             ];
         };
 
-        // 1. Protocolos cadastrados e ativos (correlacionados por espécie)
-        if (\Illuminate\Support\Facades\Schema::hasTable('vaccine_protocols')) {
+        if (Schema::hasTable('vaccine_protocols')) {
             $protocols = \App\Models\VaccineProtocol::where('is_active', true)
                 ->orderBy('is_core', 'desc')
                 ->orderBy('vaccine_name')
@@ -419,8 +953,7 @@ class VaccinationController extends Controller
             }
         }
 
-        // 2. Vacinas já registradas no histórico da clínica (com inferência de espécie pelo uso real)
-        if (\Illuminate\Support\Facades\Schema::hasTable('vaccinations')) {
+        if (Schema::hasTable('vaccinations')) {
             $rows = DB::table('vaccinations as v')
                 ->leftJoin('pets as p', 'p.id', '=', 'v.pet_id')
                 ->whereNotNull('v.vaccine')
@@ -457,7 +990,6 @@ class VaccinationController extends Controller
                 } elseif (count($speciesList) > 1) {
                     $topSpecies = (string) array_key_first($speciesList);
                     $topCount = (int) reset($speciesList);
-                    // Se >= 95% das aplicações foram em uma única espécie, correlaciona com ela
                     if ($info['total'] > 0 && ($topCount / $info['total']) >= 0.95) {
                         $inferredSpecies = $topSpecies;
                     }
@@ -466,7 +998,6 @@ class VaccinationController extends Controller
             }
         }
 
-        // 3. Garante que o valor atual em edição esteja sempre presente
         if ($ensureIncluded !== null && trim($ensureIncluded) !== '') {
             $addOption($ensureIncluded, 'all', 'current', null);
         }

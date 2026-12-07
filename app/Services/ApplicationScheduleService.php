@@ -497,20 +497,55 @@ class ApplicationScheduleService
         $protocolNames = $protocols->pluck('vaccine_name')->unique()->values();
 
         if ($context === 'parasite_control') {
+            $count = 0;
+            $migratedLegacyIds = [];
+
+            if ($this->hasColumn('vaccinations', 'record_type')) {
+                $vq = Vaccination::where('pet_id', $pet->id)
+                    ->whereIn('record_type', [Vaccination::TYPE_DEWORMER, Vaccination::TYPE_ANTIPARASITIC])
+                    ->where('status', Vaccination::STATUS_APPLIED)
+                    ->whereNotNull('date')
+                    ->whereDate('date', '<', $appDateStr);
+
+                if ($excludeRecordId) {
+                    $vq->where('id', '!=', $excludeRecordId);
+                }
+
+                $vRecords = $vq->get();
+                $matchedUnified = $vRecords->filter(function (Vaccination $rec) use ($product, $itemName, $protocolNames) {
+                    if ($product && $rec->product_id && (int) $rec->product_id === (int) $product->id) {
+                        return true;
+                    }
+                    return $this->matchesAnyProtocolName((string) $rec->vaccine, $itemName, $protocolNames);
+                });
+                $count += $matchedUnified->count();
+                if ($this->hasColumn('vaccinations', 'legacy_parasite_control_id')) {
+                    $migratedLegacyIds = $matchedUnified->pluck('legacy_parasite_control_id')->filter()->map(fn ($v) => (int) $v)->all();
+                }
+            }
+
             $q = ParasiteControl::where('pet_id', $pet->id)
                 ->whereDate('application_date', '<', $appDateStr);
 
+            if ($this->hasColumn('parasite_controls', 'status')) {
+                $q->where('status', ParasiteControl::STATUS_APPLIED);
+            }
             if ($excludeRecordId) {
                 $q->where('id', '!=', $excludeRecordId);
             }
+            if (!empty($migratedLegacyIds)) {
+                $q->whereNotIn('id', $migratedLegacyIds);
+            }
 
             $records = $q->get();
-            return $records->filter(function (ParasiteControl $rec) use ($product, $itemName, $protocolNames) {
+            $count += $records->filter(function (ParasiteControl $rec) use ($product, $itemName, $protocolNames) {
                 if ($product && $this->hasColumn('parasite_controls', 'product_id') && (int) $rec->product_id === (int) $product->id) {
                     return true;
                 }
                 return $this->matchesAnyProtocolName((string) $rec->product_name, $itemName, $protocolNames);
             })->count();
+
+            return $count;
         }
 
         if ($context === 'medication') {
@@ -527,8 +562,9 @@ class ApplicationScheduleService
             return $q->count();
         }
 
-        // Padrão: contexto de vacinação / geral
+        // Padrão: contexto de vacinação / preventivo unificado
         $q = Vaccination::where('pet_id', $pet->id)
+            ->where('status', Vaccination::STATUS_APPLIED)
             ->whereNotNull('date')
             ->whereDate('date', '<', $appDateStr);
 

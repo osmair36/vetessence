@@ -120,11 +120,11 @@ class GenerateInvoiceFromAppointment
             ]);
         }
 
-        // Incluir vacinas da medical record como itens de produto na fatura
+        // Incluir aplicações realizadas da medical record como itens de produto na fatura
         $medicalRecord = $appointment->medicalRecord;
         if ($medicalRecord && $medicalRecord->vaccinations->isNotEmpty()) {
             foreach ($medicalRecord->vaccinations as $vaccination) {
-                if (!$vaccination->product) {
+                if (!$vaccination->product || ($vaccination->status ?? 'applied') !== 'applied') {
                     continue;
                 }
 
@@ -133,7 +133,7 @@ class GenerateInvoiceFromAppointment
 
                 InvoiceItem::create([
                     'invoice_id' => $invoice->id,
-                    'description' => "Vacina: {$vaccination->vaccine}",
+                    'description' => "{$vaccination->record_type_label}: {$vaccination->vaccine}",
                     'quantity' => 1,
                     'unit_price' => $product->sale_price,
                     'total' => $itemTotal,

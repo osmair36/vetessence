@@ -739,14 +739,6 @@
                                     </a>
                                 </li>
                                 @endcan
-                                @can('parasitario')
-                                <li class="nav-item">
-                                    <a href="{{ route('parasite-controls.index') }}" class="nav-link {{ request()->routeIs('parasite-controls.*') ? 'active' : '' }}">
-                                        <i class="fas fa-bug nav-icon"></i>
-                                        <p>Controle Parasitário</p>
-                                    </a>
-                                </li>
-                                @endcan
                         @can('certificado-sanitario')
                         <li class="nav-item">
                             <a href="{{ route('health-certificates.index') }}" class="nav-link {{ request()->routeIs('health-certificates.*') ? 'active' : '' }}">

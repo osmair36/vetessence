@@ -1,52 +1,66 @@
 @extends('layouts.print', [
-    'title' => 'Relatório Geral de Vacinações',
-    'subtitle' => $periodSubtitle ?? 'Listagem Geral de Imunizações',
+    'title' => $title ?? 'Relatório de Vacinas, Vermífugos e Antiparasitários',
+    'subtitle' => $periodSubtitle ?? 'Listagem Geral Preventiva',
     'pdfUrl' => $pdfUrl ?? null,
-    'docTitle' => 'Relatório de Vacinações',
+    'backUrl' => $backUrl ?? null,
+    'docTitle' => 'Relatório Preventivo',
     'pageOrientation' => 'landscape',
 ])
 
 @section('content')
+@php
+    $countVaccines = $vaccinations->filter(fn($v) => ($v->record_type ?? 'vaccine') === 'vaccine')->count();
+    $countDewormers = $vaccinations->filter(fn($v) => ($v->record_type ?? 'vaccine') === 'dewormer')->count();
+    $countAntiparasitics = $vaccinations->filter(fn($v) => ($v->record_type ?? 'vaccine') === 'antiparasitic')->count();
+@endphp
 <div class="section-box">
-    <div class="section-title">Resumo do Período</div>
+    <div class="section-title">Resumo do Relatório</div>
     <div class="section-body">
-        <p style="margin: 0;"><strong>Total de Imunizações Listadas:</strong> {{ $vaccinations->count() }} registro(s)</p>
+        <p style="margin: 0;">
+            <strong>Total Listado:</strong> {{ $vaccinations->count() }} registro(s)
+            &nbsp;|&nbsp; <strong>Vacinas:</strong> {{ $countVaccines }}
+            &nbsp;|&nbsp; <strong>Vermífugos:</strong> {{ $countDewormers }}
+            &nbsp;|&nbsp; <strong>Antiparasitários:</strong> {{ $countAntiparasitics }}
+        </p>
     </div>
 </div>
 
 <div class="section-box">
-    <div class="section-title">Relação de Vacinações</div>
+    <div class="section-title">Relação de Registros</div>
     <div class="section-body" style="padding: 0 10px;">
         <table class="table-doc">
             <thead>
                 <tr>
-                    <th style="width: 10%;">Data</th>
-                    <th style="width: 20%;">Paciente</th>
-                    <th style="width: 20%;">Tutor / Contato</th>
-                    <th style="width: 20%;">Vacina / Laboratório</th>
-                    <th style="width: 10%;">Lote</th>
-                    <th style="width: 10%;">Próx. Dose</th>
-                    <th style="width: 10%;">Veterinário</th>
+                    <th style="width: 9%;">Data / Prev.</th>
+                    <th style="width: 11%;">Classificação</th>
+                    <th style="width: 16%;">Paciente</th>
+                    <th style="width: 15%;">Tutor</th>
+                    <th style="width: 19%;">Produto / Lab. / Princ. Ativo</th>
+                    <th style="width: 9%;">Situação</th>
+                    <th style="width: 8%;">Lote</th>
+                    <th style="width: 8%;">Próx. Dose</th>
+                    <th style="width: 11%;">Veterinário</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($vaccinations as $vax)
                 <tr>
-                    <td>{{ $vax->date ? $vax->date->format('d/m/Y') : ($vax->applied_at ? \Carbon\Carbon::parse($vax->applied_at)->format('d/m/Y') : '-') }}</td>
+                    <td>{{ $vax->date ? $vax->date->format('d/m/Y') : ($vax->scheduled_date ? 'Prev: ' . $vax->scheduled_date->format('d/m/Y') : '-') }}</td>
+                    <td><strong>{{ $vax->record_type_label }}</strong></td>
                     <td><strong>{{ $vax->pet->name ?? '-' }}</strong> <small>({{ $vax->pet->breed ?? 'SRD' }})</small></td>
-                    <td>{{ $vax->pet->tutors->pluck('name')->join(', ') ?: '-' }}</td>
-                    <td><strong>{{ $vax->vaccine ?? $vax->name ?? '-' }}</strong> @if($vax->laboratory ?? $vax->manufacturer)<br><small>{{ $vax->laboratory ?? $vax->manufacturer }}</small>@endif</td>
-                    <td>{{ $vax->batch ?? $vax->lot ?? '-' }}</td>
+                    <td>{{ $vax->pet?->tutors?->pluck('name')->join(', ') ?: '-' }}</td>
                     <td>
-                        @php
-                            $next = $vax->next_due_date ?? $vax->next_date ?? $vax->revaccination_at;
-                        @endphp
-                        {{ $next ? \Carbon\Carbon::parse($next)->format('d/m/Y') : '-' }}
+                        <strong>{{ $vax->vaccine ?? '-' }}</strong>
+                        @if($vax->active_ingredient)<br><small>{{ $vax->active_ingredient }}</small>
+                        @elseif($vax->laboratory ?? $vax->manufacturer)<br><small>{{ $vax->laboratory ?? $vax->manufacturer }}</small>@endif
                     </td>
-                    <td>{{ $vax->vet->name ?? $vax->veterinarian->name ?? '-' }}</td>
+                    <td>{{ $vax->status_label }}</td>
+                    <td>{{ $vax->batch ?? $vax->lot ?? '-' }}</td>
+                    <td>{{ $vax->next_date ? $vax->next_date->format('d/m/Y') : '-' }}</td>
+                    <td>{{ $vax->vet->name ?? '-' }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="7" class="text-center" style="color: #777;">Nenhuma vacinação encontrada para os filtros selecionados.</td></tr>
+                <tr><td colspan="9" class="text-center" style="color: #777;">Nenhum registro encontrado para os filtros selecionados.</td></tr>
                 @endforelse
             </tbody>
         </table>

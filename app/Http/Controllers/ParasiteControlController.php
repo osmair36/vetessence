@@ -22,51 +22,27 @@ class ParasiteControlController extends Controller
 
     public function index(Request $request)
     {
-        $query = ParasiteControl::with(['pet.tutors', 'vet']);
+        // Redirecionamento seguro para o módulo unificado de Vacinas (preserva filtros e evita links quebrados)
+        $params = array_filter([
+            'pet_id' => $request->query('pet_id'),
+            'status' => $request->query('status'),
+            'search' => $request->query('search'),
+            'record_type' => $request->query('type') === 'intestinal'
+                ? \App\Models\Vaccination::TYPE_DEWORMER
+                : ($request->filled('type') ? \App\Models\Vaccination::TYPE_ANTIPARASITIC : null),
+        ]);
 
-        if ($request->pet_id) {
-            $query->where('pet_id', $request->pet_id);
-        }
-        if ($request->type) {
-            $query->where('type', $request->type);
-        }
-        if ($request->search) {
-            $query->where(function ($q) use ($request) {
-                $q->where('product_name', 'like', "%{$request->search}%")
-                  ->orWhereHas('pet', fn($pq) => $pq->where('name', 'like', "%{$request->search}%"));
-            });
-        }
-        if ($request->status && Schema::hasColumn('parasite_controls', 'status')) {
-            if ($request->status === 'overdue') {
-                $query->overdue();
-            } else {
-                $query->where('status', $request->status);
-            }
-        }
-
-        if (Schema::hasColumn('parasite_controls', 'scheduled_date')) {
-            $query->orderByRaw('COALESCE(application_date, scheduled_date) DESC');
-        } else {
-            $query->orderBy('application_date', 'desc');
-        }
-
-        $controls = $query->orderByDesc('id')->get();
-        $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
-        $veterinarians = $this->getVeterinarians();
-
-        return view('parasite-controls.index', compact('controls', 'pets', 'veterinarians'));
+        return redirect()->route('vaccinations.index', $params);
     }
 
     public function create(Request $request)
     {
-        $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
-        $veterinarians = $this->getVeterinarians();
-        $products = Product::where('is_active', true)->orderBy('name')->get();
-        $selectedPetId = $request->query('pet_id');
-        $selectedPet = $selectedPetId ? Pet::with('tutors')->find($selectedPetId) : null;
-        $returnTo = $request->query('return_to');
-
-        return view('parasite-controls.create', compact('pets', 'veterinarians', 'products', 'selectedPetId', 'selectedPet', 'returnTo'));
+        // Redirecionamento seguro para o formulário unificado de Vacinas já pré-selecionando Vermífugo/Antiparasitário
+        return redirect()->route('vaccinations.create', array_filter([
+            'pet_id' => $request->query('pet_id'),
+            'record_type' => $request->query('record_type', \App\Models\Vaccination::TYPE_DEWORMER),
+            'return_to' => $request->query('return_to'),
+        ]));
     }
 
     public function store(Request $request)
@@ -284,6 +260,16 @@ class ParasiteControlController extends Controller
 
     public function show(Request $request, ParasiteControl $parasiteControl)
     {
+        if (Schema::hasColumn('vaccinations', 'legacy_parasite_control_id')) {
+            $migrated = \App\Models\Vaccination::where('legacy_parasite_control_id', $parasiteControl->id)->first();
+            if ($migrated) {
+                return redirect()->route('vaccinations.show', array_filter([
+                    'vaccination' => $migrated->id,
+                    'return_to' => $request->query('return_to'),
+                ]));
+            }
+        }
+
         $parasiteControl->load(['pet.tutors', 'vet', 'product']);
         $series = $parasiteControl->seriesItems();
         $veterinarians = $this->getVeterinarians();
@@ -294,6 +280,16 @@ class ParasiteControlController extends Controller
 
     public function edit(Request $request, ParasiteControl $parasiteControl)
     {
+        if (Schema::hasColumn('vaccinations', 'legacy_parasite_control_id')) {
+            $migrated = \App\Models\Vaccination::where('legacy_parasite_control_id', $parasiteControl->id)->first();
+            if ($migrated) {
+                return redirect()->route('vaccinations.edit', array_filter([
+                    'vaccination' => $migrated->id,
+                    'return_to' => $request->query('return_to'),
+                ]));
+            }
+        }
+
         $pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $veterinarians = $this->getVeterinarians($parasiteControl->vet_id);
         $products = Product::where('is_active', true)->orderBy('name')->get();
@@ -508,31 +504,12 @@ class ParasiteControlController extends Controller
 
     public function petHistoryPrint(Pet $pet)
     {
-        $pet->load('tutors');
-        $controls = ParasiteControl::where('pet_id', $pet->id)->with('vet')->orderBy('application_date', 'desc')->get();
-
-        return view('parasite-controls.print', [
-            'pet' => $pet,
-            'controls' => $controls,
-            'title' => 'Histórico de Vermifugação e Controle de Parasitas',
-            'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
-            'pdfUrl' => route('pets.parasite-controls.pdf', $pet),
-        ]);
+        return redirect()->route('pets.preventive.print', ['pet' => $pet, 'record_type' => 'parasites']);
     }
 
     public function petHistoryPdf(Pet $pet)
     {
-        $pet->load('tutors');
-        $controls = ParasiteControl::where('pet_id', $pet->id)->with('vet')->orderBy('application_date', 'desc')->get();
-
-        $filename = 'controle-parasitario-' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '-', $pet->name)) . '-' . $pet->id;
-
-        return \App\Services\DocumentPdfService::download('parasite-controls.print', [
-            'pet' => $pet,
-            'controls' => $controls,
-            'title' => 'Histórico de Vermifugação e Controle de Parasitas',
-            'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
-        ], $filename);
+        return redirect()->route('pets.preventive.pdf', ['pet' => $pet, 'record_type' => 'parasites']);
     }
 
     public function reportPrint(Request $request)

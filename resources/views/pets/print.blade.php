@@ -84,62 +84,36 @@
 
 {{-- HISTÓRICO DE VACINAÇÃO --}}
 <div class="section-box">
-    <div class="section-title">4. Histórico de Vacinações</div>
+    <div class="section-title">4. Histórico Preventivo (Vacinas, Vermífugos e Antiparasitários)</div>
     <div class="section-body" style="padding: 0 10px;">
         <table class="table-doc">
             <thead>
                 <tr>
-                    <th style="width: 25%;">Vacina</th>
-                    <th style="width: 15%;">Data Aplicação</th>
-                    <th style="width: 15%;">Próxima Dose</th>
-                    <th style="width: 15%;">Lote/Lab</th>
-                    <th style="width: 30%;">Veterinário / Obs</th>
+                    <th style="width: 14%;">Classificação</th>
+                    <th style="width: 24%;">Produto / Vacina</th>
+                    <th style="width: 12%;">Situação</th>
+                    <th style="width: 13%;">Data / Prev.</th>
+                    <th style="width: 13%;">Próxima Dose</th>
+                    <th style="width: 12%;">Lote / Lab.</th>
+                    <th style="width: 12%;">Veterinário</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($pet->vaccinations as $vax)
                 <tr>
-                    <td><strong>{{ $vax->name ?? $vax->vaccine_name }}</strong></td>
-                    <td>{{ $vax->applied_at ? \Carbon\Carbon::parse($vax->applied_at)->format('d/m/Y') : '-' }}</td>
-                    <td>{{ $vax->next_due_date ? \Carbon\Carbon::parse($vax->next_due_date)->format('d/m/Y') : ($vax->revaccination_at ? \Carbon\Carbon::parse($vax->revaccination_at)->format('d/m/Y') : '-') }}</td>
-                    <td>{{ $vax->batch ?? '-' }}</td>
-                    <td>{{ $vax->veterinarian->name ?? $vax->notes ?? '-' }}</td>
+                    <td><strong>{{ $vax->record_type_label }}</strong></td>
+                    <td>
+                        <strong>{{ $vax->vaccine ?? '-' }}</strong>
+                        @if($vax->active_ingredient)<br><small style="color:#555;">{{ $vax->active_ingredient }}</small>@endif
+                    </td>
+                    <td>{{ $vax->status_label }}</td>
+                    <td>{{ $vax->date ? $vax->date->format('d/m/Y') : ($vax->scheduled_date ? 'Prev.: ' . $vax->scheduled_date->format('d/m/Y') : '-') }}</td>
+                    <td>{{ $vax->next_date ? $vax->next_date->format('d/m/Y') : '-' }}</td>
+                    <td>{{ $vax->batch ?? $vax->lot ?? '-' }}@if($vax->laboratory)<br><small>{{ $vax->laboratory }}</small>@endif</td>
+                    <td>{{ $vax->vet->name ?? '-' }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="text-center" style="color: #777;">Nenhuma vacina registrada.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-
-{{-- HISTÓRICO DE VERMÍFUGOS E ANTIPARASITÁRIOS --}}
-<div class="section-box">
-    <div class="section-title">5. Controle de Parasitas e Vermifugação</div>
-    <div class="section-body" style="padding: 0 10px;">
-        <table class="table-doc">
-            <thead>
-                <tr>
-                    <th style="width: 25%;">Produto / Princípio Ativo</th>
-                    <th style="width: 15%;">Tipo</th>
-                    <th style="width: 15%;">Data Aplicação</th>
-                    <th style="width: 15%;">Próxima Aplicação</th>
-                    <th style="width: 15%;">Dose / Lote</th>
-                    <th style="width: 15%;">Resp.</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($pet->parasiteControls as $pc)
-                <tr>
-                    <td><strong>{{ $pc->product_name }}</strong> @if($pc->active_ingredient) <br><small style="color:#555;">{{ $pc->active_ingredient }}</small> @endif</td>
-                    <td>{{ ucfirst($pc->type ?? 'Antiparasitário') }}</td>
-                    <td>{{ $pc->application_date ? $pc->application_date->format('d/m/Y') : '-' }}</td>
-                    <td>{{ $pc->next_due_date ? $pc->next_due_date->format('d/m/Y') : '-' }}</td>
-                    <td>{{ $pc->dose ?? '-' }} @if($pc->batch) / Lote: {{ $pc->batch }} @endif</td>
-                    <td>{{ $pc->vet->name ?? '-' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="6" class="text-center" style="color: #777;">Nenhum controle antiparasitário registrado.</td></tr>
+                <tr><td colspan="7" class="text-center" style="color: #777;">Nenhum registro preventivo cadastrado.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -137,9 +137,6 @@
                 <a href="{{ route('vaccine-protocols.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-clipboard-check w-5 mr-2"></i> Protocolos de Vacinação
                 </a>
-                <a href="{{ route('parasite-controls.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
-                    <i class="fas fa-bug w-5 mr-2"></i> Controle Parasitário
-                </a>
                 <a href="{{ route('clinical-report-templates.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded-lg">
                     <i class="fas fa-file-alt w-5 mr-2"></i> Modelos de Laudo
                 </a>

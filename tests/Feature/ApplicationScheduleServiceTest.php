@@ -48,6 +48,8 @@ class ApplicationScheduleServiceTest extends TestCase
         // Executa a migration real da funcionalidade em cima do schema base SQLite
         $migration = require database_path('migrations/2026_11_23_200000_add_application_schedule_protocol_fields.php');
         $migration->up();
+        $unifiedMigration = require database_path('migrations/2026_12_07_120000_add_unified_preventive_fields_to_vaccinations_table.php');
+        $unifiedMigration->up();
         ApplicationScheduleService::clearSchemaCache();
 
         $this->service = app(ApplicationScheduleService::class);

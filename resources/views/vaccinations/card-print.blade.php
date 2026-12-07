@@ -2,24 +2,33 @@
     'title' => 'Carteira de Vacinação Veterinária',
     'subtitle' => 'Paciente: ' . $pet->name . ' | Espécie: ' . ($pet->species ?? '-') . ' | Raça: ' . ($pet->breed ?? 'SRD'),
     'pdfUrl' => $pdfUrl ?? null,
+    'backUrl' => $backUrl ?? null,
     'docTitle' => 'Carteira de Vacinação - ' . $pet->name,
 ])
 
 @section('content')
+@php
+    $genderLabel = match (strtolower((string) ($pet->gender ?? ''))) {
+        'male', 'm', 'macho' => 'Macho',
+        'female', 'f', 'femea', 'fêmea' => 'Fêmea',
+        default => 'Não informado',
+    };
+    $primaryVet = $vaccinations->first()?->vet ?? $vaccinations->first()?->veterinarian;
+@endphp
 <div class="section-box">
     <div class="section-title">Dados de Identificação do Paciente e Tutor</div>
     <div class="section-body">
         <table style="width: 100%; border: none; font-size: 11px;">
             <tr>
                 <td style="width: 25%;"><span class="info-label">Nome do Pet:</span> <br><strong style="font-size: 13px;">{{ $pet->name }}</strong></td>
-                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst($pet->species ?? '-') }} / {{ $pet->breed ?? 'SRD' }}</td>
-                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $pet->gender === 'male' ? 'Macho' : 'Fêmea' }} | {{ $pet->age ?? '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst((string) ($pet->species ?? '-')) }} / {{ $pet->breed ?? 'SRD' }}</td>
+                <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $genderLabel }} | {{ $pet->age ?? '-' }}</td>
                 <td style="width: 25%;"><span class="info-label">Microchip:</span> <br>{{ $pet->microchip ?? '-' }}</td>
             </tr>
             <tr>
                 <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor(es):</span> <br><strong>{{ $pet->tutors->pluck('name')->join(', ') ?: '-' }}</strong></td>
                 <td style="padding-top: 6px;"><span class="info-label">Telefone:</span> <br>{{ $pet->tutors->first()?->phone ?? '-' }}</td>
-                <td style="padding-top: 6px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format($pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
+                <td style="padding-top: 6px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
             </tr>
         </table>
     </div>
@@ -42,16 +51,17 @@
             <tbody>
                 @forelse($vaccinations as $vax)
                 <tr>
-                    <td><strong>{{ $vax->vaccine ?? $vax->name ?? $vax->vaccine_name ?? '-' }}</strong></td>
-                    <td>{{ $vax->applied_at ? \Carbon\Carbon::parse($vax->applied_at)->format('d/m/Y') : ($vax->date ? \Carbon\Carbon::parse($vax->date)->format('d/m/Y') : '-') }}</td>
                     <td>
-                        @php
-                            $next = $vax->next_date ?? $vax->next_due_date ?? $vax->revaccination_at;
-                        @endphp
-                        <strong>{{ $next ? \Carbon\Carbon::parse($next)->format('d/m/Y') : '-' }}</strong>
+                        <strong>{{ $vax->vaccine ?? '-' }}</strong>
+                        @if($vax->dose)<br><small>{{ $vax->dose }}</small>@endif
                     </td>
+                    <td>{{ $vax->date ? $vax->date->format('d/m/Y') : '-' }}</td>
+                    <td><strong>{{ $vax->next_date ? $vax->next_date->format('d/m/Y') : '-' }}</strong></td>
                     <td>{{ $vax->batch ?? $vax->lot ?? '-' }} @if($vax->laboratory ?? $vax->manufacturer)<br><small>{{ $vax->laboratory ?? $vax->manufacturer }}</small>@endif</td>
-                    <td>{{ $vax->veterinarian->name ?? $vax->vet->name ?? 'Dra. Joelma Scarabelli Neves' }}</td>
+                    <td>
+                        {{ $vax->vet->name ?? $vax->veterinarian->name ?? '-' }}
+                        @if($vax->vet?->crmv)<br><small>CRMV {{ $vax->vet->crmv }}</small>@endif
+                    </td>
                     <td class="text-center" style="font-size: 9px; color: #888;">[ Assinado ]</td>
                 </tr>
                 @empty
@@ -65,8 +75,8 @@
 <div class="section-box" style="margin-top: 20px;">
     <div class="section-title">Observações Importantes sobre o Esquema Vacinal</div>
     <div class="section-body" style="font-size: 10px; color: #444; line-height: 1.5;">
+        • Esta carteira apresenta exclusivamente imunizações classificadas como <strong>Vacina</strong> e efetivamente aplicadas.<br>
         • Mantenha a vacinação do seu animal rigorosamente em dia para garantir a proteção contra zoonoses e viroses graves.<br>
-        • Não exponha filhotes a passeios na rua ou contato com outros animais antes de completar 15 a 21 dias após a última dose do protocolo inicial.<br>
         • Em caso de dúvidas ou reações adversas pós-vacinais, contate imediatamente a equipe clínica da <strong>{{ branding_clinic_name() }}</strong>.
     </div>
 </div>
@@ -81,8 +91,8 @@
             </td>
             <td style="width: 50%;">
                 <div class="signature-line"></div>
-                <div class="signature-name">Dra. Joelma Scarabelli Neves</div>
-                <div class="signature-sub">Médica Veterinária — CRMV-PR 08147</div>
+                <div class="signature-name">{{ $primaryVet?->name ?? 'Médico(a) Veterinário(a) Responsável' }}</div>
+                <div class="signature-sub">Médico(a) Veterinário(a)@if($primaryVet?->crmv) — CRMV {{ $primaryVet->crmv }}@endif</div>
             </td>
         </tr>
     </table>

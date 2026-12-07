@@ -120,12 +120,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('application-schedule/calculate', [\App\Http\Controllers\ApplicationScheduleController::class, 'calculate'])
         ->name('application-schedule.calculate');
 
-    // Vaccinations
+    // Vaccinations (Unificado: Vacinas, Vermífugos e Antiparasitários)
     Route::get('vaccinations/report/print', 'App\Http\Controllers\VaccinationController@reportPrint')->name('vaccinations.report.print');
     Route::get('vaccinations/report/pdf', 'App\Http\Controllers\VaccinationController@reportPdf')->name('vaccinations.report.pdf');
     Route::get('pets/{pet}/vaccination-card/print', 'App\Http\Controllers\VaccinationController@cardPrint')->name('pets.vaccinations.card.print');
     Route::get('pets/{pet}/vaccination-card/pdf', 'App\Http\Controllers\VaccinationController@cardPdf')->name('pets.vaccinations.card.pdf');
+    Route::get('pets/{pet}/preventive-history/print', 'App\Http\Controllers\VaccinationController@petHistoryPrint')->name('pets.preventive.print');
+    Route::get('pets/{pet}/preventive-history/pdf', 'App\Http\Controllers\VaccinationController@petHistoryPdf')->name('pets.preventive.pdf');
     Route::get('vaccinations/forecast', 'App\Http\Controllers\VaccinationController@forecast')->name('vaccinations.forecast');
+    Route::post('vaccinations/{vaccination}/confirm', 'App\Http\Controllers\VaccinationController@confirmApplication')->name('vaccinations.confirm');
+    Route::post('vaccinations/{vaccination}/reschedule', 'App\Http\Controllers\VaccinationController@reschedule')->name('vaccinations.reschedule');
+    Route::post('vaccinations/{vaccination}/cancel', 'App\Http\Controllers\VaccinationController@cancelScheduled')->name('vaccinations.cancel');
     Route::resource('vaccinations', 'App\Http\Controllers\VaccinationController')->names([
         'index' => 'vaccinations.index',
         'create' => 'vaccinations.create',

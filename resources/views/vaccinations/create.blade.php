@@ -1,34 +1,83 @@
-@extends('layouts.adminlte', ['title' => 'Registrar Vacina'])
+@extends('layouts.adminlte', ['title' => 'Registrar Vacina, Vermífugo ou Antiparasitário'])
 
 @section('content')
+@php
+    $resolvedType = old('record_type', $defaultRecordType ?? '');
+    $resolvedReturnTo = old('return_to', $returnTo ?? request('return_to'));
+    $cancelUrl = safe_return_to($resolvedReturnTo, route('vaccinations.index'), $selectedPet->id ?? null, 'card-vacinas');
+    $selectedVaccine = old('vaccine', $completingVaccination->vaccine ?? '');
+    $seenVacNames = [];
+@endphp
 <div class="row justify-content-center">
-    <div class="col-md-7">
+    <div class="col-md-9">
         <form action="{{ route('vaccinations.store') }}" method="POST">
             @csrf
-            <input type="hidden" name="return_to" value="{{ old('return_to', $returnTo ?? request('return_to')) }}">
+            <input type="hidden" name="return_to" value="{{ $resolvedReturnTo }}">
             <input type="hidden" name="submission_token" value="{{ $submissionToken ?? \Illuminate\Support\Str::uuid() }}">
             @if(!empty($completingVaccination))
                 <input type="hidden" name="complete_vaccination_id" value="{{ $completingVaccination->id }}">
                 <div class="alert alert-info">
                     <i class="fas fa-check-circle mr-1"></i>
                     Registrando aplicação para concluir a pendência de <strong>{{ $completingVaccination->vaccine }}</strong>
-                    (prevista para {{ $completingVaccination->next_date ? $completingVaccination->next_date->format('d/m/Y') : '-' }}).
+                    ({{ $completingVaccination->record_type_label }} — prevista para {{ $completingVaccination->next_date ? $completingVaccination->next_date->format('d/m/Y') : '-' }}).
                     Os lembretes futuros dessa pendência serão cancelados automaticamente ao salvar.
                 </div>
             @endif
             <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-syringe mr-1"></i> Registrar / Programar Vacina, Vermífugo ou Antiparasitário</h3>
+                    <div class="card-tools">
+                        <a href="{{ $cancelUrl }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
+                    </div>
+                </div>
                 <div class="card-body">
                     <x-pet-context-field :pet="$selectedPet ?? null" :pets="$pets" :selectedId="$selectedPet->id ?? null" />
+
+                    {{-- Classificação obrigatória --}}
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="form-group">
+                                <label for="vac_record_type">Classificação do Registro *</label>
+                                <select name="record_type" id="vac_record_type" required class="form-control @error('record_type') is-invalid @enderror">
+                                    <option value="">Selecione a classificação...</option>
+                                    <option value="vaccine" {{ $resolvedType === 'vaccine' ? 'selected' : '' }}>Vacina</option>
+                                    <option value="dewormer" {{ $resolvedType === 'dewormer' ? 'selected' : '' }}>Vermífugo</option>
+                                    <option value="antiparasitic" {{ $resolvedType === 'antiparasitic' ? 'selected' : '' }}>Antiparasitário</option>
+                                </select>
+                                @error('record_type')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="form-group">
+                                <label for="vac_product_id">Produto Cadastrado (opcional — protocolo e baixa de estoque)</label>
+                                <select name="product_id" id="vac_product_id" class="form-control tom-select" data-max-options="150" data-placeholder="— Sem produto vinculado —">
+                                    <option value="">— Sem produto vinculado —</option>
+                                    @foreach($products as $p)
+                                    @php
+                                        $catType = $p->category?->type ?? '';
+                                        $trustedRecordType = in_array($catType, ['vaccine', 'dewormer', 'antiparasitic'], true) ? $catType : '';
+                                    @endphp
+                                    <option value="{{ $p->id }}"
+                                            data-name="{{ $p->name }}"
+                                            data-price="{{ $p->sale_price }}"
+                                            data-active-ingredient="{{ $p->active_ingredient ?? '' }}"
+                                            data-batch="{{ $p->batch_number ?? $p->lot_number ?? '' }}"
+                                            data-trusted-type="{{ $trustedRecordType }}"
+                                            {{ (string) old('product_id') === (string) $p->id ? 'selected' : '' }}>
+                                        {{ $p->name }} (estoque: {{ $p->stock }}) — R$ {{ number_format((float) $p->sale_price, 2, ',', '.') }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row">
                         <div class="col-md-8">
                             <div class="form-group">
-                                <label>Vacina *</label>
-                                @php
-                                    $selectedVaccine = old('vaccine', $completingVaccination->vaccine ?? '');
-                                    $seenVacNames = [];
-                                @endphp
-                                <select name="vaccine" id="vac_vaccine" required class="form-control tom-select @error('vaccine') is-invalid @enderror" data-create="true" data-max-options="200" data-placeholder="Clique ou digite parte do nome da vacina...">
-                                    <option value="">Clique ou digite parte do nome da vacina...</option>
+                                <label id="lbl_item_name" for="vac_vaccine">Nome da Vacina / Produto *</label>
+                                <select name="vaccine" id="vac_vaccine" required class="form-control tom-select @error('vaccine') is-invalid @enderror" data-create="true" data-max-options="200" data-placeholder="Selecione ou digite o nome do item...">
+                                    <option value="">Selecione ou digite o nome do item...</option>
                                     @foreach(($vaccineOptions ?? []) as $opt)
                                         @php
                                             $vKey = mb_strtolower($opt['name']);
@@ -43,52 +92,73 @@
                                         <option value="{{ $selectedVaccine }}" selected>{{ $selectedVaccine }}</option>
                                     @endif
                                 </select>
-                                <small id="vac_vaccine_hint" class="form-text text-muted">Clique para listar as vacinas existentes ou digite parte do nome para filtrar.</small>
+                                <small id="vac_vaccine_hint" class="form-text text-muted">Clique para listar itens cadastrados ou digite livremente o nome da vacina, vermífugo ou antiparasitário.</small>
                                 @error('vaccine')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label>Dose</label>
-                                <input type="text" name="dose" value="{{ old('dose') }}" class="form-control @error('dose') is-invalid @enderror" placeholder="Ex: 1ª dose, Reforço">
+                                <label for="vac_dose">Dosagem / Dose</label>
+                                <input type="text" name="dose" id="vac_dose" value="{{ old('dose') }}" class="form-control @error('dose') is-invalid @enderror" placeholder="Ex: 1ª dose, 1 comp., Reforço">
                                 @error('dose')<span class="invalid-feedback">{{ $message }}</span>@enderror
                             </div>
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label>Produto (para protocolo e baixa de estoque)</label>
-                        <select name="product_id" id="vac_product_id" class="form-control tom-select" data-max-options="150" data-placeholder="— Sem produto —">
-                            <option value="">— Sem produto —</option>
-                            @foreach($products as $p)
-                            <option value="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->sale_price }}" {{ old('product_id') == $p->id ? 'selected' : '' }}>
-                                {{ $p->name }} (estoque: {{ $p->stock }}) — R$ {{ number_format($p->sale_price, 2, ',', '.') }}
-                            </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="row">
+
+                    {{-- Campos específicos para Vermífugos e Antiparasitários --}}
+                    <div class="row js-parasite-only-fields" style="{{ in_array($resolvedType, ['dewormer', 'antiparasitic'], true) ? '' : 'display: none;' }}">
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>Data de Aplicação *</label>
-                                <input type="date" name="date" id="vac_date" value="{{ old('date', date('Y-m-d')) }}" required class="form-control @error('date') is-invalid @enderror">
-                                @error('date')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                                <label for="vac_active_ingredient">Princípio Ativo</label>
+                                <input type="text" name="active_ingredient" id="vac_active_ingredient" class="form-control @error('active_ingredient') is-invalid @enderror" value="{{ old('active_ingredient') }}" placeholder="Ex: Praziquantel, Sarolaner, Afoxolaner">
+                                @error('active_ingredient')<span class="invalid-feedback">{{ $message }}</span>@enderror
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>Próxima Dose</label>
+                                <label for="vac_parasite_subtype">Espectro / Subtipo (opcional)</label>
+                                <select name="parasite_subtype" id="vac_parasite_subtype" class="form-control @error('parasite_subtype') is-invalid @enderror">
+                                    <option value="">— Opcional —</option>
+                                    @foreach(\App\Models\Vaccination::PARASITE_SUBTYPES as $subKey => $subLabel)
+                                        <option value="{{ $subKey }}" {{ old('parasite_subtype') === $subKey ? 'selected' : '' }}>{{ $subLabel }}</option>
+                                    @endforeach
+                                </select>
+                                @error('parasite_subtype')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label id="lbl_application_date" for="vac_date">Data de Aplicação *</label>
+                                <input type="date" name="date" id="vac_date" value="{{ old('date', date('Y-m-d')) }}" required class="form-control @error('date') is-invalid @enderror">
+                                @error('date')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                            </div>
+                        </div>
+                        <div class="col-md-4" id="single_next_date_wrapper">
+                            <div class="form-group">
+                                <label for="vac_next_date">Próxima Aplicação / Dose</label>
                                 <input type="date" name="next_date" id="vac_next_date" value="{{ old('next_date') }}" class="form-control @error('next_date') is-invalid @enderror">
                                 <input type="hidden" name="next_date_manual" id="vac_next_date_manual" value="{{ old('next_date') ? '1' : '0' }}">
                                 <small id="vac_schedule_feedback" class="form-text mt-1"></small>
                                 @error('next_date')<span class="invalid-feedback">{{ $message }}</span>@enderror
                             </div>
                         </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-group">
-                                <label>Laboratório</label>
-                                <input type="text" name="laboratory" list="laboratories-list" value="{{ old('laboratory', old('manufacturer', $completingVaccination->laboratory ?? '')) }}" class="form-control @error('laboratory') is-invalid @enderror" placeholder="Ex: ZOETIS, VIRBAC, PFIZER, MSD">
+                                <label for="vac_batch">Lote / Partida</label>
+                                <input type="text" name="batch" id="vac_batch" value="{{ old('batch') }}" class="form-control @error('batch') is-invalid @enderror" placeholder="Ex: 004/26">
+                                @error('batch')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 js-vaccine-lab-field">
+                            <div class="form-group">
+                                <label for="vac_laboratory">Laboratório / Fabricante</label>
+                                <input type="text" name="laboratory" id="vac_laboratory" list="laboratories-list" value="{{ old('laboratory', old('manufacturer', $completingVaccination->laboratory ?? '')) }}" class="form-control @error('laboratory') is-invalid @enderror" placeholder="Ex: ZOETIS, VIRBAC, PFIZER, MSD">
                                 <datalist id="laboratories-list">
                                     @foreach(($laboratories ?? []) as $lab)
                                     <option value="{{ $lab }}">
@@ -99,42 +169,83 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>Lote / Partida</label>
-                                <input type="text" name="batch" value="{{ old('batch') }}" class="form-control @error('batch') is-invalid @enderror" placeholder="Ex: 004/26">
-                                @error('batch')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                                <label for="vac_vet_id">Veterinário Responsável <span id="vet_req_mark">*</span></label>
+                                @php $defaultVetId = old('vet_id', auth()->user()?->is_veterinarian ? auth()->id() : ''); @endphp
+                                <select name="vet_id" id="vac_vet_id" class="form-control @error('vet_id') is-invalid @enderror" required>
+                                    <option value="">Selecione...</option>
+                                    @foreach($veterinarians as $vet)
+                                    <option value="{{ $vet->id }}" {{ (string) $defaultVetId === (string) $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
+                                    @endforeach
+                                </select>
+                                @error('vet_id')<span class="invalid-feedback">{{ $message }}</span>@enderror
                             </div>
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label>Veterinário *</label>
-                        @php $defaultVetId = old('vet_id', auth()->user()?->is_veterinarian ? auth()->id() : ''); @endphp
-                        <select name="vet_id" required class="form-control @error('vet_id') is-invalid @enderror">
-                            <option value="">Selecione...</option>
-                            @foreach($veterinarians as $vet)
-                            <option value="{{ $vet->id }}" {{ $defaultVetId == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
-                            @endforeach
-                        </select>
-                        @error('vet_id')<span class="invalid-feedback">{{ $message }}</span>@enderror
+
+                    {{-- Programação de Série de Aplicações Futuras --}}
+                    <div class="card border-info mb-3">
+                        <div class="card-header bg-light py-2">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="schedule_future" name="schedule_future" value="1" {{ old('schedule_future') ? 'checked' : '' }}>
+                                <label class="custom-control-label font-weight-bold text-info" for="schedule_future">
+                                    <i class="fas fa-calendar-plus mr-1"></i> Programar aplicações futuras em série (esquema recorrente)
+                                </label>
+                            </div>
+                        </div>
+                        <div class="card-body py-2" id="series_config_panel" style="{{ old('schedule_future') ? '' : 'display: none;' }}">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group mb-2">
+                                        <label class="small mb-1">Intervalo entre aplicações *</label>
+                                        <input type="number" name="interval_value" id="interval_value" min="1" max="730" class="form-control form-control-sm" value="{{ old('interval_value', 90) }}">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group mb-2">
+                                        <label class="small mb-1">Unidade *</label>
+                                        <select name="interval_unit" id="interval_unit" class="form-control form-control-sm">
+                                            <option value="days" {{ old('interval_unit', 'days') === 'days' ? 'selected' : '' }}>Dias</option>
+                                            <option value="weeks" {{ old('interval_unit') === 'weeks' ? 'selected' : '' }}>Semanas</option>
+                                            <option value="months" {{ old('interval_unit') === 'months' ? 'selected' : '' }}>Meses</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group mb-2">
+                                        <label class="small mb-1">Quantidade de aplicações futuras *</label>
+                                        <input type="number" name="future_count" id="future_count" min="1" max="24" class="form-control form-control-sm" value="{{ old('future_count', 3) }}">
+                                    </div>
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <div class="form-group mb-2">
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="hidden" name="first_already_applied" value="0">
+                                            <input type="checkbox" class="custom-control-input" id="first_already_applied" name="first_already_applied" value="1" {{ old('first_already_applied', '1') == '1' ? 'checked' : '' }}>
+                                            <label class="custom-control-label small" for="first_already_applied">1ª dose já aplicada na data inicial</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="series_preview_dates" class="alert alert-light border small mb-0 mt-1"></div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Observações</label>
-                        <textarea name="notes" rows="2" class="wysiwyg form-control @error('notes') is-invalid @enderror">{{ old('notes') }}</textarea>
+
+                    <div class="form-group mb-0">
+                        <label for="vac_notes">Observações</label>
+                        <textarea name="notes" id="vac_notes" rows="2" class="wysiwyg form-control @error('notes') is-invalid @enderror">{{ old('notes') }}</textarea>
                         @error('notes')<span class="invalid-feedback">{{ $message }}</span>@enderror
                     </div>
                 </div>
-                @php
-                    $cancelUrl = safe_return_to(old('return_to', $returnTo ?? request('return_to')), route('vaccinations.index'), $selectedPet->id ?? null, 'card-vacinas');
-                @endphp
                 <div class="card-footer d-flex justify-content-between align-items-center flex-wrap">
                     <a href="{{ $cancelUrl }}" class="btn btn-secondary">
-                        <i class="fas fa-arrow-left mr-1"></i> {{ ($returnTo ?? request('return_to')) === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}
+                        <i class="fas fa-arrow-left mr-1"></i> {{ $resolvedReturnTo === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}
                     </a>
                     <div>
                         <button type="submit" name="save_and_new" value="1" class="btn btn-outline-primary mr-1">
-                            <i class="fas fa-plus-circle mr-1"></i> Salvar e lançar outra
+                            <i class="fas fa-plus-circle mr-1"></i> Salvar e lançar outro
                         </button>
                         <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-save mr-1"></i> {{ ($returnTo ?? request('return_to')) === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar' }}
+                            <i class="fas fa-save mr-1"></i> {{ $resolvedReturnTo === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar' }}
                         </button>
                     </div>
                 </div>
@@ -153,7 +264,8 @@
         'petSelector' => '[name="pet_id"]',
         'productSelector' => '#vac_product_id',
         'itemNameSelector' => '[name="vaccine"]',
-        'doseSelector' => '[name="dose"]',
+        'activeIngredientSelector' => '#vac_active_ingredient',
+        'doseSelector' => '#vac_dose',
         'applicationDateSelector' => '#vac_date',
         'nextDateSelector' => '#vac_next_date',
         'manualFlagSelector' => '#vac_next_date_manual',
@@ -161,4 +273,154 @@
         'initiallyManual' => (bool) old('next_date'),
     ],
 ])
+@push('scripts')
+<script>
+(function() {
+    const typeSelect = document.getElementById('vac_record_type');
+    const productSelect = document.getElementById('vac_product_id');
+    const parasiteRows = document.querySelectorAll('.js-parasite-only-fields');
+    const subtypeSelect = document.getElementById('vac_parasite_subtype');
+    const itemLabel = document.getElementById('lbl_item_name');
+    const vetSelect = document.getElementById('vac_vet_id');
+    const vetReqMark = document.getElementById('vet_req_mark');
+    const dateLabel = document.getElementById('lbl_application_date');
+
+    function syncRecordTypeUI() {
+        const val = typeSelect ? typeSelect.value : '';
+        const isParasite = (val === 'dewormer' || val === 'antiparasitic');
+        parasiteRows.forEach(el => { el.style.display = isParasite ? '' : 'none'; });
+        if (itemLabel) {
+            if (val === 'vaccine') itemLabel.textContent = 'Vacina *';
+            else if (val === 'dewormer') itemLabel.textContent = 'Vermífugo (Nome do Produto) *';
+            else if (val === 'antiparasitic') itemLabel.textContent = 'Antiparasitário (Nome do Produto) *';
+            else itemLabel.textContent = 'Nome da Vacina / Produto *';
+        }
+        if (val === 'dewormer' && subtypeSelect && !subtypeSelect.value) {
+            subtypeSelect.value = 'intestinal';
+        }
+    }
+
+    if (typeSelect) {
+        typeSelect.addEventListener('change', syncRecordTypeUI);
+        syncRecordTypeUI();
+    }
+
+    if (productSelect) {
+        productSelect.addEventListener('change', function() {
+            const val = productSelect.tomselect ? productSelect.tomselect.getValue() : productSelect.value;
+            const opt = val ? productSelect.querySelector('option[value="' + CSS.escape(String(val)) + '"]') : null;
+            if (!opt || !opt.value) return;
+            const trustedType = opt.dataset.trustedType || '';
+            // Sugere classificação SOMENTE quando o produto tem categoria confiável no banco
+            if (trustedType && typeSelect && !typeSelect.value) {
+                typeSelect.value = trustedType;
+                syncRecordTypeUI();
+            }
+            const prodName = (opt.dataset.name || '').trim();
+            const vaccineEl = document.getElementById('vac_vaccine');
+            if (prodName && vaccineEl) {
+                const currentName = vaccineEl.tomselect ? String(vaccineEl.tomselect.getValue() || '').trim() : String(vaccineEl.value || '').trim();
+                if (!currentName) {
+                    if (vaccineEl.tomselect) {
+                        if (!vaccineEl.tomselect.options[prodName]) {
+                            vaccineEl.tomselect.addOption({ value: prodName, text: prodName, product_id: opt.value });
+                        }
+                        vaccineEl.tomselect.setValue(prodName, true);
+                    } else {
+                        vaccineEl.value = prodName;
+                    }
+                }
+            }
+            const activeIngInput = document.getElementById('vac_active_ingredient');
+            if (activeIngInput && !activeIngInput.value && opt.dataset.activeIngredient) {
+                activeIngInput.value = opt.dataset.activeIngredient;
+            }
+            const batchInput = document.getElementById('vac_batch');
+            if (batchInput && !batchInput.value && opt.dataset.batch) {
+                batchInput.value = opt.dataset.batch;
+            }
+        });
+    }
+
+    // Programação de série recorrente
+    const toggle = document.getElementById('schedule_future');
+    const panel = document.getElementById('series_config_panel');
+    const singleNext = document.getElementById('single_next_date_wrapper');
+    const dateInput = document.getElementById('vac_date');
+    const intervalVal = document.getElementById('interval_value');
+    const intervalUnit = document.getElementById('interval_unit');
+    const countInput = document.getElementById('future_count');
+    const firstApplied = document.getElementById('first_already_applied');
+    const previewEl = document.getElementById('series_preview_dates');
+
+    function addIntervalJS(baseDate, val, unit) {
+        const d = new Date(baseDate.getTime());
+        if (unit === 'weeks') {
+            d.setDate(d.getDate() + val * 7);
+        } else if (unit === 'months') {
+            const origDay = d.getDate();
+            d.setMonth(d.getMonth() + val);
+            if (d.getDate() !== origDay) d.setDate(0);
+        } else {
+            d.setDate(d.getDate() + val);
+        }
+        return d;
+    }
+
+    function fmtBR(d) {
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    }
+
+    function renderSeriesPreview() {
+        if (!toggle || !toggle.checked) return;
+        const baseStr = dateInput.value;
+        const val = parseInt(intervalVal.value || '0', 10);
+        const unit = intervalUnit.value || 'days';
+        const qty = Math.min(24, Math.max(1, parseInt(countInput.value || '1', 10)));
+        if (!baseStr || val < 1) {
+            previewEl.innerHTML = '<span class="text-muted">Informe a data inicial e o intervalo para visualizar as datas programadas.</span>';
+            return;
+        }
+        const parts = baseStr.split('-').map(Number);
+        let cursor = new Date(parts[0], parts[1] - 1, parts[2]);
+        const items = [];
+        if (firstApplied.checked) {
+            items.push('<span class="badge badge-success mr-1 mb-1">1ª (Realizada): ' + fmtBR(cursor) + '</span>');
+            for (let i = 1; i <= qty; i++) {
+                cursor = addIntervalJS(cursor, val, unit);
+                items.push('<span class="badge badge-info mr-1 mb-1">' + (i + 1) + 'ª (Planejada): ' + fmtBR(cursor) + '</span>');
+            }
+        } else {
+            for (let i = 0; i < qty; i++) {
+                if (i > 0) cursor = addIntervalJS(cursor, val, unit);
+                items.push('<span class="badge badge-info mr-1 mb-1">' + (i + 1) + 'ª (Planejada): ' + fmtBR(cursor) + '</span>');
+            }
+        }
+        previewEl.innerHTML = '<strong><i class="far fa-calendar-check mr-1 text-info"></i> Prévia das datas que serão criadas:</strong><div class="mt-1">' + items.join(' ') + '</div>';
+    }
+
+    function syncSeriesVisibility() {
+        const on = toggle && toggle.checked;
+        if (panel) panel.style.display = on ? 'block' : 'none';
+        if (singleNext) singleNext.style.display = on ? 'none' : '';
+        if (dateLabel) dateLabel.textContent = on ? 'Data Inicial *' : 'Data de Aplicação *';
+        const vetRequired = !on || (firstApplied && firstApplied.checked);
+        if (vetSelect) vetSelect.required = vetRequired;
+        if (vetReqMark) vetReqMark.style.display = vetRequired ? '' : 'none';
+        if (on) renderSeriesPreview();
+    }
+
+    if (toggle) {
+        toggle.addEventListener('change', syncSeriesVisibility);
+        [dateInput, intervalVal, intervalUnit, countInput, firstApplied].forEach(el => {
+            if (el) {
+                el.addEventListener('change', syncSeriesVisibility);
+                el.addEventListener('input', renderSeriesPreview);
+            }
+        });
+        syncSeriesVisibility();
+    }
+})();
+</script>
+@endpush
 @endsection

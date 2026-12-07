@@ -544,7 +544,9 @@ class VaccinationNotificationCenterService
         $tutorName = trim((string) ($tutor->getRawOriginal('name') ?: $tutor->name));
         $petName = trim((string) ($vaccination->pet->name ?? ''));
         $vaccineName = trim((string) ($vaccination->vaccine ?? ''));
-        $nextDate = $vaccination->next_date;
+        $nextDate = $vaccination->effective_due_date;
+        $recordType = $vaccination->record_type ?? Vaccination::TYPE_VACCINE;
+        $recordTypeLabel = $vaccination->record_type_label;
 
         if ($tutorName === '' || $tutorName === 'Tutor') {
             return ['ok' => false, 'message' => null, 'error' => 'Nome do tutor ausente ou inválido.'];
@@ -553,10 +555,10 @@ class VaccinationNotificationCenterService
             return ['ok' => false, 'message' => null, 'error' => 'Nome do animal ausente.'];
         }
         if ($vaccineName === '') {
-            return ['ok' => false, 'message' => null, 'error' => 'Nome da vacina ausente.'];
+            return ['ok' => false, 'message' => null, 'error' => "Nome do item ({$recordTypeLabel}) ausente."];
         }
         if (!$nextDate) {
-            return ['ok' => false, 'message' => null, 'error' => 'Data prevista da próxima vacinação não informada.'];
+            return ['ok' => false, 'message' => null, 'error' => 'Data prevista da próxima aplicação não informada.'];
         }
 
         $settings = $this->getSettings();
@@ -571,12 +573,28 @@ class VaccinationNotificationCenterService
             };
         }
 
+        // Adapta a terminologia quando o registro for Vermífugo ou Antiparasitário (evita chamar vermífugo de vacina)
+        if ($recordType === Vaccination::TYPE_DEWORMER) {
+            $template = str_replace(
+                ['a vacinação', '💉 Vacina:', 'da vacinação', 'calendário de vacinação'],
+                ['a vermifugação', '💊 Vermífugo:', 'da vermifugação', 'calendário de vermifugação'],
+                $template
+            );
+        } elseif ($recordType === Vaccination::TYPE_ANTIPARASITIC) {
+            $template = str_replace(
+                ['a vacinação', '💉 Vacina:', 'da vacinação', 'calendário de vacinação'],
+                ['a aplicação do antiparasitário', '🛡️ Antiparasitário:', 'do controle antiparasitário', 'calendário antiparasitário'],
+                $template
+            );
+        }
+
         $clinicName = function_exists('branding') ? (branding('clinic_name') ?: 'Clínica Veterinária Amigo Bicho') : 'Clínica Veterinária Amigo Bicho';
 
         $replacements = [
             '{NOME_TUTOR}' => $tutorName,
             '{NOME_ANIMAL}' => $petName,
             '{NOME_VACINA}' => $vaccineName,
+            '{TIPO_REGISTRO}' => $recordTypeLabel,
             '{DATA_VACINACAO}' => $nextDate->format('d/m/Y'),
             '{LABORATORIO}' => trim((string) ($vaccination->laboratory ?? '')),
             '{DATA_APLICACAO}' => $vaccination->date ? $vaccination->date->format('d/m/Y') : '',
@@ -1557,10 +1575,13 @@ class VaccinationNotificationCenterService
         }
 
         $targetFamily = $this->resolveFamilyKey($newVaccination);
+        $hasRecordTypeCol = \Illuminate\Support\Facades\Schema::hasColumn('vaccinations', 'record_type');
 
         $openCandidates = Vaccination::where('pet_id', $newVaccination->pet_id)
             ->where('id', '!=', $newVaccination->id)
+            ->where('status', Vaccination::STATUS_APPLIED)
             ->where('followup_status', Vaccination::FOLLOWUP_PENDING)
+            ->when($hasRecordTypeCol, fn ($q) => $q->where('record_type', $newVaccination->record_type ?? Vaccination::TYPE_VACCINE))
             ->where(function ($q) use ($newVaccination) {
                 $q->whereNull('date')
                   ->orWhereDate('date', '<=', $newVaccination->date);

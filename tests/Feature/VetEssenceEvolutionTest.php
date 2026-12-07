@@ -143,6 +143,7 @@ class VetEssenceEvolutionTest extends TestCase
 
         $resp1 = $this->post(route('vaccinations.store'), [
             'pet_id' => $this->pet->id,
+            'record_type' => 'vaccine',
             'vaccine' => 'V10',
             'date' => today()->toDateString(),
             'vet_id' => $this->vet->id,
@@ -156,6 +157,7 @@ class VetEssenceEvolutionTest extends TestCase
         // Reenvio com mesmo token (duplo clique) não duplica registro
         $respDup = $this->post(route('vaccinations.store'), [
             'pet_id' => $this->pet->id,
+            'record_type' => 'vaccine',
             'vaccine' => 'V10',
             'date' => today()->toDateString(),
             'vet_id' => $this->vet->id,
@@ -168,6 +170,7 @@ class VetEssenceEvolutionTest extends TestCase
         // Sem return_to mantém comportamento clássico (vaccinations.index)
         $respClassic = $this->post(route('vaccinations.store'), [
             'pet_id' => $this->pet->id,
+            'record_type' => 'vaccine',
             'vaccine' => 'Antirrábica',
             'date' => today()->toDateString(),
             'vet_id' => $this->vet->id,
@@ -519,7 +522,7 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertDatabaseCount('communication_queue', 0);
     }
 
-    // ===== VERIFICAÇÃO DE ROLLBACK DAS 4 MIGRATIONS ADITIVAS =====
+    // ===== VERIFICAÇÃO DE ROLLBACK DAS 5 MIGRATIONS ADITIVAS =====
     public function test_additive_migrations_rollback_and_remigrate_cleanly(): void
     {
         $this->assertTrue(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
@@ -528,8 +531,11 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'urgency'));
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'clinical_indication'));
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'fasting_instructions'));
+        $this->assertTrue(Schema::hasColumn('vaccinations', 'record_type'));
+        $this->assertTrue(Schema::hasColumn('vaccinations', 'legacy_parasite_control_id'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 4]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 5]));
+        $this->assertFalse(Schema::hasColumn('vaccinations', 'record_type'));
         $this->assertFalse(Schema::hasColumn('laboratory_orders', 'urgency'));
         $this->assertFalse(Schema::hasTable('prescription_items'));
         $this->assertFalse(Schema::hasColumn('parasite_controls', 'schedule_group_id'));
@@ -542,6 +548,8 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'urgency'));
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'clinical_indication'));
         $this->assertTrue(Schema::hasColumn('laboratory_orders', 'fasting_instructions'));
+        $this->assertTrue(Schema::hasColumn('vaccinations', 'record_type'));
+        $this->assertTrue(Schema::hasColumn('vaccinations', 'legacy_parasite_control_id'));
     }
 
     // ===== HERANÇA INTELIGENTE DE CADASTRO EM FOCO + RETORNO À FICHA =====
@@ -549,7 +557,6 @@ class VetEssenceEvolutionTest extends TestCase
     {
         $petRoutes = [
             'vaccinations.create',
-            'parasite-controls.create',
             'prescriptions.create',
             'laboratory-orders.create',
             'imaging-exams.create',
@@ -593,6 +600,7 @@ class VetEssenceEvolutionTest extends TestCase
         // 1. Vacina: Salvar e lançar outra mantém o animal em foco; Salvar normal volta à ficha
         $this->post(route('vaccinations.store'), [
             'pet_id' => $this->pet->id,
+            'record_type' => 'vaccine',
             'vaccine' => 'V10',
             'date' => today()->toDateString(),
             'vet_id' => $this->vet->id,
@@ -600,6 +608,7 @@ class VetEssenceEvolutionTest extends TestCase
             'save_and_new' => '1',
         ])->assertRedirect(route('vaccinations.create', [
             'pet_id' => $this->pet->id,
+            'record_type' => 'vaccine',
             'return_to' => 'pet',
         ]));
 

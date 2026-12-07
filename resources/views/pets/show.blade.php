@@ -159,10 +159,7 @@
                     <i class="fas fa-file-medical mr-1"></i> Atendimento
                 </a>
                 <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-success mr-1 mb-1">
-                    <i class="fas fa-syringe mr-1"></i> Vacina
-                </a>
-                <a href="{{ route('parasite-controls.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-info mr-1 mb-1">
-                    <i class="fas fa-shield-virus mr-1"></i> Vermífugo / Antiparasitário
+                    <i class="fas fa-syringe mr-1"></i> Vacina / Preventivo
                 </a>
                 <a href="{{ route('prescriptions.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-warning text-dark mr-1 mb-1">
                     <i class="fas fa-prescription mr-1"></i> Receita
@@ -214,116 +211,120 @@
             </div>
         </div>
 
+        <span id="card-parasitario"></span>
         <div class="card mt-3" id="card-vacinas">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="fas fa-syringe mr-2"></i>Vacinas</h5>
-                <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-primary">
-                    <i class="fas fa-plus mr-1"></i> Nova
-                </a>
+            @php
+                $allPreventives = $pet->vaccinations->sortByDesc(fn ($v) => $v->date ?? $v->scheduled_date ?? $v->created_at);
+                $cntVac = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'vaccine')->count();
+                $cntDew = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'dewormer')->count();
+                $cntAnt = $allPreventives->filter(fn ($v) => ($v->record_type ?? 'vaccine') === 'antiparasitic')->count();
+                $cntSch = $allPreventives->filter(fn ($v) => ($v->status ?? 'applied') === 'scheduled')->count();
+                $cntOvd = $allPreventives->filter(fn ($v) => $v->is_overdue)->count();
+            @endphp
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <h5 class="mb-0"><i class="fas fa-syringe mr-2"></i>Vacinas, Vermífugos e Antiparasitários</h5>
+                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
+                    <a href="{{ route('pets.vaccinations.card.print', $pet) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Carteira de Vacinação (somente vacinas)">
+                        <i class="fas fa-id-card mr-1"></i> Carteira
+                    </a>
+                    <a href="{{ route('pets.preventive.print', $pet) }}" target="_blank" class="btn btn-xs btn-outline-info" title="Imprimir Histórico Preventivo Completo">
+                        <i class="fas fa-print mr-1"></i> Histórico
+                    </a>
+                    <a href="{{ route('vaccinations.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus mr-1"></i> Novo Registro
+                    </a>
+                </div>
             </div>
             <div class="card-body p-0">
-                @if($pet->vaccinations->count() > 0)
-                <table class="table table-bordered table-striped mb-0">
-                    <thead>
-                        <tr>
-                            <th>Vacina</th>
-                            <th>Laboratório</th>
-                            <th>Lote</th>
-                            <th>Data Aplicação</th>
-                            <th>Próxima Dose</th>
-                            <th style="width: 90px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($pet->vaccinations->sortByDesc('date') as $vaccination)
-                        <tr>
-                            <td>
-                                <strong>{{ $vaccination->vaccine }}</strong>
-                                @if($vaccination->dose)
-                                    <br><small class="text-muted">{{ $vaccination->dose }}</small>
-                                @endif
-                            </td>
-                            <td>{{ $vaccination->laboratory ?? '-' }}</td>
-                            <td>{{ $vaccination->batch ?? $vaccination->lot ?? '-' }}</td>
-                            <td data-order="{{ $vaccination->date ? $vaccination->date->format('Y-m-d') : '' }}">{{ $vaccination->date ? $vaccination->date->format('d/m/Y') : '-' }}</td>
-                            <td data-order="{{ $vaccination->next_date ? $vaccination->next_date->format('Y-m-d') : '' }}">{{ $vaccination->next_date ? $vaccination->next_date->format('d/m/Y') : '-' }}</td>
-                            <td>
-                                <a href="{{ route('vaccinations.show', $vaccination) }}?return_to=pet" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
-                                <a href="{{ route('vaccinations.edit', $vaccination) }}?return_to=pet" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                @if($allPreventives->count() > 0)
+                <div class="px-3 py-2 border-bottom bg-light d-flex flex-wrap align-items-center" style="gap: 4px;" id="petPreventiveFilters">
+                    <button type="button" class="btn btn-xs btn-primary js-prev-filter active" data-filter="all">Todos ({{ $allPreventives->count() }})</button>
+                    <button type="button" class="btn btn-xs btn-outline-primary js-prev-filter" data-filter="vaccine">Vacinas ({{ $cntVac }})</button>
+                    <button type="button" class="btn btn-xs btn-outline-info js-prev-filter" data-filter="dewormer">Vermífugos ({{ $cntDew }})</button>
+                    <button type="button" class="btn btn-xs btn-outline-warning js-prev-filter" data-filter="antiparasitic">Antiparasitários ({{ $cntAnt }})</button>
+                    @if($cntSch > 0)
+                        <button type="button" class="btn btn-xs btn-outline-secondary js-prev-filter" data-filter="scheduled">Planejadas ({{ $cntSch }})</button>
+                    @endif
+                    @if($cntOvd > 0)
+                        <button type="button" class="btn btn-xs btn-outline-danger js-prev-filter" data-filter="overdue">Atrasadas ({{ $cntOvd }})</button>
+                    @endif
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-sm mb-0" id="petPreventiveTable">
+                        <thead>
+                            <tr>
+                                <th>Classificação</th>
+                                <th>Produto / Vacina</th>
+                                <th>Situação</th>
+                                <th>Data / Prevista</th>
+                                <th>Próxima Dose</th>
+                                <th>Lote / Lab.</th>
+                                <th style="width: 95px;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($allPreventives as $vaccination)
+                            @php
+                                $rType = $vaccination->record_type ?? 'vaccine';
+                                $rStatus = $vaccination->status ?? 'applied';
+                            @endphp
+                            <tr data-record-type="{{ $rType }}" data-status="{{ $rStatus }}" data-overdue="{{ $vaccination->is_overdue ? '1' : '0' }}">
+                                <td class="align-middle">
+                                    <span class="badge badge-{{ $vaccination->record_type_badge }}">{{ $vaccination->record_type_label }}</span>
+                                </td>
+                                <td class="align-middle">
+                                    <strong>{{ $vaccination->vaccine }}</strong>
+                                    @if($vaccination->sequence_number && $vaccination->sequence_total)
+                                        <span class="badge badge-light border ml-1">{{ $vaccination->sequence_number }}/{{ $vaccination->sequence_total }}</span>
+                                    @endif
+                                    @if($vaccination->active_ingredient)
+                                        <br><small class="text-muted">{{ $vaccination->active_ingredient }}</small>
+                                    @elseif($vaccination->dose)
+                                        <br><small class="text-muted">{{ $vaccination->dose }}</small>
+                                    @endif
+                                </td>
+                                <td class="align-middle">
+                                    @if($rStatus === 'scheduled')
+                                        <span class="badge badge-{{ $vaccination->is_overdue ? 'danger' : 'info' }}">{{ $vaccination->is_overdue ? 'Atrasada' : 'Planejada' }}</span>
+                                    @elseif($rStatus === 'cancelled')
+                                        <span class="badge badge-secondary">Cancelada</span>
+                                    @else
+                                        <span class="badge badge-success">Realizada</span>
+                                    @endif
+                                </td>
+                                <td class="align-middle" data-order="{{ ($vaccination->date ?? $vaccination->scheduled_date)?->format('Y-m-d') ?? '' }}">
+                                    @if($vaccination->date)
+                                        {{ $vaccination->date->format('d/m/Y') }}
+                                    @elseif($vaccination->scheduled_date)
+                                        <span class="text-info">Prev.: {{ $vaccination->scheduled_date->format('d/m/Y') }}</span>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
+                                <td class="align-middle" data-order="{{ $vaccination->next_date ? $vaccination->next_date->format('Y-m-d') : '' }}">
+                                    @if($vaccination->next_date)
+                                        <span class="{{ $vaccination->is_overdue ? 'font-weight-bold text-danger' : '' }}">
+                                            {{ $vaccination->next_date->format('d/m/Y') }}
+                                        </span>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
+                                <td class="align-middle">
+                                    {{ $vaccination->batch ?? $vaccination->lot ?? '-' }}
+                                    @if($vaccination->laboratory)<br><small class="text-muted">{{ $vaccination->laboratory }}</small>@endif
+                                </td>
+                                <td class="align-middle text-nowrap">
+                                    <a href="{{ route('vaccinations.show', $vaccination) }}?return_to=pet" class="btn btn-action btn-info" title="Detalhes / Gerenciar"><i class="fas fa-eye"></i></a>
+                                    <a href="{{ route('vaccinations.edit', $vaccination) }}?return_to=pet" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
                 @else
-                <p class="text-muted text-center mb-0 py-4">Nenhuma vacina registrada.</p>
-                @endif
-            </div>
-        </div>
-
-        <div class="card mt-3" id="card-parasitario">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="fas fa-shield-virus mr-2"></i>Vermífugos e Antiparasitários (Simparic, etc.)</h5>
-                <a href="{{ route('parasite-controls.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-sm btn-info">
-                    <i class="fas fa-plus mr-1"></i> Novo
-                </a>
-            </div>
-            <div class="card-body p-0">
-                @if($pet->parasiteControls && $pet->parasiteControls->count() > 0)
-                <table class="table table-bordered table-striped mb-0">
-                    <thead>
-                        <tr>
-                            <th>Produto</th>
-                            <th>Tipo</th>
-                            <th>Aplicação</th>
-                            <th>Próximo Reforço</th>
-                            <th style="width: 90px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($pet->parasiteControls->sortByDesc(fn($pc) => $pc->application_date ?? $pc->scheduled_date ?? $pc->created_at) as $pc)
-                        <tr>
-                            <td>
-                                <strong>{{ $pc->product_name }}</strong>
-                                @if($pc->dose)<small class="text-muted">({{ $pc->dose }})</small>@endif
-                                @if(($pc->status ?? 'applied') === 'scheduled')
-                                    <span class="badge badge-info ml-1">Planejada</span>
-                                @elseif(($pc->status ?? 'applied') === 'cancelled')
-                                    <span class="badge badge-secondary ml-1">Cancelada</span>
-                                @endif
-                            </td>
-                            <td>
-                                @php
-                                    $typeLabels = [
-                                        'flea' => 'Pulgas',
-                                        'tick' => 'Carrapatos',
-                                        'heartworm' => 'Verme do Coração',
-                                        'intestinal' => 'Vermífugo',
-                                        'combination' => 'Combinado'
-                                    ];
-                                @endphp
-                                <span class="badge badge-light border">{{ $typeLabels[$pc->type] ?? ucfirst($pc->type) }}</span>
-                            </td>
-                            <td>{{ $pc->application_date ? $pc->application_date->format('d/m/Y') : ($pc->scheduled_date ? 'Prev.: ' . $pc->scheduled_date->format('d/m/Y') : '-') }}</td>
-                            <td>
-                                @if($pc->next_due_date)
-                                    <span class="font-weight-bold {{ $pc->next_due_date->isPast() ? 'text-danger' : 'text-success' }}">
-                                        {{ $pc->next_due_date->format('d/m/Y') }}
-                                    </span>
-                                @else
-                                    <span class="text-muted">-</span>
-                                @endif
-                            </td>
-                            <td>
-                                <a href="{{ route('parasite-controls.show', $pc) }}?return_to=pet" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
-                                <a href="{{ route('parasite-controls.edit', $pc) }}?return_to=pet" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                @else
-                <p class="text-muted text-center mb-0 py-4">Nenhum controle parasitário registrado.</p>
+                <p class="text-muted text-center mb-0 py-4">Nenhuma vacina, vermífugo ou antiparasitário registrado.</p>
                 @endif
             </div>
         </div>
@@ -410,5 +411,28 @@ function openEditModal(id) {
     document.getElementById('petModalTitle').textContent = 'Editar Pet';
     $('#petModal').modal('show');
 }
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.js-prev-filter');
+    if (!btn) return;
+    const filter = btn.dataset.filter;
+    document.querySelectorAll('#petPreventiveFilters .js-prev-filter').forEach(b => {
+        b.classList.remove('active', 'btn-primary');
+        if (!b.className.includes('btn-outline-')) b.classList.add('btn-outline-secondary');
+    });
+    btn.classList.add('active', 'btn-primary');
+    btn.classList.remove('btn-outline-primary', 'btn-outline-info', 'btn-outline-warning', 'btn-outline-secondary', 'btn-outline-danger');
+
+    document.querySelectorAll('#petPreventiveTable tbody tr').forEach(tr => {
+        let show = true;
+        if (filter === 'vaccine' || filter === 'dewormer' || filter === 'antiparasitic') {
+            show = tr.dataset.recordType === filter;
+        } else if (filter === 'scheduled') {
+            show = tr.dataset.status === 'scheduled';
+        } else if (filter === 'overdue') {
+            show = tr.dataset.overdue === '1';
+        }
+        tr.style.display = show ? '' : 'none';
+    });
+});
 </script>
 @endpush

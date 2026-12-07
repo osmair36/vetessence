@@ -40,9 +40,11 @@ class DashboardController extends Controller
                 ->sum('total'),
             'todayProcedures' => MedicalRecord::whereDate('created_at', today())->count(),
             'activeHospitalizations' => Hospitalization::where('status', 'admitted')->count(),
-            'overdueParasiteControls' => ParasiteControl::whereNotNull('next_due_date')
-                ->where('next_due_date', '<', today())
-                ->count(),
+            'overdueParasiteControls' => \Illuminate\Support\Facades\Schema::hasColumn('vaccinations', 'record_type')
+                ? \App\Models\Vaccination::whereIn('record_type', [\App\Models\Vaccination::TYPE_DEWORMER, \App\Models\Vaccination::TYPE_ANTIPARASITIC])
+                    ->overduePreventive()
+                    ->count()
+                : ParasiteControl::overdue()->count(),
         ];
 
         return view('dashboard', compact(

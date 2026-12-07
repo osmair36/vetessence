@@ -106,9 +106,9 @@
         if (hintEl) {
             const spLabel = species ? (speciesLabels[species] || species) : null;
             if (spLabel) {
-                hintEl.textContent = 'Exibindo ' + Object.keys(added).length + ' vacinas para ' + spLabel + ' — clique para selecionar ou digite para filtrar.';
+                hintEl.textContent = 'Exibindo ' + Object.keys(added).length + ' itens preventivos para ' + spLabel + ' — clique para selecionar ou digite livremente.';
             } else {
-                hintEl.textContent = 'Clique para listar as vacinas existentes ou digite parte do nome para filtrar.';
+                hintEl.textContent = 'Clique para listar itens cadastrados ou digite livremente o nome da vacina, vermífugo ou antiparasitário.';
             }
         }
     }

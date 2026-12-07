@@ -123,7 +123,7 @@
                 <p>Parasitários Atrasados</p>
             </div>
             <div class="icon"><i class="fas fa-bug"></i></div>
-            <a href="{{ route('parasite-controls.index') }}" class="small-box-footer">Ver mais <i class="fas fa-arrow-circle-right"></i></a>
+            <a href="{{ route('vaccinations.index', ['status' => 'overdue']) }}" class="small-box-footer">Ver mais <i class="fas fa-arrow-circle-right"></i></a>
         </div>
     </div>
 </div>

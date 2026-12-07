@@ -36,11 +36,13 @@ class PatientTimelineController extends Controller
 
         foreach ($pet->vaccinations as $v) {
             $events->push([
-                'date' => $v->date,
-                'type' => 'Vacina',
-                'icon' => 'fa-syringe',
-                'color' => 'info',
-                'summary' => $v->vaccine . ($v->batch ? " (lote {$v->batch})" : ''),
+                'date' => $v->date ?? $v->scheduled_date ?? $v->created_at,
+                'type' => $v->record_type_label,
+                'icon' => $v->is_vaccine ? 'fa-syringe' : 'fa-shield-virus',
+                'color' => $v->is_vaccine ? 'info' : 'warning',
+                'summary' => $v->vaccine
+                    . ($v->status === 'scheduled' ? ' (Planejada)' : ($v->status === 'cancelled' ? ' (Cancelada)' : ''))
+                    . ($v->batch ? " (lote {$v->batch})" : ''),
                 'url' => route('vaccinations.show', $v),
             ]);
         }
