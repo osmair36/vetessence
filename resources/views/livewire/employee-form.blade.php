@@ -55,11 +55,18 @@
             @endunless
         @endif
 
+        <div class="form-group">
+            <label>Função / Cargo <small class="text-muted">(na empresa)</small></label>
+            <input type="text" wire:model="job_title" class="form-control @error('job_title') is-invalid @enderror" maxlength="120" placeholder="Ex.: Médico(a) Veterinário(a), Recepcionista, Auxiliar, Tosador(a), Gerente...">
+            <small class="form-text text-muted">Descreve o cargo ou função desempenhada na clínica (não altera as permissões de acesso do Perfil).</small>
+            @error('job_title') <span class="invalid-feedback">{{ $message }}</span> @enderror
+        </div>
+
         @if($context === 'user')
         <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label>Perfil</label>
+                    <label>Perfil de Acesso <small class="text-muted">(Permissões no sistema)</small></label>
                     <select wire:model="role_id" class="form-control @error('role_id') is-invalid @enderror">
                         <option value="">Nenhum</option>
                         @foreach($roles as $role)

@@ -372,16 +372,22 @@
                                 </div>
                             </div>
 
-                            {{-- TAB AJUDA (GUIA PDF WHATSAPP CLOUD API) --}}
+                            {{-- TAB AJUDA (GUIA PDF WHATSAPP CLOUD API + MODO COEXISTÊNCIA) --}}
                             <div class="tab-pane fade" id="ajuda" role="tabpanel" aria-labelledby="ajuda-tab">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 8px;">
                                     <div>
                                         <h6 class="mb-0 font-weight-bold text-success">
-                                            <i class="fas fa-file-pdf mr-1"></i> Guia Passo a Passo: Configuração WhatsApp Cloud API (Meta)
+                                            <i class="fas fa-file-pdf mr-1"></i> Guia Passo a Passo: WhatsApp Cloud API + Modo Coexistência (Meta)
                                         </h6>
-                                        <small class="text-muted">Manual integrado ao sistema com todas as etapas para configurar o número, gerar o Token Permanente e ativar o envio oficial.</small>
+                                        <small class="text-muted">Manual integrado ao sistema com o passo a passo completo para conectar a API oficial mantendo o WhatsApp Business ativo no celular.</small>
                                     </div>
                                     <div class="d-flex flex-wrap" style="gap: 6px;">
+                                        <button type="button"
+                                                id="whatsapp-help-close-btn"
+                                                class="btn btn-sm btn-secondary"
+                                                style="color: #ffffff !important;">
+                                            <i class="fas fa-arrow-left mr-1"></i> Voltar / Fechar Ajuda
+                                        </button>
                                         <a href="{{ route('configuracoes.notificacoes.ajuda-whatsapp-pdf') }}"
                                            target="_blank"
                                            rel="noopener"
@@ -399,11 +405,19 @@
 
                                 <div class="border rounded bg-light" style="overflow: hidden;">
                                     <iframe id="whatsapp-help-pdf-frame"
-                                            title="Guia de Configuração WhatsApp Cloud API (Meta)"
+                                            title="Guia de Configuração WhatsApp Cloud API + Modo Coexistência (Meta)"
                                             data-src="{{ route('configuracoes.notificacoes.ajuda-whatsapp-pdf') }}#view=FitH"
                                             src=""
                                             style="width: 100%; height: 75vh; min-height: 620px; border: 0; display: block;">
                                     </iframe>
+                                </div>
+
+                                <div class="mt-3 text-right">
+                                    <button type="button"
+                                            class="btn btn-sm btn-secondary whatsapp-help-close-trigger"
+                                            style="color: #ffffff !important;">
+                                        <i class="fas fa-times mr-1"></i> Fechar Arquivo de Ajuda e Voltar
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -433,19 +447,45 @@
         }
     }
 
+    var lastNonHelpTab = '#whatsapp';
+
     function handleActiveTab(targetSelector) {
         var saveBar = document.getElementById('notification-save-bar');
         var isHelpTab = targetSelector === '#ajuda';
+
+        if (!isHelpTab && targetSelector) {
+            lastNonHelpTab = targetSelector;
+        }
 
         if (saveBar) {
             saveBar.style.display = isHelpTab ? 'none' : 'block';
         }
 
+        var iframe = document.getElementById('whatsapp-help-pdf-frame');
         if (isHelpTab) {
-            var iframe = document.getElementById('whatsapp-help-pdf-frame');
             if (iframe && !iframe.getAttribute('src')) {
                 iframe.setAttribute('src', iframe.getAttribute('data-src'));
             }
+        }
+    }
+
+    function closeHelpAndReturn() {
+        var iframe = document.getElementById('whatsapp-help-pdf-frame');
+        if (iframe) {
+            iframe.setAttribute('src', '');
+        }
+
+        var targetTab = document.querySelector('#notificationTabs a[href="' + lastNonHelpTab + '"]')
+            || document.getElementById('whatsapp-tab')
+            || document.getElementById('email-tab');
+
+        if (targetTab) {
+            if (window.jQuery && typeof window.jQuery(targetTab).tab === 'function') {
+                window.jQuery(targetTab).tab('show');
+            } else {
+                targetTab.click();
+            }
+            handleActiveTab(targetTab.getAttribute('href'));
         }
     }
 
@@ -469,6 +509,15 @@
             window.jQuery('#notificationTabs a[data-toggle="tab"]').on('shown.bs.tab', function(e) {
                 handleActiveTab(e.target.getAttribute('href'));
             });
+        }
+
+        var closeBtn = document.getElementById('whatsapp-help-close-btn');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closeHelpAndReturn);
+        }
+        var extraCloseBtns = document.querySelectorAll('.whatsapp-help-close-trigger');
+        for (var k = 0; k < extraCloseBtns.length; k++) {
+            extraCloseBtns[k].addEventListener('click', closeHelpAndReturn);
         }
 
         if (window.location.hash === '#ajuda') {

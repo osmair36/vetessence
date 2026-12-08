@@ -11,16 +11,18 @@
         </div>
     </div>
     <div class="card-body">
+        @php $isSuperAdmin = auth()->user()?->isSuperAdmin(); @endphp
         @if($users->count() > 0)
         <table class="table table-bordered table-striped">
             <thead>
                 <tr>
                     <th>Nome</th>
                     <th>Email</th>
+                    <th>Função / Cargo</th>
                     <th>CRMV</th>
-                    <th>Perfil</th>
+                    <th>Perfil de Acesso</th>
                     <th>Status / Acesso</th>
-                    <th style="width: 100px;">Ações</th>
+                    <th style="width: 130px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -40,6 +42,7 @@
                         </div>
                     </td>
                     <td>{{ $user->email }}</td>
+                    <td>{{ $user->display_job_title ?? '-' }}</td>
                     <td>{{ $user->formatted_crmv ?? '-' }}</td>
                     <td>{{ $user->role->name ?? '-' }}</td>
                     <td>
@@ -51,10 +54,22 @@
                             <span class="badge badge-danger">Inativo</span>
                         @endif
                     </td>
-                    <td>
+                    <td class="text-nowrap">
                         <button onclick="openEditModal({{ $user->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
+                        @if($isSuperAdmin && auth()->id() !== $user->id)
+                            <form action="{{ route('users.destroy', $user) }}"
+                                  method="POST"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Tem certeza que deseja excluir permanentemente o usuário {{ addslashes($user->name) }}? Esta ação não pode ser desfeita.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-action btn-danger" title="Excluir usuário">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        @endif
                     </td>
                 </tr>
                 @endforeach

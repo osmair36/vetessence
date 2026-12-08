@@ -2,6 +2,19 @@
 
 ## [Não versionado] — 2026-12-08
 
+## [v1.26.0] — 2026-12-08
+
+### Guia WhatsApp Coexistência + Campo "Função / Cargo" e Exclusão de Usuários
+- **Atualização da aba "Ajuda" em Configurações > Notificações**:
+  - Substituído o guia PDF integrado pela nova edição **Guia Passo a Passo: WhatsApp Cloud API + Modo Coexistência** (4 páginas — [Guia_Configuracao_WhatsApp_Cloud_API.pdf](resources/docs/guides/Guia_Configuracao_WhatsApp_Cloud_API.pdf)), mantendo o app WhatsApp Business ativo no celular via Embedded Signup.
+  - Adicionados botões **Voltar / Fechar Ajuda** (no topo e rodapé do leitor) que fecham apenas o documento de ajuda e retornam diretamente à aba anterior de configuração.
+- **Cadastro de Usuários — Campo "Função / Cargo" e Exclusão por Super Administradores**:
+  - Migration aditiva e reversível `2026_12_08_150000_add_job_title_to_users_table` adicionando `job_title` em `users`.
+  - Adicionado o campo **"Função / Cargo (na empresa)"** no modal de cadastro/edição (`EmployeeForm`), controller (`UserController`), busca, listagem (`users/index`) e detalhe (`users/show`), claramente separado do campo **"Perfil de Acesso (Permissões no sistema)"**.
+  - Adicionada a função **Excluir usuário** (`DELETE /users/{user}`) visível e autorizada exclusivamente para todos os usuários com perfil **Super Administrador**, com confirmação explícita, bloqueio de auto-exclusão, proteção do último Super Administrador ativo e tratamento seguro de integridade referencial para usuários com histórico clínico/financeiro.
+- **Testes automatizados e Instalador Windows**:
+  - Nova suíte `tests/Feature/UserJobTitleAndDeleteTest.php` + atualização de `WhatsAppMetaTemplatesTest.php` e `VetEssenceEvolutionTest.php`.
+  - Gerado novo executável `installer/dist/AmigoBicho-Instalador-v1.26.0.exe`.
 ## [v1.25.0] — 2026-12-08
 
 ### Ajustes na Tela de Notificações e Guia Integrado WhatsApp Cloud API (PDF)

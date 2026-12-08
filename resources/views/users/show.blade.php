@@ -26,8 +26,16 @@
                         <p>{{ $user->phone ?? '-' }}</p>
                     </div>
                     <div class="col-6">
-                        <small class="text-muted text-uppercase">Perfil</small>
+                        <small class="text-muted text-uppercase">Função / Cargo</small>
+                        <p>{{ $user->display_job_title ?? '-' }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted text-uppercase">Perfil de Acesso</small>
                         <p>{{ $user->role->name ?? '-' }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted text-uppercase">CRMV</small>
+                        <p>{{ $user->formatted_crmv ?? '-' }}</p>
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Criado em</small>
@@ -38,7 +46,19 @@
         </div>
         <div class="d-flex justify-content-between mt-3">
             <a href="{{ route('users.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Voltar</a>
-            <a href="{{ route('users.edit', $user) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+            <div>
+                @if(auth()->user()?->isSuperAdmin() && auth()->id() !== $user->id)
+                    <form action="{{ route('users.destroy', $user) }}"
+                          method="POST"
+                          class="d-inline mr-1"
+                          onsubmit="return confirm('Tem certeza que deseja excluir permanentemente o usuário {{ addslashes($user->name) }}?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger"><i class="fas fa-trash mr-1"></i>Excluir</button>
+                    </form>
+                @endif
+                <a href="{{ route('users.edit', $user) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+            </div>
         </div>
     </div>
 </div>

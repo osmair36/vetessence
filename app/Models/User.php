@@ -18,7 +18,7 @@ class User extends Authenticatable
     protected string $guard_name = 'web';
 
     protected $fillable = [
-        'name', 'email', 'password', 'role_id', 'avatar', 'phone', 'is_active', 'can_login',
+        'name', 'email', 'password', 'role_id', 'job_title', 'avatar', 'phone', 'is_active', 'can_login',
         'branch_id', 'department_id', 'position_id', 'hire_date', 'contract_type',
         'is_veterinarian',
         'crmv', 'emergency_contact', 'emergency_phone',
@@ -61,6 +61,25 @@ class User extends Authenticatable
         }
 
         return 'CRMV ' . $raw;
+    }
+
+    public function getDisplayJobTitleAttribute(): ?string
+    {
+        $title = trim((string) ($this->job_title ?? ''));
+        if ($title !== '') {
+            return $title;
+        }
+
+        if ($this->relationLoaded('position') && $this->position) {
+            return $this->position->name;
+        }
+
+        return null;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(['super-admin']);
     }
 
     public function role(): BelongsTo

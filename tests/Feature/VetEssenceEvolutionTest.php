@@ -542,7 +542,7 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasTable('pet_exam_results'));
         $this->assertTrue(Schema::hasTable('pet_exam_attachments'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 11]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 12]));
         $this->assertFalse(Schema::hasTable('pet_exam_attachments'));
         $this->assertFalse(Schema::hasTable('pet_exam_results'));
         $this->assertFalse(Schema::hasColumn('products', 'dose_schedule_mode'));

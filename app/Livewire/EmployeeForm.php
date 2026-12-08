@@ -21,6 +21,7 @@ class EmployeeForm extends Component
     public $password_confirmation = '';
     public $phone = '';
     public $crmv = '';
+    public $job_title = '';
     public $role_id = '';
     public $branch_id = '';
     public $is_active = true;
@@ -54,6 +55,7 @@ class EmployeeForm extends Component
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
         $this->crmv = $user->crmv ?? '';
+        $this->job_title = $user->job_title ?? '';
         $this->role_id = (string) ($user->role_id ?? '');
         $this->branch_id = (string) ($user->branch_id ?? '');
         $this->is_active = (bool) $user->is_active;
@@ -78,6 +80,7 @@ class EmployeeForm extends Component
         $this->password_confirmation = '';
         $this->phone = '';
         $this->crmv = '';
+        $this->job_title = '';
         $this->role_id = '';
         $this->branch_id = '';
         $this->is_active = true;
@@ -98,6 +101,7 @@ class EmployeeForm extends Component
             'email' => 'required|email|unique:users,email,' . ($this->userId ?: 'NULL'),
             'phone' => 'nullable|string|max:20',
             'crmv' => 'nullable|string|max:40',
+            'job_title' => 'nullable|string|max:120',
             'role_id' => 'nullable|exists:roles,id',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'boolean',
@@ -124,6 +128,8 @@ class EmployeeForm extends Component
         $this->phone = $this->phone ?: null;
         $cleanCrmv = trim((string) ($this->crmv ?? ''));
         $this->crmv = ($cleanCrmv === '' || $cleanCrmv === '-') ? null : $cleanCrmv;
+        $cleanJobTitle = trim((string) ($this->job_title ?? ''));
+        $this->job_title = $cleanJobTitle !== '' ? $cleanJobTitle : null;
         $this->is_active = (bool) $this->is_active;
         $this->can_login = (bool) $this->can_login;
         $this->is_veterinarian = (bool) $this->is_veterinarian;
@@ -133,6 +139,7 @@ class EmployeeForm extends Component
             'email' => $this->email,
             'phone' => $this->phone,
             'crmv' => $this->crmv,
+            'job_title' => $this->job_title,
             'branch_id' => $this->branch_id ?: null,
             'is_active' => $this->is_active,
             'can_login' => $this->can_login,

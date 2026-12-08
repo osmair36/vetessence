@@ -84,7 +84,7 @@ class NotificationConfigController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => $disposition . '; filename="Guia_Configuracao_WhatsApp_Cloud_API.pdf"',
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-cache, must-revalidate',
         ]);
     }
 }

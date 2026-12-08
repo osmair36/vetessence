@@ -350,7 +350,9 @@ class WhatsAppMetaTemplatesTest extends TestCase
         $page->assertOk();
         $page->assertSee('id="ajuda-tab"', false);
         $page->assertSee('Ajuda');
-        $page->assertSee('Guia Passo a Passo: Configuração WhatsApp Cloud API (Meta)');
+        $page->assertSee('Guia Passo a Passo: WhatsApp Cloud API + Modo Coexistência (Meta)');
+        $page->assertSee('id="whatsapp-help-close-btn"', false);
+        $page->assertSee('Voltar / Fechar Ajuda');
         $page->assertSee('id="whatsapp-help-pdf-frame"', false);
         $page->assertSee('class="btn btn-sm btn-success"', false);
         $page->assertSee('Gerenciar e Exportar Modelos para a Meta');
