@@ -72,4 +72,19 @@ class NotificationConfigController extends Controller
         return redirect()->route('configuracoes.notificacoes.index')
             ->with('success', 'Configurações de notificação salvas com sucesso.');
     }
+
+    public function helpWhatsAppPdf(Request $request)
+    {
+        $path = resource_path('docs/guides/Guia_Configuracao_WhatsApp_Cloud_API.pdf');
+        abort_unless(is_file($path), 404, 'Guia de configuração do WhatsApp Cloud API não encontrado.');
+
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+
+        return response()->file($path, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => $disposition . '; filename="Guia_Configuracao_WhatsApp_Cloud_API.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
 }

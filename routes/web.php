@@ -1037,6 +1037,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('notificacoes', 'App\Http\Controllers\NotificationConfigController@index')->name('configuracoes.notificacoes.index');
         Route::put('notificacoes', 'App\Http\Controllers\NotificationConfigController@update')->name('configuracoes.notificacoes.update');
+        Route::get('notificacoes/ajuda-whatsapp-pdf', 'App\Http\Controllers\NotificationConfigController@helpWhatsAppPdf')->name('configuracoes.notificacoes.ajuda-whatsapp-pdf');
     });
 });
 

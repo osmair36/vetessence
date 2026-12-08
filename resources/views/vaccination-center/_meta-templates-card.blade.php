@@ -37,10 +37,10 @@
 
     <div class="card-body">
         @if(empty($metaHasCredentials))
-            <div class="alert alert-warning small mb-3">
+            <div class="bg-warning-light border border-warning rounded p-3 small mb-3" style="background-color: #fff3cd; color: #856404;">
                 <i class="fas fa-exclamation-triangle mr-1"></i>
                 <strong>Exportação automática via API aguardando credenciais:</strong> informe o <strong>Access Token Permanente</strong> e o <strong>WABA ID</strong> em
-                <a href="{{ route('configuracoes.notificacoes.index') }}">Configurações &gt; Notificações (aba WhatsApp)</a> para enviar e sincronizar os modelos com 1 clique.
+                <a href="{{ route('configuracoes.notificacoes.index') }}" style="color: #533f03 !important; font-weight: 600; text-decoration: underline;">Configurações &gt; Notificações (aba WhatsApp)</a> para enviar e sincronizar os modelos com 1 clique.
                 Enquanto isso, você já pode usar o botão <strong>Copiar formato Meta</strong> abaixo para colar manualmente no <em>WhatsApp Manager</em>.
             </div>
         @endif

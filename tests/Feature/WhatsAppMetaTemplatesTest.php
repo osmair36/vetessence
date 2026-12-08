@@ -341,4 +341,28 @@ class WhatsAppMetaTemplatesTest extends TestCase
         $response->assertSee('Exportar Todos para a Meta');
         $response->assertSee('Atualizar Status na Meta');
     }
+
+    public function test_notification_config_page_fixes_button_visibility_and_serves_integrated_whatsapp_help_pdf(): void
+    {
+        $this->actingAs($this->super);
+
+        $page = $this->get(route('configuracoes.notificacoes.index'));
+        $page->assertOk();
+        $page->assertSee('id="ajuda-tab"', false);
+        $page->assertSee('Ajuda');
+        $page->assertSee('Guia Passo a Passo: Configuração WhatsApp Cloud API (Meta)');
+        $page->assertSee('id="whatsapp-help-pdf-frame"', false);
+        $page->assertSee('class="btn btn-sm btn-success"', false);
+        $page->assertSee('Gerenciar e Exportar Modelos para a Meta');
+
+        $inlinePdf = $this->get(route('configuracoes.notificacoes.ajuda-whatsapp-pdf'));
+        $inlinePdf->assertOk();
+        $inlinePdf->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('inline;', (string) $inlinePdf->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF-', file_get_contents($inlinePdf->baseResponse->getFile()->getPathname()));
+
+        $downloadPdf = $this->get(route('configuracoes.notificacoes.ajuda-whatsapp-pdf', ['download' => 1]));
+        $downloadPdf->assertOk();
+        $this->assertStringContainsString('attachment;', (string) $downloadPdf->headers->get('Content-Disposition'));
+    }
 }

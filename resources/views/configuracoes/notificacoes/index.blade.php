@@ -39,6 +39,11 @@
                                 <i class="fab fa-whatsapp mr-1"></i> WhatsApp
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="ajuda-tab" data-toggle="tab" href="#ajuda" role="tab">
+                                <i class="fas fa-question-circle mr-1"></i> Ajuda
+                            </a>
+                        </li>
                     </ul>
 
                     <form method="POST" action="{{ route('configuracoes.notificacoes.update') }}">
@@ -334,13 +339,15 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="alert alert-light border small mb-2">
+                                    <div class="bg-light border rounded p-3 small mb-2">
                                         <i class="fas fa-info-circle text-info mr-1"></i>
                                         <strong>Regra oficial da Meta:</strong> para iniciar conversas automáticas fora da janela de 24h (lembretes de vacina, banho e tosa, consultas e aniversário), a Meta exige modelos (templates) previamente aprovados.
                                         Telefones dos tutores com ou sem parênteses (ex.: <code>(44) 99999-9999</code>) são convertidos automaticamente para o formato internacional exigido pela Meta (<code>5544999999999</code>).
                                         @if(\Illuminate\Support\Facades\Route::has('vaccination-center.index'))
                                             <div class="mt-2">
-                                                <a href="{{ route('vaccination-center.index', ['tab' => 'configuracoes']) }}#meta-templates-card" class="btn btn-xs btn-outline-success">
+                                                <a href="{{ route('vaccination-center.index', ['tab' => 'configuracoes']) }}#meta-templates-card"
+                                                   class="btn btn-sm btn-success"
+                                                   style="color: #ffffff !important; text-decoration: none; font-weight: 500;">
                                                     <i class="fas fa-cloud-upload-alt mr-1"></i> Gerenciar e Exportar Modelos para a Meta
                                                 </a>
                                             </div>
@@ -364,9 +371,44 @@
                                     </div>
                                 </div>
                             </div>
+
+                            {{-- TAB AJUDA (GUIA PDF WHATSAPP CLOUD API) --}}
+                            <div class="tab-pane fade" id="ajuda" role="tabpanel" aria-labelledby="ajuda-tab">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 8px;">
+                                    <div>
+                                        <h6 class="mb-0 font-weight-bold text-success">
+                                            <i class="fas fa-file-pdf mr-1"></i> Guia Passo a Passo: Configuração WhatsApp Cloud API (Meta)
+                                        </h6>
+                                        <small class="text-muted">Manual integrado ao sistema com todas as etapas para configurar o número, gerar o Token Permanente e ativar o envio oficial.</small>
+                                    </div>
+                                    <div class="d-flex flex-wrap" style="gap: 6px;">
+                                        <a href="{{ route('configuracoes.notificacoes.ajuda-whatsapp-pdf') }}"
+                                           target="_blank"
+                                           rel="noopener"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           style="text-decoration: none;">
+                                            <i class="fas fa-external-link-alt mr-1"></i> Abrir em Nova Aba
+                                        </a>
+                                        <a href="{{ route('configuracoes.notificacoes.ajuda-whatsapp-pdf', ['download' => 1]) }}"
+                                           class="btn btn-sm btn-success"
+                                           style="color: #ffffff !important; text-decoration: none;">
+                                            <i class="fas fa-download mr-1"></i> Baixar PDF
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div class="border rounded bg-light" style="overflow: hidden;">
+                                    <iframe id="whatsapp-help-pdf-frame"
+                                            title="Guia de Configuração WhatsApp Cloud API (Meta)"
+                                            data-src="{{ route('configuracoes.notificacoes.ajuda-whatsapp-pdf') }}#view=FitH"
+                                            src=""
+                                            style="width: 100%; height: 75vh; min-height: 620px; border: 0; display: block;">
+                                    </iframe>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="mt-4">
+                        <div class="mt-4" id="notification-save-bar">
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-save mr-1"></i> Salvar Configurações
                             </button>
@@ -390,6 +432,23 @@
             fields[i].style.display = fields[i].dataset.provider === selected ? 'block' : 'none';
         }
     }
+
+    function handleActiveTab(targetSelector) {
+        var saveBar = document.getElementById('notification-save-bar');
+        var isHelpTab = targetSelector === '#ajuda';
+
+        if (saveBar) {
+            saveBar.style.display = isHelpTab ? 'none' : 'block';
+        }
+
+        if (isHelpTab) {
+            var iframe = document.getElementById('whatsapp-help-pdf-frame');
+            if (iframe && !iframe.getAttribute('src')) {
+                iframe.setAttribute('src', iframe.getAttribute('data-src'));
+            }
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         var selects = document.querySelectorAll('.provider-select');
         for (var i = 0; i < selects.length; i++) {
@@ -397,6 +456,26 @@
             selects[i].addEventListener('change', function() {
                 toggleProviderFields(this.dataset.group);
             });
+        }
+
+        var tabLinks = document.querySelectorAll('#notificationTabs a[data-toggle="tab"]');
+        for (var j = 0; j < tabLinks.length; j++) {
+            tabLinks[j].addEventListener('click', function() {
+                handleActiveTab(this.getAttribute('href'));
+            });
+        }
+
+        if (window.jQuery) {
+            window.jQuery('#notificationTabs a[data-toggle="tab"]').on('shown.bs.tab', function(e) {
+                handleActiveTab(e.target.getAttribute('href'));
+            });
+        }
+
+        if (window.location.hash === '#ajuda') {
+            var helpTab = document.getElementById('ajuda-tab');
+            if (helpTab) {
+                helpTab.click();
+            }
         }
     });
 })();

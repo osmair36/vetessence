@@ -2,6 +2,17 @@
 
 ## [Não versionado] — 2026-12-08
 
+## [v1.25.0] — 2026-12-08
+
+### Ajustes na Tela de Notificações e Guia Integrado WhatsApp Cloud API (PDF)
+- **Correção visual de contraste no botão "Gerenciar e Exportar Modelos para a Meta" (`configuracoes/notificacoes/index.blade.php`)**:
+  - Removida a interferência do estilo `.alert a` do AdminLTE (que deixava o texto do botão branco/invisível até passar o mouse sobre ele), adotando painel neutro (`bg-light border rounded`) e botão verde sólido de alto contraste sempre visível (`btn-success`).
+  - Aplicado o mesmo ajuste preventivo de contraste no aviso de credenciais em `vaccination-center/_meta-templates-card.blade.php`.
+- **Nova aba "Ajuda" integrada com o Guia PDF de Configuração WhatsApp Cloud API (Meta)**:
+  - Integrado o documento [Guia_Configuracao_WhatsApp_Cloud_API.pdf](resources/docs/guides/Guia_Configuracao_WhatsApp_Cloud_API.pdf) ao sistema com rota autenticada `GET /configuracoes/notificacoes/ajuda-whatsapp-pdf` (`NotificationConfigController::helpWhatsAppPdf`), suportando visualização inline e download (`?download=1`).
+  - Adicionada a 4ª aba **Ajuda** após **WhatsApp** na tela **Configurações > Notificações**, exibindo o PDF diretamente na tela com botões **Abrir em Nova Aba** e **Baixar PDF**.
+- **Instalador Windows**:
+  - Gerado novo executável `installer/dist/AmigoBicho-Instalador-v1.25.0.exe`.
 ## [v1.24.0] — 2026-12-08
 
 ### WhatsApp Cloud API (Meta): Modelos Oficiais (Templates), Exportação e Normalização de Telefones
