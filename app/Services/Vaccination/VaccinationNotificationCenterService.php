@@ -11,6 +11,7 @@ use App\Models\Vaccination;
 use App\Models\VaccinationReminder;
 use App\Services\Notification\NotificationChannel;
 use App\Services\Notification\NotificationService;
+use App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\QueryException;
@@ -1526,22 +1527,57 @@ class VaccinationNotificationCenterService
 
     /**
      * Executa o envio real atraves do NotificationService existente e registra em NotificationLog.
+     * Quando o provedor ativo for Meta WhatsApp Cloud API com Templates habilitados, envia via type="template".
      * Nunca assume status "delivered" apenas pela aceitacao da API — registra "sent_to_api".
      */
     protected function transmitReminder(VaccinationReminder $reminder): bool
     {
         $destination = (string) $reminder->destination;
         $message = (string) $reminder->message_body;
+        $metaTemplateUsed = null;
 
         try {
-            $sendResult = $this->notificationService->send(
-                NotificationChannel::WhatsApp,
-                $destination,
-                $message
-            );
+            $metaService = app(MetaWhatsAppTemplateService::class);
+            if ($metaService->isTemplatesModeEnabled()) {
+                $settings = $this->getSettings();
+                $slotKey = $this->resolveMetaSlotKeyForReminder($reminder, $metaService);
+                $registry = $metaService->getRegistry($settings);
+                $entry = $registry[$slotKey] ?? null;
+
+                if ($entry && !empty($entry['meta_name'])) {
+                    $replacements = $this->buildPlaceholderValuesForReminder($reminder);
+                    $bodyParams = $metaService->buildBodyParameters(
+                        $slotKey,
+                        $replacements,
+                        $settings[$slotKey] ?? null
+                    );
+                    $metaTemplateUsed = $entry['meta_name'];
+
+                    $sendResult = $this->notificationService->sendWhatsAppTemplate(
+                        $destination,
+                        $entry['meta_name'],
+                        $bodyParams,
+                        $message,
+                        $entry['language'] ?? null
+                    );
+                } else {
+                    $sendResult = $this->notificationService->send(
+                        NotificationChannel::WhatsApp,
+                        $destination,
+                        $message
+                    );
+                }
+            } else {
+                $sendResult = $this->notificationService->send(
+                    NotificationChannel::WhatsApp,
+                    $destination,
+                    $message
+                );
+            }
         } catch (\Throwable $e) {
             Log::error('Vaccination reminder WhatsApp exception', [
                 'reminder_id' => $reminder->id,
+                'meta_template' => $metaTemplateUsed,
                 'error' => $e->getMessage(),
             ]);
             $sendResult = \App\Services\Notification\NotificationResult::failed('exception', $e->getMessage());
@@ -1553,6 +1589,9 @@ class VaccinationNotificationCenterService
             default => 'vaccine_reminder_',
         };
         $logType = $logPrefix . $reminder->reminder_type;
+        $loggedMessage = $metaTemplateUsed
+            ? "[Template Meta: {$metaTemplateUsed}]\n{$message}"
+            : $message;
 
         if ($sendResult->success) {
             $reminder->update([
@@ -1571,7 +1610,7 @@ class VaccinationNotificationCenterService
                 'destination' => $destination,
                 'sent_at' => now(),
                 'status' => VaccinationReminder::STATUS_SENT_TO_API,
-                'message' => $message,
+                'message' => $loggedMessage,
                 'error_message' => null,
                 'branch_id' => $reminder->branch_id,
             ]);
@@ -1594,12 +1633,122 @@ class VaccinationNotificationCenterService
             'destination' => $destination,
             'sent_at' => now(),
             'status' => VaccinationReminder::STATUS_FAILED,
-            'message' => $message,
+            'message' => $loggedMessage,
             'error_message' => $errorMsg,
             'branch_id' => $reminder->branch_id,
         ]);
 
         return false;
+    }
+
+    protected function resolveMetaSlotKeyForReminder(
+        VaccinationReminder $reminder,
+        MetaWhatsAppTemplateService $metaService
+    ): string {
+        $type = (string) $reminder->reminder_type;
+        if ($type === VaccinationReminder::TYPE_MANUAL && $reminder->vaccination) {
+            $type = $this->resolveReminderTypeForVaccination($reminder->vaccination);
+        }
+
+        return $metaService->slotKeyForReminderType($type, $reminder->category);
+    }
+
+    /**
+     * Monta o mapa de placeholders do lembrete para preenchimento posicional ({{1}}, {{2}}...) na Meta Cloud API.
+     *
+     * @return array<string, string>
+     */
+    protected function buildPlaceholderValuesForReminder(VaccinationReminder $reminder): array
+    {
+        $reminder->loadMissing([
+            'vaccination.pet',
+            'appointment.pet',
+            'appointment.services.service',
+            'appointment.groomer',
+            'appointment.vet',
+            'pet',
+            'tutor',
+        ]);
+
+        $tutor = $reminder->tutor;
+        $pet = $reminder->pet ?? $reminder->vaccination?->pet ?? $reminder->appointment?->pet;
+        $clinicName = function_exists('branding')
+            ? (branding('clinic_name') ?: 'Clínica Veterinária Amigo Bicho')
+            : 'Clínica Veterinária Amigo Bicho';
+
+        $tutorName = $tutor ? trim((string) ($tutor->getRawOriginal('name') ?: $tutor->name)) : 'Tutor';
+        $petName = trim((string) ($pet?->name ?? 'Pet'));
+
+        $replacements = [
+            '{NOME_TUTOR}' => $tutorName ?: 'Tutor',
+            '{NOME_ANIMAL}' => $petName ?: 'Pet',
+            '{CLINICA}' => $clinicName,
+            '{NOME_CLINICA}' => $clinicName,
+        ];
+
+        if ($reminder->vaccination) {
+            $vac = $reminder->vaccination;
+            $recordType = $vac->record_type ?? Vaccination::TYPE_VACCINE;
+            $recordTypeLabel = $vac->record_type_label;
+            $vaccineDisplay = trim((string) ($vac->vaccine ?? ''));
+
+            if ($vac->sequence_number && $vac->sequence_total) {
+                $doseStage = "{$vac->sequence_number}ª dose ({$vac->sequence_number}/{$vac->sequence_total})";
+                if (!str_contains($vaccineDisplay, "{$vac->sequence_number}/{$vac->sequence_total}")) {
+                    $vaccineDisplay .= " — {$doseStage}";
+                }
+            }
+
+            if ($recordType !== Vaccination::TYPE_VACCINE && $vaccineDisplay !== '' && !str_starts_with(mb_strtolower($vaccineDisplay), mb_strtolower($recordTypeLabel))) {
+                $vaccineDisplay = "{$recordTypeLabel}: {$vaccineDisplay}";
+            }
+
+            $dueDate = $vac->effective_due_date ?? $reminder->reference_date ?? $reminder->scheduled_date;
+
+            $replacements['{NOME_VACINA}'] = $vaccineDisplay ?: $recordTypeLabel;
+            $replacements['{TIPO_REGISTRO}'] = $recordTypeLabel;
+            $replacements['{ETAPA_DOSE}'] = ($vac->sequence_number && $vac->sequence_total)
+                ? "{$vac->sequence_number}ª dose ({$vac->sequence_number}/{$vac->sequence_total})"
+                : trim((string) ($vac->dose ?? ''));
+            $replacements['{DATA_VACINACAO}'] = $dueDate ? Carbon::parse($dueDate)->format('d/m/Y') : '';
+            $replacements['{LABORATORIO}'] = trim((string) ($vac->laboratory ?? ''));
+            $replacements['{DATA_APLICACAO}'] = $vac->date ? $vac->date->format('d/m/Y') : '';
+        }
+
+        if ($pet) {
+            $ageYears = $pet->birth_date ? (int) $pet->birth_date->diffInYears(Carbon::today()) : null;
+            $ageLabel = match (true) {
+                $ageYears === null => '-',
+                $ageYears <= 0 => 'menos de 1 ano',
+                $ageYears === 1 => '1 aninho',
+                default => "{$ageYears} anos",
+            };
+            $replacements['{DATA_NASCIMENTO}'] = $pet->birth_date ? $pet->birth_date->format('d/m/Y') : '';
+            $replacements['{IDADE_ANIMAL}'] = $ageLabel;
+        }
+
+        if ($reminder->appointment) {
+            $appt = $reminder->appointment;
+            $serviceNames = $appt->services
+                ->map(fn ($as) => $as->service?->name)
+                ->filter()
+                ->unique()
+                ->implode(', ');
+            if ($serviceNames === '') {
+                $serviceNames = trim((string) ($appt->reason ?: 'Banho e Tosa'));
+            }
+            $timeFormatted = $appt->time
+                ? (is_string($appt->time) ? substr($appt->time, 0, 5) : $appt->time->format('H:i'))
+                : 'horário a confirmar';
+
+            $replacements['{DATA_AGENDAMENTO}'] = $appt->date ? $appt->date->format('d/m/Y') : '';
+            $replacements['{HORARIO_AGENDAMENTO}'] = $timeFormatted;
+            $replacements['{SERVICO_BANHO_TOSA}'] = $serviceNames;
+            $replacements['{PACOTE_BANHO_TOSA}'] = '';
+            $replacements['{PROFISSIONAL}'] = trim((string) ($appt->groomer?->name ?? $appt->vet?->name ?? 'Equipe de Estética'));
+        }
+
+        return $replacements;
     }
 
     /**

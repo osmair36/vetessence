@@ -837,6 +837,8 @@
                 </div>
             </form>
 
+            @include('vaccination-center._meta-templates-card')
+
             <hr>
             <div class="d-flex align-items-center flex-wrap">
                 <form action="{{ route('vaccination-center.run-now') }}" method="POST" class="mr-2 mb-2">

@@ -303,14 +303,49 @@
                                         <label>Access Token (permanente)</label>
                                         <input type="password" name="whatsapp_cloudapi_access_token" class="form-control" value="{{ notification_config('whatsapp_cloudapi_access_token', '') }}" placeholder="EAAx...ZD">
                                     </div>
-                                    <div class="form-group">
-                                        <label>Phone Number ID</label>
-                                        <input type="text" name="whatsapp_cloudapi_phone_number_id" class="form-control" value="{{ notification_config('whatsapp_cloudapi_phone_number_id', '') }}" placeholder="ID do número de telefone">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label>Phone Number ID</label>
+                                                <input type="text" name="whatsapp_cloudapi_phone_number_id" class="form-control" value="{{ notification_config('whatsapp_cloudapi_phone_number_id', '') }}" placeholder="ID do número de telefone (ex.: 105948372615029)">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label>WABA ID <small class="text-muted">(ID da Conta WhatsApp Business)</small></label>
+                                                <input type="text" name="whatsapp_cloudapi_waba_id" class="form-control" value="{{ notification_config('whatsapp_cloudapi_waba_id', '') }}" placeholder="Opcional — necessário para exportar modelos para a Meta">
+                                            </div>
+                                        </div>
                                     </div>
-                                    <small class="text-muted">
-                                        <i class="fas fa-info-circle mr-1"></i>
-                                        Crie um aplicativo Meta Business, adicione o produto WhatsApp, gere um token de acesso permanente e copie o Phone Number ID.
-                                    </small>
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <div class="form-group">
+                                                <label>Modo de Envio para Notificações Automáticas</label>
+                                                <select name="whatsapp_cloudapi_use_templates" class="form-control">
+                                                    <option value="1" {{ notification_config('whatsapp_cloudapi_use_templates', '0') === '1' ? 'selected' : '' }}>Usar Modelos Oficiais Aprovados (Templates) — Recomendado para produção</option>
+                                                    <option value="0" {{ notification_config('whatsapp_cloudapi_use_templates', '0') !== '1' ? 'selected' : '' }}>Texto Livre (somente testes ou dentro da janela de 24h)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label>Idioma dos Templates</label>
+                                                <input type="text" name="whatsapp_cloudapi_template_language" class="form-control" value="{{ notification_config('whatsapp_cloudapi_template_language', 'pt_BR') }}" placeholder="pt_BR">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-light border small mb-2">
+                                        <i class="fas fa-info-circle text-info mr-1"></i>
+                                        <strong>Regra oficial da Meta:</strong> para iniciar conversas automáticas fora da janela de 24h (lembretes de vacina, banho e tosa, consultas e aniversário), a Meta exige modelos (templates) previamente aprovados.
+                                        Telefones dos tutores com ou sem parênteses (ex.: <code>(44) 99999-9999</code>) são convertidos automaticamente para o formato internacional exigido pela Meta (<code>5544999999999</code>).
+                                        @if(\Illuminate\Support\Facades\Route::has('vaccination-center.index'))
+                                            <div class="mt-2">
+                                                <a href="{{ route('vaccination-center.index', ['tab' => 'configuracoes']) }}#meta-templates-card" class="btn btn-xs btn-outline-success">
+                                                    <i class="fas fa-cloud-upload-alt mr-1"></i> Gerenciar e Exportar Modelos para a Meta
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
                                 </div>
 
                                 <div class="provider-fields" data-provider="twilio" data-group="whatsapp" style="display:none;">

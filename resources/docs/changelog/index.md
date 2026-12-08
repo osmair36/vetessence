@@ -1,7 +1,23 @@
 # Changelog
 
-## [Não versionado] — 2026-12-07
+## [Não versionado] — 2026-12-08
 
+## [v1.24.0] — 2026-12-08
+
+### WhatsApp Cloud API (Meta): Modelos Oficiais (Templates), Exportação e Normalização de Telefones
+- **Suporte nativo a Modelos Aprovados (`type: "template"`) na WhatsApp Cloud API (`CloudApiProvider`, `NotificationService`)**:
+  - Implementado `CloudApiProvider::sendTemplate()` e `NotificationService::sendWhatsAppTemplate()`, permitindo disparos oficiais fora da janela de 24 horas (lembretes de vacinas/preventivos, banho e tosa, aniversariantes e lembretes de consulta) no formato exigido pela Meta (`type: "template"`, `language.code = pt_BR`, `components[0].parameters`).
+  - Sanitização automática de parâmetros de template (remoção de quebras de linha, tabs e espaços múltiplos que causam erro `#132018` na Meta) e extração detalhada do código/mensagem de erro da Meta nos logs de notificação.
+  - Novos campos em **Configurações > Notificações (aba WhatsApp — Cloud API Meta)**: `WABA ID`, seletor de **Modo de Envio** (`Modelos Oficiais Aprovados` vs `Texto Livre`) e **Idioma dos Templates** (`pt_BR`).
+- **Gerenciador e Exportador de Templates para a Meta (`MetaWhatsAppTemplateService`, `VaccinationCenterController`)**:
+  - Novo painel **"Modelos Oficiais na Meta (WhatsApp Cloud API)"** em **Central de Notificações > Configurações e Modelos**.
+  - Conversor automático de placeholders internos (`{NOME_TUTOR}`, `{NOME_ANIMAL}`, `{NOME_VACINA}`, `{DATA_VACINACAO}`, `{SERVICO_BANHO_TOSA}`, etc.) para o padrão posicional da Meta (`{{1}}`, `{{2}}`, ...), com geração automática de `example.body_text` e validação preventiva das regras da Meta.
+  - Botões de **Exportar 1 ou Todos os modelos diretamente para a Meta** (`POST /{WABA_ID}/message_templates`), **Atualizar Status na Meta** (`GET /{WABA_ID}/message_templates` → `APPROVED` / `PENDING` / `REJECTED`), edição de nomes/categorias (`UTILITY` / `MARKETING`) e botão **Copiar formato Meta** para cadastro manual no WhatsApp Manager.
+- **Normalização unificada de telefones para o padrão E.164 da Meta (`WhatsAppPhoneNormalizer`)**:
+  - Centralizada a higienização de números de telefone em `WhatsAppPhoneNormalizer` (usado por `Tutor::normalizedWhatsAppPhone()`, `CloudApiProvider`, `VaccinationReminderController` e `SendAppointmentReminders`).
+  - Remove automaticamente parênteses `()`, hífens, espaços, `+` e zeros à esquerda do DDD (ex.: `(44) 99910-2641` ou `(044) 9721-9047`), garante o DDI `55` em números brasileiros de 10/11 dígitos (incluindo DDD `55`), suporta números internacionais de fronteira (ex.: Paraguai `(595) 999332379` → `595999332379`) e bloqueia números sem DDD antes de acionar a API da Meta.
+- **Testes automatizados**:
+  - Nova suíte `tests/Feature/WhatsAppMetaTemplatesTest.php` cobrindo normalização de telefones, envio `type: "template"`, exportação/sincronização via Graph API e integração com a Central de Notificações.
 ## [v1.23.0] — 2026-12-07
 
 ### Cálculo Automático de Validade no Certificado Sanitário / CVI

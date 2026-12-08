@@ -7,6 +7,7 @@ use App\Models\Pet;
 use App\Models\Tutor;
 use App\Models\Vaccination;
 use App\Models\VaccinationReminder;
+use App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService;
 use App\Services\Vaccination\VaccinationNotificationCenterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,6 +43,12 @@ class VaccinationCenterController extends Controller
         $stats = $this->service->getDashboardStats();
         $settings = $this->service->getSettings();
         $canManageSettings = Gate::allows('configuracoes');
+
+        $metaTemplateService = app(MetaWhatsAppTemplateService::class);
+        $metaTemplates = $canManageSettings ? $metaTemplateService->getRegistry($settings) : [];
+        $metaTemplatesEnabled = $metaTemplateService->isTemplatesModeEnabled();
+        $metaHasCredentials = $metaTemplateService->hasMetaManagementCredentials();
+        $metaLanguage = $metaTemplateService->getLanguage();
 
         $vaccinations = null;
         $birthdays = null;
@@ -133,6 +140,10 @@ class VaccinationCenterController extends Controller
             'stats',
             'settings',
             'canManageSettings',
+            'metaTemplates',
+            'metaTemplatesEnabled',
+            'metaHasCredentials',
+            'metaLanguage',
             'vaccinations',
             'birthdays',
             'groomings',
@@ -572,6 +583,69 @@ class VaccinationCenterController extends Controller
 
         return redirect()->route('vaccination-center.index', ['tab' => 'configuracoes'])
             ->with('success', 'Configurações da Central de Lembretes e modelos de mensagens salvos com sucesso!');
+    }
+
+    /**
+     * Salva nomes e categorias dos modelos vinculados à WhatsApp Cloud API (Meta).
+     */
+    public function saveMetaTemplates(Request $request, MetaWhatsAppTemplateService $metaService)
+    {
+        Gate::authorize('configuracoes');
+
+        $validated = $request->validate([
+            'meta_templates' => 'required|array',
+            'meta_templates.*.meta_name' => 'required|string|min:2|max:512',
+            'meta_templates.*.category' => 'required|in:UTILITY,MARKETING',
+        ]);
+
+        $metaService->saveRegistryConfig($validated['meta_templates'], $this->service->getSettings());
+
+        return redirect()->to(route('vaccination-center.index', ['tab' => 'configuracoes']) . '#meta-templates-card')
+            ->with('success', 'Mapeamento dos modelos da Meta (WhatsApp Cloud API) salvo com sucesso!');
+    }
+
+    /**
+     * Exporta 1 ou todos os modelos do sistema diretamente para a conta WABA da Meta via Graph API.
+     */
+    public function exportMetaTemplates(Request $request, MetaWhatsAppTemplateService $metaService)
+    {
+        Gate::authorize('configuracoes');
+
+        $settings = $this->service->getSettings();
+        $slot = trim((string) $request->input('slot', ''));
+
+        if ($slot !== '') {
+            $res = $metaService->exportSlotToMeta($slot, $settings[$slot] ?? null);
+
+            return redirect()->to(route('vaccination-center.index', ['tab' => 'configuracoes']) . '#meta-templates-card')
+                ->with($res['ok'] ? 'success' : 'error', $res['message']);
+        }
+
+        $summary = $metaService->exportAllToMeta($settings);
+        $msg = "Exportação para a Meta concluída: {$summary['created']} criado(s), {$summary['existing']} já existente(s) sincronizado(s), {$summary['failed']} falha(s).";
+
+        if ($summary['failed'] > 0) {
+            $firstError = collect($summary['results'])->first(fn ($r) => !$r['ok'])['message'] ?? '';
+            if ($firstError) {
+                $msg .= " Detalhe: {$firstError}";
+            }
+        }
+
+        return redirect()->to(route('vaccination-center.index', ['tab' => 'configuracoes']) . '#meta-templates-card')
+            ->with($summary['failed'] === 0 ? 'success' : 'warning', $msg);
+    }
+
+    /**
+     * Consulta e sincroniza os status de aprovação (APPROVED / PENDING / REJECTED) diretamente da Meta.
+     */
+    public function syncMetaTemplates(MetaWhatsAppTemplateService $metaService)
+    {
+        Gate::authorize('configuracoes');
+
+        $res = $metaService->syncStatusesFromMeta();
+
+        return redirect()->to(route('vaccination-center.index', ['tab' => 'configuracoes']) . '#meta-templates-card')
+            ->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     /**

@@ -55,6 +55,42 @@ class NotificationService
         };
     }
 
+    /**
+     * Envia via Template Oficial da Meta quando Cloud API + Templates estiver ativo;
+     * caso contrário, faz fallback automático para texto livre no provedor configurado.
+     *
+     * @param  array<int, string>  $bodyParameters
+     */
+    public function sendWhatsAppTemplate(
+        string $destination,
+        string $templateName,
+        array $bodyParameters = [],
+        ?string $fallbackTextMessage = null,
+        ?string $languageCode = null
+    ): NotificationResult {
+        $provider = $this->resolveWhatsAppProvider();
+
+        if (!$provider) {
+            return NotificationResult::failed('none', 'No provider configured for whatsapp');
+        }
+
+        if ($provider instanceof CloudApiProvider && $provider->usesTemplates()) {
+            return $provider->sendTemplate(
+                $destination,
+                $templateName,
+                $languageCode ?: $provider->getDefaultLanguage(),
+                $bodyParameters
+            );
+        }
+
+        $from = branding('clinic_name', config('app.name'));
+        $text = $fallbackTextMessage !== null && trim($fallbackTextMessage) !== ''
+            ? $fallbackTextMessage
+            : implode(' — ', array_filter($bodyParameters, fn ($v) => trim((string) $v) !== ''));
+
+        return $provider->send($from, $destination, $text);
+    }
+
     public function resolveEmailProvider(): ?EmailProvider
     {
         $provider = notification_config('email_provider', '');
@@ -133,6 +169,9 @@ class NotificationService
             'cloudapi' => new CloudApiProvider([
                 'access_token' => notification_config('whatsapp_cloudapi_access_token', ''),
                 'phone_number_id' => notification_config('whatsapp_cloudapi_phone_number_id', ''),
+                'waba_id' => notification_config('whatsapp_cloudapi_waba_id', ''),
+                'use_templates' => notification_config('whatsapp_cloudapi_use_templates', '0'),
+                'template_language' => notification_config('whatsapp_cloudapi_template_language', 'pt_BR'),
             ]),
             'twilio' => new TwilioWhatsAppProvider([
                 'account_sid' => notification_config('whatsapp_twilio_account_sid', ''),

@@ -479,6 +479,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('reminders/{vaccinationReminder}/reprocess', [\App\Http\Controllers\VaccinationCenterController::class, 'reprocess'])->name('reprocess');
         Route::post('tutors/{tutor}/opt-in', [\App\Http\Controllers\VaccinationCenterController::class, 'updateTutorOptIn'])->name('tutor-opt-in');
         Route::put('settings', [\App\Http\Controllers\VaccinationCenterController::class, 'updateSettings'])->name('settings.update');
+        Route::put('meta-templates', [\App\Http\Controllers\VaccinationCenterController::class, 'saveMetaTemplates'])->name('meta-templates.save');
+        Route::post('meta-templates/export', [\App\Http\Controllers\VaccinationCenterController::class, 'exportMetaTemplates'])->name('meta-templates.export');
+        Route::post('meta-templates/sync', [\App\Http\Controllers\VaccinationCenterController::class, 'syncMetaTemplates'])->name('meta-templates.sync');
         Route::post('run-now', [\App\Http\Controllers\VaccinationCenterController::class, 'runNow'])->name('run-now');
     });
 

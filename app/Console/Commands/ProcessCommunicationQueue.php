@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\CommunicationQueue;
 use App\Services\Notification\NotificationChannel;
 use App\Services\Notification\NotificationService;
+use App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService;
 use Illuminate\Console\Command;
 
 class ProcessCommunicationQueue extends Command
@@ -44,12 +45,45 @@ class ProcessCommunicationQueue extends Command
                 $subject = $template?->subject ?? 'Comunicação';
             }
 
-            $result = $notificationService->send(
-                $channel,
-                $item->destination,
-                $item->message_content,
-                $subject
-            );
+            $metaService = app(MetaWhatsAppTemplateService::class);
+            $template = $item->template;
+
+            if (
+                $channel === NotificationChannel::WhatsApp
+                && $metaService->isTemplatesModeEnabled()
+                && $template?->type === 'appointment_reminder'
+            ) {
+                $entry = $metaService->getRegistry()['appointment_reminder'] ?? null;
+                $tutorName = trim((string) ($item->tutor?->getRawOriginal('name') ?: $item->tutor?->name ?: 'Tutor'));
+                $petName = trim((string) ($item->pet?->name ?? 'Pet'));
+                preg_match('/(\d{2}\/\d{2}\/\d{4})/', (string) $item->message_content, $dateMatch);
+                preg_match('/(\d{2}:\d{2})/', (string) $item->message_content, $timeMatch);
+                $clinicName = branding('clinic_name', 'Clínica Veterinária Amigo Bicho');
+
+                $params = $metaService->buildBodyParameters('appointment_reminder', [
+                    '{NOME_TUTOR}' => $tutorName,
+                    '{NOME_ANIMAL}' => $petName,
+                    '{DATA_AGENDAMENTO}' => $dateMatch[1] ?? now()->format('d/m/Y'),
+                    '{HORARIO_AGENDAMENTO}' => $timeMatch[1] ?? '-',
+                    '{CLINICA}' => $clinicName,
+                    '{NOME_CLINICA}' => $clinicName,
+                ]);
+
+                $result = $notificationService->sendWhatsAppTemplate(
+                    $item->destination,
+                    $entry['meta_name'] ?? 'amigo_bicho_lembrete_consulta',
+                    $params,
+                    $item->message_content,
+                    $entry['language'] ?? null
+                );
+            } else {
+                $result = $notificationService->send(
+                    $channel,
+                    $item->destination,
+                    $item->message_content,
+                    $subject
+                );
+            }
 
             if ($result->success) {
                 $item->update(['sent_at' => now(), 'status' => 'sent']);

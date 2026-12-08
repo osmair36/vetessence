@@ -105,7 +105,7 @@ class VaccinationReminderController extends Controller
 
         $channel = $vaccinationReminder->channel ?? 'email';
         $destination = match ($channel) {
-            'whatsapp' => $tutor->phone,
+            'whatsapp' => $tutor->normalizedWhatsAppPhone(),
             'sms' => $tutor->phone,
             default => $tutor->email,
         };
@@ -140,12 +140,39 @@ class VaccinationReminderController extends Controller
             "Att,\nAmigo Bicho";
 
         $service = app(NotificationService::class);
-        $result = $service->send(
-            NotificationChannel::from($channel),
-            $destination,
-            $message,
-            "Lembrete de Vacina - {$vaccinationReminder->pet->name}"
-        );
+        $metaService = app(\App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService::class);
+
+        if ($channel === 'whatsapp' && $metaService->isTemplatesModeEnabled()) {
+            $slotKey = $metaService->slotKeyForReminderType(
+                (string) ($vaccinationReminder->reminder_type ?: VaccinationReminder::TYPE_DUE_TODAY),
+                $vaccinationReminder->category
+            );
+            $entry = $metaService->getRegistry()[$slotKey] ?? null;
+            $clinicName = branding('clinic_name', 'Clínica Veterinária Amigo Bicho');
+            $replacements = [
+                '{NOME_TUTOR}' => trim((string) ($tutor->getRawOriginal('name') ?: $tutor->name)),
+                '{NOME_ANIMAL}' => trim((string) ($vaccinationReminder->pet->name ?? 'Pet')),
+                '{NOME_VACINA}' => trim((string) ($vaccinationReminder->vaccination->vaccine ?? 'Vacina')),
+                '{DATA_VACINACAO}' => $vaccinationReminder->scheduled_date ? $vaccinationReminder->scheduled_date->format('d/m/Y') : '',
+                '{CLINICA}' => $clinicName,
+                '{NOME_CLINICA}' => $clinicName,
+            ];
+            $params = $metaService->buildBodyParameters($slotKey, $replacements);
+            $result = $service->sendWhatsAppTemplate(
+                $destination,
+                $entry['meta_name'] ?? 'amigo_bicho_vacina_hoje',
+                $params,
+                $message,
+                $entry['language'] ?? null
+            );
+        } else {
+            $result = $service->send(
+                NotificationChannel::from($channel),
+                $destination,
+                $message,
+                "Lembrete de Vacina - {$vaccinationReminder->pet->name}"
+            );
+        }
 
         if ($result->success) {
             $vaccinationReminder->update([

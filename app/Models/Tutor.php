@@ -57,27 +57,14 @@ class Tutor extends Authenticatable
     ];
 
     /**
-     * Normaliza telefone brasileiro para envio WhatsApp (retorna null se invalido).
+     * Normaliza telefone brasileiro/internacional para o padrão da WhatsApp Cloud API (somente dígitos + DDI).
      */
     public function normalizedWhatsAppPhone(): ?string
     {
-        $candidates = array_filter([$this->phone, $this->phone_secondary]);
-        foreach ($candidates as $raw) {
-            $digits = preg_replace('/\D/', '', (string) $raw);
-            if (!$digits) {
-                continue;
-            }
-            $digits = ltrim($digits, '0');
-            // 10 ou 11 digitos (DDD + numero BR)
-            if (strlen($digits) === 10 || strlen($digits) === 11) {
-                return '55' . $digits;
-            }
-            // 12 ou 13 digitos ja com DDI 55
-            if ((strlen($digits) === 12 || strlen($digits) === 13) && str_starts_with($digits, '55')) {
-                return $digits;
-            }
-        }
-        return null;
+        return \App\Services\Notification\WhatsApp\WhatsAppPhoneNormalizer::normalizeFirst([
+            $this->phone,
+            $this->phone_secondary,
+        ]);
     }
 
     public function hasValidWhatsAppPhone(): bool
