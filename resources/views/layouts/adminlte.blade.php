@@ -519,12 +519,13 @@
                     $navGroomTotalBadge = $navGroomTodayCount;
                 @endphp
                 <li class="nav-item dropdown">
-                    <a class="nav-link" data-toggle="dropdown" href="#" title="Lembretes de Banho & Tosa e Pacotes">
-                        <i class="fas fa-bell {{ $navGroomTodayCount > 0 ? 'text-warning' : '' }}"></i>
+                    <a class="nav-link d-inline-flex align-items-center" data-toggle="dropdown" href="#" title="Lembretes de Banho e Tosa">
+                        <i class="fas fa-bell {{ $navGroomTodayCount > 0 ? 'text-warning' : '' }} mr-1"></i>
+                        <span>Lembretes de Banho e Tosa</span>
                         @if($navGroomTotalBadge > 0)
-                            <span class="badge badge-danger navbar-badge">{{ $navGroomTotalBadge }}</span>
+                            <span class="badge badge-danger ml-1">{{ $navGroomTotalBadge }}</span>
                         @elseif($navGroomTomorrowCount > 0)
-                            <span class="badge badge-info navbar-badge">{{ $navGroomTomorrowCount }}</span>
+                            <span class="badge badge-info ml-1">{{ $navGroomTomorrowCount }}</span>
                         @endif
                     </a>
                     <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
@@ -546,9 +547,18 @@
                     </div>
                 </li>
                 @endif
+                @php
+                    $navUser = Auth::user();
+                    $navUserLogin = $navUser?->email ?: ($navUser?->name ?? 'Usuário');
+                    $navCanManageUsers = $navUser && \Illuminate\Support\Facades\Gate::allows('admin') && \Illuminate\Support\Facades\Route::has('users.index');
+                    $navUserUrl = $navCanManageUsers
+                        ? route('users.index')
+                        : (\Illuminate\Support\Facades\Route::has('profile.edit') ? route('profile.edit') : '#');
+                    $navUserTitle = $navCanManageUsers ? 'Abrir Configuração de Usuários' : 'Meu Perfil';
+                @endphp
                 <li class="nav-item">
-                    <a class="nav-link" href="#">
-                        <i class="far fa-user"></i> {{ Auth::user()->name ?? 'Usuário' }}
+                    <a class="nav-link" href="{{ $navUserUrl }}" title="{{ $navUserTitle }}" id="navbar-user-login-link">
+                        <i class="far fa-user mr-1"></i> {{ $navUserLogin }}
                     </a>
                 </li>
                 @can('docs.view')

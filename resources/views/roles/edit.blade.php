@@ -76,11 +76,40 @@
                 </div>
             </div>
 
-            <div class="text-right">
-                <a href="{{ route('roles.index') }}" class="btn btn-secondary">Cancelar</a>
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-4" style="gap: 8px;">
+                <div>
+                    @if(auth()->user()?->isSuperAdmin() && $role->slug !== 'super-admin')
+                        <button type="submit"
+                                form="delete-role-form"
+                                class="btn btn-danger"
+                                @if(($role->users_count ?? 0) > 0)
+                                    disabled
+                                    title="Existem {{ $role->users_count }} usuário(s) vinculado(s) a este perfil. Reatribua-os antes de excluir."
+                                @else
+                                    onclick="return confirm('Tem certeza que deseja excluir permanentemente o perfil {{ addslashes($role->name) }}? Esta ação não pode ser desfeita.')"
+                                @endif>
+                            <i class="fas fa-trash mr-1"></i> Excluir Perfil
+                        </button>
+                        @if(($role->users_count ?? 0) > 0)
+                            <small class="text-muted ml-2">
+                                <i class="fas fa-info-circle mr-1"></i>Perfil com {{ $role->users_count }} usuário(s) vinculado(s) — reatribua antes de excluir.
+                            </small>
+                        @endif
+                    @endif
+                </div>
+                <div>
+                    <a href="{{ route('roles.index') }}" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Salvar</button>
+                </div>
             </div>
         </form>
+
+        @if(auth()->user()?->isSuperAdmin() && $role->slug !== 'super-admin')
+            <form id="delete-role-form" action="{{ route('roles.destroy', $role) }}" method="POST" class="d-none">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endif
     </div>
 </div>
 @endsection

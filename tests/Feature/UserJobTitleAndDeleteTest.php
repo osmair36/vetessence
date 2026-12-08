@@ -177,4 +177,69 @@ class UserJobTitleAndDeleteTest extends TestCase
         $this->delete(route('users.destroy', $target))->assertForbidden();
         $this->assertDatabaseHas('users', ['id' => $target->id]);
     }
+
+    public function test_super_admin_can_delete_custom_role_and_non_super_admin_is_forbidden(): void
+    {
+        $customRole = Role::create([
+            'name' => 'Estagiário Temporário',
+            'slug' => 'estagiario-temp',
+            'description' => 'Perfil de teste',
+            'guard_name' => 'web',
+        ]);
+
+        // Admin comum não vê botão Excluir Perfil na edição e recebe 403 ao tentar excluir
+        $regularAdmin = User::factory()->create([
+            'name' => 'Admin Comum',
+            'email' => 'admin2@vet.com',
+            'role_id' => $this->adminRole->id,
+            'branch_id' => $this->branch->id,
+            'is_active' => true,
+            'can_login' => true,
+        ]);
+        $regularAdmin->assignRole('admin');
+
+        $this->actingAs($regularAdmin);
+        $editAsAdmin = $this->get(route('roles.edit', $customRole));
+        $editAsAdmin->assertOk();
+        $editAsAdmin->assertDontSee('Excluir Perfil');
+
+        $this->delete(route('roles.destroy', $customRole))->assertForbidden();
+        $this->assertDatabaseHas('roles', ['id' => $customRole->id]);
+
+        // Super Administrador vê o botão Excluir Perfil na tela de Editar Perfil e consegue excluir
+        $this->actingAs($this->superAdmin);
+        $editAsSuper = $this->get(route('roles.edit', $customRole));
+        $editAsSuper->assertOk();
+        $editAsSuper->assertSee('Excluir Perfil');
+        $editAsSuper->assertSee('id="delete-role-form"', false);
+
+        // Perfil super-admin é protegido
+        $this->delete(route('roles.destroy', $this->superRole))
+            ->assertRedirect(route('roles.edit', $this->superRole))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('roles', ['id' => $this->superRole->id]);
+
+        // Perfil com usuário vinculado é bloqueado
+        $this->delete(route('roles.destroy', $this->adminRole))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('roles', ['id' => $this->adminRole->id]);
+
+        // Perfil sem usuários vinculados é excluído com sucesso
+        $this->delete(route('roles.destroy', $customRole))
+            ->assertRedirect(route('roles.index'))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('roles', ['id' => $customRole->id]);
+    }
+
+    public function test_navbar_shows_grooming_bell_label_and_clickable_user_login_shortcut(): void
+    {
+        $this->actingAs($this->superAdmin);
+
+        $response = $this->get(route('dashboard'));
+        $response->assertOk();
+        $response->assertSee('Lembretes de Banho e Tosa');
+        $response->assertSee('id="navbar-user-login-link"', false);
+        $response->assertSee('href="' . route('users.index') . '"', false);
+        $response->assertSee('super@vet.com');
+    }
 }

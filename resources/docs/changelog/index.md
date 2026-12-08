@@ -2,6 +2,18 @@
 
 ## [Não versionado] — 2026-12-08
 
+## [v1.27.0] — 2026-12-08
+
+### Exclusão de Perfis (Super Admin) + Melhorias na Barra Superior (Dashboard)
+- **Exclusão de Perfis em Perfis/Permissões (`RoleController`, `roles/edit.blade.php`, `roles/index.blade.php`)**:
+  - Adicionado botão **Excluir Perfil** na tela de **Editar Perfil** (e na listagem), visível e autorizado exclusivamente para usuários com perfil **Super Administrador** (`403` para demais perfis).
+  - Proteções garantidas: impede exclusão do perfil de sistema `super-admin` e de perfis que ainda possuam usuários vinculados.
+- **Barra superior (Navbar) — Lembretes de Banho e Tosa + Login do Usuário com Atalho (`layouts/adminlte.blade.php`)**:
+  - Adicionada a descrição textual **"Lembretes de Banho e Tosa"** junto ao ícone de sino no canto superior direito.
+  - Substituída a exibição do nome/perfil no topo pelo **Login do usuário** (`Auth::user()->email`), identificando diretamente a conta logada no momento.
+  - Transformado o campo do login no topo em **atalho clicável** direto para **Configuração de Usuários** (`route('users.index')`) para administradores (e para o próprio perfil nos demais perfis).
+- **Instalador Windows**:
+  - Gerado novo executável `installer/dist/AmigoBicho-Instalador-v1.27.0.exe`.
 ## [v1.26.0] — 2026-12-08
 
 ### Guia WhatsApp Coexistência + Campo "Função / Cargo" e Exclusão de Usuários

@@ -191,7 +191,7 @@ class RoleController extends Controller
     public function edit(Role $role)
     {
         $groupedPermissions = $this->groupedPermissions();
-        $role->load('spatiePermissions');
+        $role->load('spatiePermissions')->loadCount('users');
         return view('roles.edit', compact('role', 'groupedPermissions'));
     }
 
@@ -224,18 +224,35 @@ class RoleController extends Controller
 
     public function destroy(Role $role)
     {
-        if ($role->users()->count() > 0) {
-            return back()->with('error', 'Perfil possui usuários vinculados.');
+        abort_unless(
+            auth()->user()?->isSuperAdmin(),
+            403,
+            'Apenas usuários com perfil Super Administrador podem excluir perfis.'
+        );
+
+        if ($role->slug === 'super-admin') {
+            return redirect()->route('roles.edit', $role)
+                ->with('error', 'O perfil Super Administrador é protegido pelo sistema e não pode ser excluído.');
         }
+
+        if ($role->users()->count() > 0) {
+            return back()->with('error', 'Não é possível excluir este perfil pois existem usuários vinculados a ele. Reatribua os usuários antes de excluir.');
+        }
+
+        $roleName = $role->name;
 
         try {
             $spatieRole = SpatieRole::findByName($role->slug, 'web');
-            $spatieRole->delete();
+            if ($spatieRole->id !== $role->id) {
+                $spatieRole->delete();
+            }
         } catch (\Spatie\Permission\Exceptions\RoleDoesNotExist $e) {
             // already gone
         }
 
+        $role->spatiePermissions()->detach();
         $role->delete();
-        return redirect()->route('roles.index')->with('success', 'Perfil excluído!');
+
+        return redirect()->route('roles.index')->with('success', "Perfil \"{$roleName}\" excluído com sucesso!");
     }
 }
