@@ -2,6 +2,7 @@
 
 ## [Não versionado] — 2026-12-14
 
+## [v1.28.0] — 2026-12-14
 ## [v1.27.1] — 2026-12-14
 
 ### Limpeza do Cadastro de Funcionários
