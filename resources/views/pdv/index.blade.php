@@ -66,8 +66,8 @@
                                         <i class="fas fa-box fa-lg text-warning"></i>
                                         <p class="mb-0 mt-1 small font-weight-bold">{{ $prod->name }}</p>
                                         <span class="badge badge-warning">R$ {{ number_format($prod->sale_price ?? $prod->cost_price ?? 0, 2, ',', '.') }}</span>
-                                        @if($prod->stock_quantity !== null)
-                                        <br><small class="text-muted">Estoque: {{ $prod->stock_quantity }}</small>
+                                        @if($prod->stock !== null)
+                                        <br><small class="text-muted">Estoque: {{ (float) $prod->stock }}</small>
                                         @endif
                                     </div>
                                 </div>

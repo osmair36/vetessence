@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Models\PaymentGateway;
 use App\Services\Payment\Contracts\PaymentGatewayProvider;
+use App\Services\Payment\Providers\GenericPixPspProvider;
 use App\Services\Payment\Providers\MercadoPagoProvider;
 use App\Services\Payment\Providers\MultiplusCardProvider;
 use App\Services\Payment\Providers\PagSeguroProvider;
@@ -21,6 +22,7 @@ class PaymentGatewayProviderFactory
         'stone'       => StoneProvider::class,
         'stripe'      => StripeProvider::class,
         'pix'         => PixStaticProvider::class,
+        'pix_psp'     => GenericPixPspProvider::class,
         'multicard'   => MultiplusCardProvider::class,
         'payer'       => PayerProvider::class,
     ];

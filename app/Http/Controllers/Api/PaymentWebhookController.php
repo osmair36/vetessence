@@ -17,7 +17,7 @@ class PaymentWebhookController extends Controller
     {
         $payload = $request->all();
 
-        $result = $this->paymentService->processWebhook($gateway, $payload);
+        $result = $this->paymentService->processWebhook($gateway, $payload, $request);
 
         if ($result['success']) {
             logger()->info('Payment webhook processed', [
@@ -34,8 +34,10 @@ class PaymentWebhookController extends Controller
             ]);
         }
 
-        // Mercado Pago / PagSeguro / Stone esperam 200 mesmo para notificações
-        // que não puderam ser processadas (testes, notificações duplicadas, etc.)
+        if (!empty($result['unauthorized'])) {
+            return response()->json($result, 401);
+        }
+
         return response()->json($result);
     }
 }
