@@ -558,6 +558,11 @@
                                     <span class="text-muted small">
                                         — R$ {{ number_format((float)($prod->sale_price ?? 0), 2, ',', '.') }} • Estoque: {{ $prod->stock ?? 0 }}
                                     </span>
+                                    @if((float)($prod->stock ?? 0) <= 0 || (float)($prod->sale_price ?? 0) <= 0)
+                                        <span class="badge badge-warning ml-1" title="Para aparecer no catálogo do WhatsApp, informe preço e estoque > 0 no cadastro do produto">
+                                            {{ (float)($prod->stock ?? 0) <= 0 ? 'Sem estoque' : 'Sem preço' }}
+                                        </span>
+                                    @endif
                                 </label>
                             </div>
                         @empty

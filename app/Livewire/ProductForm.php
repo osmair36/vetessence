@@ -91,11 +91,8 @@ class ProductForm extends Component
             'expiration_date' => 'nullable|date',
             'is_active' => 'boolean',
             'available_online' => 'boolean',
+            'stock' => 'nullable|numeric|min:0',
         ];
-
-        if (!$this->productId) {
-            $rules['stock'] = 'nullable|numeric|min:0';
-        }
 
         return $rules;
     }
@@ -122,6 +119,9 @@ class ProductForm extends Component
         $this->supplier_id = (string) ($product->supplier_id ?? '');
         $this->cost_price = $product->cost_price !== null ? (string) $product->cost_price : '';
         $this->sale_price = $product->sale_price !== null ? (string) $product->sale_price : '';
+        $this->stock = $product->stock !== null
+            ? rtrim(rtrim(number_format((float) $product->stock, 4, '.', ''), '0'), '.')
+            : '0';
         $this->fractional_cost_price = $product->fractional_cost_price !== null ? (string) $product->fractional_cost_price : '';
         $this->fractional_sale_price = $product->fractional_sale_price !== null ? (string) $product->fractional_sale_price : '';
         $this->stock_unit = $product->stock_unit ?? 'un';
@@ -267,9 +267,30 @@ class ProductForm extends Component
         }
 
         if ($this->productId) {
-            unset($data['stock']);
             $product = Product::findOrFail($this->productId);
+            $oldStock = (float) ($product->stock ?? 0);
+            $newStock = (float) ($data['stock'] ?? 0);
+
             $product->update($data);
+
+            if (abs($newStock - $oldStock) > 0.0001) {
+                $branchId = auth()->user()?->branch_id
+                    ?: \App\Models\Branch::where('is_active', true)->orderByDesc('is_main')->value('id');
+                $userId = auth()->id() ?: \App\Models\User::orderBy('id')->value('id');
+
+                if ($userId) {
+                    \App\Models\StockMovement::create([
+                        'product_id' => $product->id,
+                        'branch_id' => $branchId,
+                        'user_id' => $userId,
+                        'type' => 'adjustment',
+                        'quantity' => abs($newStock - $oldStock),
+                        'unit' => $product->stock_unit ?: 'un',
+                        'balance_after' => $newStock,
+                        'notes' => sprintf('Ajuste de estoque na edição do produto (%s → %s)', $oldStock, $newStock),
+                    ]);
+                }
+            }
         } else {
             $product = Product::create($data);
         }

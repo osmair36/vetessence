@@ -163,4 +163,44 @@ class Stage2CatalogAvailabilityTest extends TestCase
             ->assertOk()
             ->assertSee('Online');
     }
+
+    public function test_editing_product_allows_updating_stock_logs_adjustment_and_makes_product_visible_in_whatsapp_catalog(): void
+    {
+        $this->actingAs($this->admin);
+
+        // Produto cadastrado sem estoque inicial (0) e marcado para WhatsApp -> oculto até ter estoque > 0
+        $product = Product::create([
+            'name' => 'Bravecto 10-20kg',
+            'sale_price' => 210.00,
+            'stock' => 0,
+            'is_active' => true,
+            'available_online' => true,
+        ]);
+
+        $catalog = app(\App\Services\OnlineOrders\OnlineCatalogService::class);
+        $this->assertCount(0, $catalog->getAvailableProducts());
+
+        // Ao editar o produto, o campo stock carrega '0', permite digitar '15', registra StockMovement e libera no catálogo WhatsApp
+        Livewire::test(ProductForm::class, ['id' => $product->id])
+            ->assertSet('stock', '0')
+            ->set('stock', 15)
+            ->set('available_online', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product->refresh();
+        $this->assertEquals(15, (int) $product->stock);
+        $this->assertTrue($product->available_online);
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $product->id,
+            'type' => 'adjustment',
+            'quantity' => 15,
+            'balance_after' => 15,
+        ]);
+
+        $visible = $catalog->getAvailableProducts();
+        $this->assertCount(1, $visible);
+        $this->assertEquals($product->id, $visible->first()['id']);
+        $this->assertEquals(15, $visible->first()['available_stock']);
+    }
 }

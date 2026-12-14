@@ -93,7 +93,21 @@
                             <span class="badge badge-danger">Inativo</span>
                         @endif
                         @if($prod->available_online)
-                            <br><span class="badge badge-info mt-1" title="Disponível para pedidos online pelo WhatsApp"><i class="fab fa-whatsapp mr-1"></i>Online</span>
+                            @php
+                                $onlinePrice = (float) ($prod->sale_price ?? 0);
+                                if ($onlinePrice <= 0 && $prod->allows_fractional) {
+                                    $onlinePrice = (float) ($prod->fractional_sale_price ?? 0);
+                                }
+                                $onlineExpired = $prod->expiration_date && $prod->expiration_date->isPast();
+                                $onlineBlocked = !$prod->is_active || (float) ($prod->stock ?? 0) <= 0 || $onlinePrice <= 0 || $onlineExpired;
+                            @endphp
+                            @if($onlineBlocked)
+                                <br><span class="badge badge-warning mt-1" title="Marcado para WhatsApp, mas oculto no catálogo por falta de estoque, preço, validade ou por estar inativo">
+                                    <i class="fab fa-whatsapp mr-1"></i>Online ({{ (float)($prod->stock ?? 0) <= 0 ? 'sem estoque' : ($onlinePrice <= 0 ? 'sem preço' : ($onlineExpired ? 'vencido' : 'inativo')) }})
+                                </span>
+                            @else
+                                <br><span class="badge badge-info mt-1" title="Disponível e visível para pedidos online pelo WhatsApp"><i class="fab fa-whatsapp mr-1"></i>Online</span>
+                            @endif
                         @endif
                     </td>
                     <td>

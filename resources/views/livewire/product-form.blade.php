@@ -209,11 +209,11 @@
         <div class="row">
             <div class="col-md-4">
                 <div class="form-group">
-                    <label>Estoque Inicial <small class="text-muted">(opcional)</small></label>
-                    <input type="number" wire:model="stock" class="form-control @error('stock') is-invalid @enderror" min="0" step="1" placeholder="0" {{ $productId ? 'disabled' : '' }}>
+                    <label>{{ $productId ? 'Quantidade em Estoque' : 'Estoque Inicial' }} <small class="text-muted">(opcional)</small></label>
+                    <input type="number" wire:model.live="stock" class="form-control @error('stock') is-invalid @enderror" min="0" step="any" placeholder="0">
                     @error('stock') <span class="invalid-feedback">{{ $message }}</span> @enderror
                     @if($productId)
-                        <small class="form-text text-muted">Altere via Ajustar Estoque.</small>
+                        <small class="form-text text-muted">Ao alterar, o sistema registra o ajuste automaticamente no histórico.</small>
                     @endif
                 </div>
             </div>
@@ -232,7 +232,7 @@
                     <label>Preço de Venda <small class="text-muted">(opcional)</small></label>
                     <div class="input-group">
                         <div class="input-group-prepend"><span class="input-group-text">R$</span></div>
-                        <input type="number" wire:model="sale_price" class="form-control @error('sale_price') is-invalid @enderror" step="0.01" min="0" placeholder="Opcional">
+                        <input type="number" wire:model.live="sale_price" class="form-control @error('sale_price') is-invalid @enderror" step="0.01" min="0" placeholder="Opcional">
                     </div>
                     @error('sale_price') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
                 </div>
@@ -293,11 +293,32 @@
             <div class="col-md-8">
                 <div class="form-group">
                     <div class="custom-control custom-switch">
-                        <input type="checkbox" wire:model="available_online" class="custom-control-input" id="prodAvailableOnline">
+                        <input type="checkbox" wire:model.live="available_online" class="custom-control-input" id="prodAvailableOnline">
                         <label class="custom-control-label" for="prodAvailableOnline">
                             <i class="fab fa-whatsapp text-success mr-1"></i>Disponibilizar para pedidos pelo WhatsApp
                         </label>
                     </div>
+                    @if($available_online)
+                        @php
+                            $stockNum = (float) ($stock === '' || $stock === null ? 0 : $stock);
+                            $priceNum = (float) ($sale_price === '' || $sale_price === null ? 0 : $sale_price);
+                            $fracPriceNum = ($allows_fractional && $fractional_sale_price !== '' && $fractional_sale_price !== null) ? (float) $fractional_sale_price : 0;
+                            $onlineWarnings = [];
+                            if (!$is_active) $onlineWarnings[] = 'marcar como Ativo';
+                            if ($stockNum <= 0) $onlineWarnings[] = 'informar Quantidade em Estoque maior que 0';
+                            if ($priceNum <= 0 && $fracPriceNum <= 0) $onlineWarnings[] = 'informar Preço de Venda maior que R$ 0,00';
+                        @endphp
+                        @if(!empty($onlineWarnings))
+                            <div class="alert alert-warning py-1 px-2 mt-2 mb-0 small">
+                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                Para aparecer na loja do WhatsApp, falta: <strong>{{ implode(' e ', $onlineWarnings) }}</strong>.
+                            </div>
+                        @else
+                            <small class="text-success d-block mt-1">
+                                <i class="fas fa-check-circle mr-1"></i>Pronto! Este produto aparecerá no catálogo online do WhatsApp.
+                            </small>
+                        @endif
+                    @endif
                 </div>
             </div>
         </div>

@@ -139,6 +139,7 @@ class ProductController extends Controller
             'supplier_id' => 'nullable|exists:suppliers,id',
             'cost_price' => 'nullable|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
+            'stock' => 'nullable|numeric|min:0',
             'batch_number' => 'nullable|string|max:100',
             'lot_number' => 'nullable|string|max:100',
             'expiration_date' => 'nullable|date',
@@ -177,7 +178,34 @@ class ProductController extends Controller
             unset($validated['dose_schedule_mode'], $validated['total_doses'], $validated['booster_interval_value'], $validated['booster_interval_unit'], $validated['auto_schedule_remaining_doses']);
         }
 
+        $oldStock = (float) ($product->stock ?? 0);
+        if (!$request->has('stock') || $validated['stock'] === null) {
+            unset($validated['stock']);
+        }
+
         $product->update($validated);
+
+        if (isset($validated['stock'])) {
+            $newStock = (float) $validated['stock'];
+            if (abs($newStock - $oldStock) > 0.0001) {
+                $branchId = auth()->user()?->branch_id
+                    ?: \App\Models\Branch::where('is_active', true)->orderByDesc('is_main')->value('id');
+                $userId = auth()->id() ?: \App\Models\User::orderBy('id')->value('id');
+                if ($userId) {
+                    \App\Models\StockMovement::create([
+                        'product_id' => $product->id,
+                        'branch_id' => $branchId,
+                        'user_id' => $userId,
+                        'type' => 'adjustment',
+                        'quantity' => abs($newStock - $oldStock),
+                        'unit' => $product->stock_unit ?: 'un',
+                        'balance_after' => $newStock,
+                        'notes' => sprintf('Ajuste de estoque na edição do produto (%s → %s)', $oldStock, $newStock),
+                    ]);
+                }
+            }
+        }
+
         app(\App\Services\ProductExpiryAlertService::class)->syncForProduct($product);
 
         return redirect()->route('products.index')->with('success', 'Produto atualizado com sucesso!');

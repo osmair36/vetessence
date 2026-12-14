@@ -124,14 +124,16 @@ class OnlineCatalogService
      */
     public function resolveProductPricing(Product $product, float $quantity, string $pricingMode = 'unit'): array
     {
-        $useFractional = $pricingMode === 'fractional'
-            && $product->allows_fractional
-            && $product->fractional_sale_price !== null
-            && (float) $product->fractional_sale_price > 0;
+        $salePrice = (float) ($product->sale_price ?? 0);
+        $fractionalPrice = (float) ($product->fractional_sale_price ?? 0);
+
+        $useFractional = $product->allows_fractional
+            && $fractionalPrice > 0
+            && ($pricingMode === 'fractional' || $salePrice <= 0);
 
         $unitPrice = $useFractional
-            ? round((float) $product->fractional_sale_price, 2)
-            : round((float) ($product->sale_price ?? 0), 2);
+            ? round($fractionalPrice, 2)
+            : round($salePrice, 2);
 
         $unit = $useFractional
             ? ($product->dispensing_unit ?: $product->stock_unit ?: 'un')

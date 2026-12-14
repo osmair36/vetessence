@@ -1,43 +1,37 @@
 @echo off
 setlocal
-title Amigo Bicho - Instalar Rotina Agendada no Windows
+title Amigo Bicho - Instalar Rotina Agendada Silenciosa no Windows
 
 cd /d "%~dp0.."
 set "BASEDIR=%CD%\"
-set "PHP="
+set "VBS=%BASEDIR%executar_scheduler_silencioso.vbs"
+set "WSCRIPT=%SystemRoot%\System32\wscript.exe"
 
-if exist "%BASEDIR%runtime\php\php.exe" set "PHP=%BASEDIR%runtime\php\php.exe"
-if not "%PHP%"=="" goto :php_ok
-if exist "%BASEDIR%installer\runtime\php\php.exe" set "PHP=%BASEDIR%installer\runtime\php\php.exe"
-if not "%PHP%"=="" goto :php_ok
-where php.exe >nul 2>&1
-if %errorlevel%==0 set "PHP=php.exe"
-if not "%PHP%"=="" goto :php_ok
+if not exist "%VBS%" (
+    echo [ERRO] Script silencioso nao encontrado: %VBS%
+    pause
+    exit /b 1
+)
 
-echo [ERRO] PHP 8.4 nao localizado.
-pause
-exit /b 1
-
-:php_ok
 echo.
 echo  ========================================================================
-echo    AMIGO BICHO - AGENDADOR DE TAREFAS DO WINDOWS (ROTINA DIARIA)
+echo    AMIGO BICHO - AGENDADOR DE TAREFAS DO WINDOWS (MODO SILENCIOSO)
 echo  ========================================================================
 echo.
-echo Registrando tarefa "AmigoBichoScheduler" para executar schedule:run a cada 1 minuto...
+echo Registrando tarefa "AmigoBichoScheduler" em modo 100%% silencioso (sem janela preta)...
 echo.
 
-schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%PHP%\" -d memory_limit=512M \"%BASEDIR%artisan\" schedule:run" /RU SYSTEM >nul 2>&1
+schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%WSCRIPT%\" //B //Nologo \"%VBS%\"" /RU SYSTEM >nul 2>&1
 if %errorlevel%==0 goto :ok_sys
 
 echo Tentando registrar para o usuario atual...
-schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%PHP%\" -d memory_limit=512M \"%BASEDIR%artisan\" schedule:run"
+schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%WSCRIPT%\" //B //Nologo \"%VBS%\""
 if not %errorlevel%==0 goto :fail
 
 :ok_sys
 echo.
-echo [OK] Tarefa agendada "AmigoBichoScheduler" ativada com sucesso!
-echo A Central de Lembretes de Vacinacao sera executada automaticamente todos os dias no horario configurado.
+echo [OK] Tarefa agendada "AmigoBichoScheduler" ativada em modo silencioso com sucesso!
+echo Nenhuma tela preta sera exibida durante a execucao em segundo plano.
 echo.
 pause
 exit /b 0

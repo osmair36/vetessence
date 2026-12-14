@@ -167,46 +167,52 @@ class SetupWizardService
         }
 
         $basePath = base_path();
-        $phpCandidates = [
-            $basePath . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php.exe',
-            $basePath . DIRECTORY_SEPARATOR . 'installer' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php.exe',
-            PHP_BINARY,
-        ];
-        $phpBin = 'php.exe';
-        foreach ($phpCandidates as $cand) {
-            if ($cand && is_file($cand)) {
-                $phpBin = $cand;
-                break;
-            }
-        }
+        $wscript = getenv('SystemRoot')
+            ? rtrim((string) getenv('SystemRoot'), '\\/') . '\\System32\\wscript.exe'
+            : 'wscript.exe';
 
-        $artisan = $basePath . DIRECTORY_SEPARATOR . 'artisan';
-        $vaccineBat = $basePath . DIRECTORY_SEPARATOR . 'executar_rotina_vacinas.bat';
+        $schedulerVbs = $basePath . DIRECTORY_SEPARATOR . 'executar_scheduler_silencioso.vbs';
+        $vaccineVbs = $basePath . DIRECTORY_SEPARATOR . 'executar_rotina_vacinas_silencioso.vbs';
 
         $logs = [];
 
-        // 1) Tarefa principal a cada 1 minuto (executa vacinas no horário configurado + expiração 30min de pedidos online + fila)
-        $cmdScheduler = sprintf(
-            'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" -d memory_limit=512M \"%s\" schedule:run" 2>&1',
-            $phpBin,
-            $artisan
-        );
+        // 1) Tarefa principal a cada 1 minuto em modo 100% silencioso (via wscript.exe + VBS modo 0 -> zero tela preta!)
+        if (is_file($schedulerVbs)) {
+            $cmdScheduler = sprintf(
+                'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" //B //Nologo \"%s\"" 2>&1',
+                $wscript,
+                $schedulerVbs
+            );
+        } else {
+            $phpWin = $basePath . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php-win.exe';
+            if (!is_file($phpWin)) {
+                $phpWin = $basePath . DIRECTORY_SEPARATOR . 'installer' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php-win.exe';
+            }
+            $phpBin = is_file($phpWin) ? $phpWin : PHP_BINARY;
+            $cmdScheduler = sprintf(
+                'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" -d memory_limit=512M \"%s\" schedule:run" 2>&1',
+                $phpBin,
+                $basePath . DIRECTORY_SEPARATOR . 'artisan'
+            );
+        }
+
         $out1 = [];
         $code1 = 1;
         @exec($cmdScheduler, $out1, $code1);
-        $logs[] = "[AmigoBichoScheduler] exit={$code1}: " . trim(implode(' ', $out1));
+        $logs[] = "[AmigoBichoScheduler (silencioso)] exit={$code1}: " . trim(implode(' ', $out1));
 
-        // 2) Tarefa específica diária para o script executar_rotina_vacinas.bat no horário escolhido
+        // 2) Tarefa específica diária silenciosa para a rotina de vacinas no horário escolhido
         $code2 = 0;
-        if (is_file($vaccineBat)) {
+        if (is_file($vaccineVbs)) {
             $cmdBat = sprintf(
-                'schtasks /Create /F /TN "AmigoBichoVacinas" /SC DAILY /ST %s /TR "\"%s\"" 2>&1',
+                'schtasks /Create /F /TN "AmigoBichoVacinas" /SC DAILY /ST %s /TR "\"%s\" //B //Nologo \"%s\"" 2>&1',
                 $dailyTime,
-                $vaccineBat
+                $wscript,
+                $vaccineVbs
             );
             $out2 = [];
             @exec($cmdBat, $out2, $code2);
-            $logs[] = "[AmigoBichoVacinas ({$dailyTime})] exit={$code2}: " . trim(implode(' ', $out2));
+            $logs[] = "[AmigoBichoVacinas ({$dailyTime}, silencioso)] exit={$code2}: " . trim(implode(' ', $out2));
         }
 
         $ok = ($code1 === 0 || $code2 === 0);
@@ -216,7 +222,7 @@ class SetupWizardService
 
             return [
                 'ok' => true,
-                'message' => "Automação do Windows ativada com sucesso! O Agendador executará o sistema e a rotina diária de vacinas às {$dailyTime}.",
+                'message' => "Automação do Windows ativada em modo silencioso (sem tela preta)! Rotina diária de vacinas configurada para {$dailyTime}.",
                 'output' => implode("\n", $logs),
             ];
         }
