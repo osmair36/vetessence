@@ -21,7 +21,7 @@ class DeductStockOnPaid
     {
         $invoice = $event->invoice;
         $this->fractionalInventory ??= app(FractionalInventoryService::class);
-        $productItems = $invoice->items()->where('item_type', 'product')->with('product')->get();
+        $productItems = $invoice->items()->withoutGlobalScopes()->where('item_type', 'product')->with('product')->get();
 
         foreach ($productItems as $item) {
             if (!$item->product || (float) $item->quantity <= 0) {
@@ -54,7 +54,7 @@ class DeductStockOnPaid
                 StockMovement::create([
                     'product_id' => $item->product_id,
                     'branch_id' => $item->invoice->branch_id,
-                    'user_id' => $item->invoice->user_id,
+                    'user_id' => $item->invoice->user_id ?: auth()->id() ?: \App\Models\User::orderBy('id')->value('id'),
                     'type' => 'out',
                     'quantity' => $item->quantity,
                     'unit' => $item->unit,

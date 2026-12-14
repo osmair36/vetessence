@@ -49,6 +49,21 @@ class DashboardController extends Controller
                     ->overduePreventive()
                     ->count()
                 : ParasiteControl::overdue()->count(),
+            'onlineOrdersPending' => \Illuminate\Support\Facades\Schema::hasTable('online_orders')
+                ? \App\Models\OnlineOrder::whereIn('status', [
+                    \App\Models\OnlineOrder::STATUS_AWAITING_DELIVERY_REVIEW,
+                    \App\Models\OnlineOrder::STATUS_AWAITING_PAYMENT,
+                    \App\Models\OnlineOrder::STATUS_PAID,
+                    \App\Models\OnlineOrder::STATUS_PAID_LATE,
+                    \App\Models\OnlineOrder::STATUS_IN_SERVICE,
+                    \App\Models\OnlineOrder::STATUS_PREPARING,
+                    \App\Models\OnlineOrder::STATUS_READY_FOR_PICKUP,
+                    \App\Models\OnlineOrder::STATUS_OUT_FOR_DELIVERY,
+                ])->count()
+                : 0,
+            'onlineOrdersDeliveryReview' => \Illuminate\Support\Facades\Schema::hasTable('online_orders')
+                ? \App\Models\OnlineOrder::where('status', \App\Models\OnlineOrder::STATUS_AWAITING_DELIVERY_REVIEW)->count()
+                : 0,
         ];
 
         return view('dashboard', compact(

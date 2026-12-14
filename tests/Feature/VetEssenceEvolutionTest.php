@@ -541,8 +541,12 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertTrue(Schema::hasColumn('products', 'dose_schedule_mode'));
         $this->assertTrue(Schema::hasTable('pet_exam_results'));
         $this->assertTrue(Schema::hasTable('pet_exam_attachments'));
+        $this->assertTrue(Schema::hasColumn('products', 'available_online'));
+        $this->assertTrue(Schema::hasTable('online_orders'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 13]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 15]));
+        $this->assertFalse(Schema::hasTable('online_orders'));
+        $this->assertFalse(Schema::hasColumn('products', 'available_online'));
         $this->assertFalse(Schema::hasTable('pet_exam_attachments'));
         $this->assertFalse(Schema::hasTable('pet_exam_results'));
         $this->assertFalse(Schema::hasColumn('products', 'dose_schedule_mode'));
@@ -555,6 +559,8 @@ class VetEssenceEvolutionTest extends TestCase
         $this->assertFalse(Schema::hasColumn('appointments', 'pet_shop_subscription_id'));
 
         $this->assertSame(0, Artisan::call('migrate'));
+        $this->assertTrue(Schema::hasTable('online_orders'));
+        $this->assertTrue(Schema::hasColumn('products', 'available_online'));
         $this->assertTrue(Schema::hasTable('pet_exam_results'));
         $this->assertTrue(Schema::hasTable('pet_exam_attachments'));
         $this->assertTrue(Schema::hasColumn('products', 'dose_schedule_mode'));

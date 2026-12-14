@@ -995,6 +995,25 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pdv/service-tiers/{service}', 'App\Http\Controllers\PdvController@serviceTiers')->name('pdv.service-tiers');
     Route::post('pdv/checkout', 'App\Http\Controllers\PdvController@checkout')->name('pdv.checkout');
 
+    // Pedidos Online via WhatsApp (Painel Administrativo)
+    Route::prefix('pedidos-online')->middleware('can:financeiro')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'index'])->name('online-orders.index');
+        Route::get('/poll', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'poll'])->name('online-orders.poll');
+        Route::post('/gerar-link', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'generateLink'])->name('online-orders.generate-link');
+
+        Route::middleware('can:configuracoes')->group(function () {
+            Route::get('/configuracoes', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'settings'])->name('online-orders.settings');
+            Route::put('/configuracoes', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'updateSettings'])->name('online-orders.settings.update');
+        });
+
+        Route::get('/{onlineOrder}', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'show'])->name('online-orders.show');
+        Route::post('/{onlineOrder}/aprovar-entrega', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'approveDelivery'])->name('online-orders.approve-delivery');
+        Route::post('/{onlineOrder}/rejeitar-entrega', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'rejectDelivery'])->name('online-orders.reject-delivery');
+        Route::post('/{onlineOrder}/status', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'transition'])->name('online-orders.transition');
+        Route::post('/{onlineOrder}/regularizar-atrasado', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'regularizeLate'])->name('online-orders.regularize-late');
+        Route::post('/{onlineOrder}/estornar-atrasado', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'refundLate'])->name('online-orders.refund-late');
+    });
+
     // Táxi Pet (Pet Transport)
     Route::get('pet-transports/{petTransport}/print', 'App\Http\Controllers\PetTransportController@print')->name('pet-transports.print');
     Route::get('pet-transports/{petTransport}/pdf', 'App\Http\Controllers\PetTransportController@pdf')->name('pet-transports.pdf');
@@ -1057,4 +1076,18 @@ Route::post('api/whatsapp/webhook/{provider}', [\App\Http\Controllers\WhatsAppWe
     ->name('whatsapp.webhook')
     ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])
     ->middleware('throttle:120,1');
+
+// Loja Pública / Pedidos Online via WhatsApp (acesso por token criptográfico, sem IDs sequenciais)
+Route::prefix('loja')->middleware('throttle:60,1')->group(function () {
+    Route::get('/identificar', [\App\Http\Controllers\Public\OnlineStoreController::class, 'identifyForm'])->name('online-store.identify');
+    Route::post('/identificar', [\App\Http\Controllers\Public\OnlineStoreController::class, 'identify'])->name('online-store.identify.submit')->middleware('throttle:15,1');
+
+    Route::get('/pedido/{orderToken}', [\App\Http\Controllers\Public\OnlineStoreController::class, 'showOrder'])->name('online-store.order.show');
+    Route::get('/pedido/{orderToken}/status', [\App\Http\Controllers\Public\OnlineStoreController::class, 'orderStatusJson'])->name('online-store.order.status');
+
+    Route::get('/{token}', [\App\Http\Controllers\Public\OnlineStoreController::class, 'show'])->name('online-store.show');
+    Route::get('/{token}/catalogo', [\App\Http\Controllers\Public\OnlineStoreController::class, 'catalogJson'])->name('online-store.catalog');
+    Route::get('/{token}/horarios', [\App\Http\Controllers\Public\OnlineStoreController::class, 'slotsJson'])->name('online-store.slots');
+    Route::post('/{token}/checkout', [\App\Http\Controllers\Public\OnlineStoreController::class, 'checkout'])->name('online-store.checkout')->middleware('throttle:20,1');
+});
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Scopes\BranchScope;
 use App\Traits\BranchScoped;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Invoice extends Model
@@ -126,6 +127,11 @@ class Invoice extends Model
         
         $pixService = app(\App\Services\PixService::class);
         return $pixService->generateQRCodeFromPayload($this->pix_code);
+    }
+
+    public function onlineOrder(): HasOne
+    {
+        return $this->hasOne(OnlineOrder::class, 'invoice_id');
     }
 
     public function isPixExpired(): bool
