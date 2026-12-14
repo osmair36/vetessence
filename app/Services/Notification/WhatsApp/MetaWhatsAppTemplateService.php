@@ -70,6 +70,62 @@ class MetaWhatsAppTemplateService
                 'group' => 'appointment',
                 'default_text' => "Olá, {NOME_TUTOR}! Tudo bem? 🐾\n\nLembramos que seu pet {NOME_ANIMAL} tem consulta agendada para o dia {DATA_AGENDAMENTO} às {HORARIO_AGENDAMENTO}.\n\nPor favor, confirme sua presença ou entre em contato caso precise reagendar. Aguardamos vocês!",
             ],
+            'online_order_received' => [
+                'label' => '8. Pedido Online — Recebido',
+                'default_name' => 'amigo_bicho_pedido_recebido',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! 🐾\n\nRecebemos seu pedido #{NUMERO_PEDIDO} no valor de {VALOR_PEDIDO}.\n\nAcompanhe ou conclua o pagamento pelo link: {LINK_PEDIDO_ONLINE}",
+            ],
+            'online_order_delivery_approved' => [
+                'label' => '9. Pedido Online — Entrega Aprovada (PIX Liberado)',
+                'default_name' => 'amigo_bicho_entrega_aprovada_pix',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! ✅\n\nSeu endereço de entrega para o pedido #{NUMERO_PEDIDO} foi aprovado! Valor total: {VALOR_PEDIDO}.\n\nAcesse o link para pagar via PIX: {LINK_PEDIDO_ONLINE}",
+            ],
+            'online_order_pix_confirmed' => [
+                'label' => '10. Pedido Online — PIX Confirmado',
+                'default_name' => 'amigo_bicho_pix_confirmado',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! 🎉\n\nPagamento PIX confirmado para o pedido #{NUMERO_PEDIDO} ({VALOR_PEDIDO}).\n\nAcompanhe o andamento: {LINK_PEDIDO_ONLINE}",
+            ],
+            'online_order_preparing' => [
+                'label' => '11. Pedido Online — Em Preparação / Atendimento',
+                'default_name' => 'amigo_bicho_pedido_preparacao',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! 🐾\n\nSeu pedido #{NUMERO_PEDIDO} está em preparação/atendimento.\n\nAcompanhe: {LINK_PEDIDO_ONLINE}",
+            ],
+            'online_order_ready_for_pickup' => [
+                'label' => '12. Pedido Online — Pronto para Retirada',
+                'default_name' => 'amigo_bicho_pedido_pronto_retirada',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! 📦\n\nSeu pedido #{NUMERO_PEDIDO} está pronto para retirada na unidade {CLINICA}.\n\nDetalhes: {LINK_PEDIDO_ONLINE}",
+            ],
+            'online_order_out_for_delivery' => [
+                'label' => '13. Pedido Online — Saiu para Entrega',
+                'default_name' => 'amigo_bicho_pedido_saiu_entrega',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! 🛵\n\nSeu pedido #{NUMERO_PEDIDO} saiu para entrega!\n\nAcompanhe: {LINK_PEDIDO_ONLINE}",
+            ],
+            'online_order_completed' => [
+                'label' => '14. Pedido Online — Concluído',
+                'default_name' => 'amigo_bicho_pedido_concluido',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}! ❤️\n\nSeu pedido #{NUMERO_PEDIDO} na {CLINICA} foi concluído. Obrigado pela confiança!",
+            ],
+            'online_order_cancelled' => [
+                'label' => '15. Pedido Online — Cancelado / Expirado',
+                'default_name' => 'amigo_bicho_pedido_cancelado',
+                'default_category' => 'UTILITY',
+                'group' => 'online_orders',
+                'default_text' => "Olá, {NOME_TUTOR}.\n\nO pedido #{NUMERO_PEDIDO} foi cancelado/expirado ({MOTIVO_PEDIDO}). Estamos à disposição na {CLINICA}.",
+            ],
         ];
     }
 
@@ -257,6 +313,10 @@ class MetaWhatsAppTemplateService
             '{PACOTE_BANHO_TOSA}' => 'Pacote Mensal (Sessão 2/4)',
             '{PROFISSIONAL}' => 'Equipe de Estética',
             '{CLINICA}', '{NOME_CLINICA}' => $clinic,
+            '{NUMERO_PEDIDO}' => 'WA-20261214-A1B2C3',
+            '{VALOR_PEDIDO}' => 'R$ 149,90',
+            '{LINK_PEDIDO_ONLINE}' => 'https://amigobicho.com.br/loja/pedido/exemplo',
+            '{MOTIVO_PEDIDO}' => 'Prazo de pagamento PIX expirado',
             default => 'Informação',
         };
     }

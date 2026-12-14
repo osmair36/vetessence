@@ -149,6 +149,23 @@
             <a href="{{ route('vaccinations.index', ['status' => 'overdue']) }}" class="small-box-footer">Ver mais <i class="fas fa-arrow-circle-right"></i></a>
         </div>
     </div>
+    @can('financeiro')
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-teal">
+            <div class="inner">
+                <h3>{{ $stats['onlineOrdersPending'] ?? 0 }}</h3>
+                <p>
+                    Pedidos Online
+                    @if(($stats['onlineOrdersDeliveryReview'] ?? 0) > 0)
+                        <span class="badge badge-warning ml-1">{{ $stats['onlineOrdersDeliveryReview'] }} entrega(s) p/ conferir</span>
+                    @endif
+                </p>
+            </div>
+            <div class="icon"><i class="fab fa-whatsapp"></i></div>
+            <a href="{{ route('online-orders.index') }}" class="small-box-footer">Gerenciar pedidos <i class="fas fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+    @endcan
 </div>
 
 @include('dashboard._grooming_alerts')

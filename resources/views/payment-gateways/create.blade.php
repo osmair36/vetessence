@@ -28,7 +28,8 @@
                             <option value="mercadopago" {{ old('provider') == 'mercadopago' ? 'selected' : '' }}>Mercado Pago</option>
                             <option value="multicard" {{ old('provider') == 'multicard' ? 'selected' : '' }}>MultiplusCard (PinPDV)</option>
                             <option value="payer" style="display:none;" {{ old('provider') == 'payer' ? 'selected' : '' }}>Payer API Gateway</option>
-                            <option value="pix" {{ old('provider') == 'pix' ? 'selected' : '' }}>PIX</option>
+                            <option value="pix" {{ old('provider') == 'pix' ? 'selected' : '' }}>PIX (Estático — confirmação manual)</option>
+                            <option value="pix_psp" {{ old('provider') == 'pix_psp' ? 'selected' : '' }}>PIX Dinâmico (PSP Externo — Webhook)</option>
                             <option value="pagseguro" style="display:none;" {{ old('provider') == 'pagseguro' ? 'selected' : '' }}>PagSeguro</option>
                             <option value="stone" style="display:none;" {{ old('provider') == 'stone' ? 'selected' : '' }}>Stone</option>
                             <option value="stripe" style="display:none;" {{ old('provider') == 'stripe' ? 'selected' : '' }}>Stripe</option>
@@ -143,6 +144,95 @@
                     <label>URL (opcional — para PIX dinâmico)</label>
                     <input type="url" name="config[url]" class="form-control @error('config.url') is-invalid @enderror" value="{{ old('config.url') }}" placeholder="https://">
                     @error('config.url')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                </div>
+            </div>
+
+            {{-- PIX DINÂMICO (PSP EXTERNO PLUGÁVEL) --}}
+            <div class="provider-fields" data-provider="pix_psp" data-group="gateway" style="display:none;">
+                <h6 class="text-success mt-3"><i class="fas fa-qrcode mr-1"></i>PIX Dinâmico (PSP Externo)</h6>
+                <div class="bg-light border rounded p-3 small mb-3">
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    Permite conectar o PSP PIX utilizado pela clínica (ex.: Efí, Sicredi, Sicoob, Asaas, Cora, Banco do Brasil ou integrador próprio) com cobrança individual, expiração de 30 minutos, webhook autenticado por HMAC-SHA256, consulta de status e estorno.
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Nome do PSP</label>
+                            <input type="text" name="config[psp_name]" class="form-control" value="{{ old('config.psp_name') }}" placeholder="Ex.: Sicredi PIX, Efí, Asaas">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Chave PIX da Clínica</label>
+                            <input type="text" name="config[pix_key]" class="form-control" value="{{ old('config.pix_key') }}" placeholder="CNPJ, EVP, e-mail ou telefone">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="form-group">
+                            <label>URL Base da API do PSP</label>
+                            <input type="url" name="config[api_base_url]" class="form-control" value="{{ old('config.api_base_url') }}" placeholder="https://api.seupsp.com.br/v1">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Tipo de Autenticação</label>
+                            <select name="config[auth_type]" class="form-control">
+                                <option value="bearer" {{ old('config.auth_type', 'bearer') == 'bearer' ? 'selected' : '' }}>Bearer Token</option>
+                                <option value="api_key" {{ old('config.auth_type') == 'api_key' ? 'selected' : '' }}>Header API Key</option>
+                                <option value="basic" {{ old('config.auth_type') == 'basic' ? 'selected' : '' }}>Basic Auth (Client ID + Secret)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Access Token / API Key / Client Secret (secret_key)</label>
+                            <input type="password" name="secret_key" class="form-control" value="{{ old('secret_key') }}" placeholder="Credencial de acesso da API do PSP">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Segredo do Webhook (HMAC-SHA256) *</label>
+                            <input type="password" name="webhook_secret" class="form-control" value="{{ old('webhook_secret') }}" placeholder="Segredo compartilhado para validar webhooks">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Endpoint Cobrança</label>
+                            <input type="text" name="config[charge_endpoint]" class="form-control" value="{{ old('config.charge_endpoint', '/pix/charges') }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Endpoint Consulta</label>
+                            <input type="text" name="config[query_endpoint]" class="form-control" value="{{ old('config.query_endpoint', '/pix/charges/{id}') }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Endpoint Estorno</label>
+                            <input type="text" name="config[refund_endpoint]" class="form-control" value="{{ old('config.refund_endpoint', '/pix/charges/{id}/refund') }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Client ID (opcional — para Basic Auth)</label>
+                            <input type="text" name="config[client_id]" class="form-control" value="{{ old('config.client_id') }}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Header da Assinatura do Webhook</label>
+                            <input type="text" name="config[signature_header]" class="form-control" value="{{ old('config.signature_header', 'X-Webhook-Signature') }}">
+                        </div>
+                    </div>
                 </div>
             </div>
 

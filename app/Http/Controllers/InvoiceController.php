@@ -425,6 +425,10 @@ class InvoiceController extends Controller
 
     public function pay(Request $request, Invoice $invoice)
     {
+        if ($invoice->status === 'paid') {
+            return redirect()->back()->with('info', 'Esta fatura já está paga.');
+        }
+
         $validated = $request->validate([
             'payment_method' => 'required|in:pix,dinheiro,cartao_credito,cartao_debito,boleto,transferencia,convenio',
         ]);

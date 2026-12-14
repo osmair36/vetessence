@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Scopes\BranchScope;
 use App\Traits\BranchScoped;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Invoice extends Model
@@ -16,7 +17,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'invoice_number', 'tutor_id', 'pet_id',
-        'subtotal', 'discount', 'total', 'status', 'due_date',
+        'subtotal', 'discount', 'total', 'status', 'origin', 'due_date',
         'paid_at', 'payment_method', 'payment_proof', 'pix_code',
         'pix_expiration', 'convenio_discount', 'notes', 'user_id', 'branch_id',
         'nfse_status', 'nfse_invoice_id', 'nfe_status', 'nfe_invoice_id', 'medical_record_id',
@@ -126,6 +127,11 @@ class Invoice extends Model
         
         $pixService = app(\App\Services\PixService::class);
         return $pixService->generateQRCodeFromPayload($this->pix_code);
+    }
+
+    public function onlineOrder(): HasOne
+    {
+        return $this->hasOne(OnlineOrder::class, 'invoice_id');
     }
 
     public function isPixExpired(): bool

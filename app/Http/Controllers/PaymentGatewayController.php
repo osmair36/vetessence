@@ -39,7 +39,6 @@ class PaymentGatewayController extends Controller
             'config' => 'nullable',
             'config.url' => 'nullable|string|max:255',
             'config.pinpdv_id' => 'nullable|required_if:provider,multicard|integer',
-            'config.terminal_id' => 'nullable|string|max:100',
             'config.ambiente' => 'nullable|required_if:provider,multicard|in:homologacao,producao',
             'config.company_id' => 'nullable|required_if:provider,payer|string|max:255',
             'config.store_id' => 'nullable|required_if:provider,payer|string|max:255',
@@ -48,6 +47,15 @@ class PaymentGatewayController extends Controller
             'config.client_id' => 'nullable|required_if:provider,payer|string|max:255',
             'config.username' => 'nullable|required_if:provider,payer|string|max:255',
             'config.user_alias' => 'nullable|required_if:provider,payer|string|max:255',
+            'config.psp_name' => 'nullable|string|max:120',
+            'config.api_base_url' => 'nullable|url|max:255',
+            'config.charge_endpoint' => 'nullable|string|max:255',
+            'config.query_endpoint' => 'nullable|string|max:255',
+            'config.refund_endpoint' => 'nullable|string|max:255',
+            'config.auth_type' => 'nullable|in:bearer,api_key,basic',
+            'config.api_key_header' => 'nullable|string|max:80',
+            'config.pix_key' => 'nullable|string|max:255',
+            'config.signature_header' => 'nullable|string|max:80',
             'notes' => 'nullable|string',
             'branch_id' => 'nullable|exists:branches,id',
         ]);
@@ -115,7 +123,6 @@ class PaymentGatewayController extends Controller
             'config' => 'nullable',
             'config.url' => 'nullable|string|max:255',
             'config.pinpdv_id' => 'nullable|required_if:provider,multicard|integer',
-            'config.terminal_id' => 'nullable|string|max:100',
             'config.ambiente' => 'nullable|required_if:provider,multicard|in:homologacao,producao',
             'config.company_id' => 'nullable|required_if:provider,payer|string|max:255',
             'config.store_id' => 'nullable|required_if:provider,payer|string|max:255',
@@ -124,6 +131,15 @@ class PaymentGatewayController extends Controller
             'config.client_id' => 'nullable|required_if:provider,payer|string|max:255',
             'config.username' => 'nullable|required_if:provider,payer|string|max:255',
             'config.user_alias' => 'nullable|required_if:provider,payer|string|max:255',
+            'config.psp_name' => 'nullable|string|max:120',
+            'config.api_base_url' => 'nullable|url|max:255',
+            'config.charge_endpoint' => 'nullable|string|max:255',
+            'config.query_endpoint' => 'nullable|string|max:255',
+            'config.refund_endpoint' => 'nullable|string|max:255',
+            'config.auth_type' => 'nullable|in:bearer,api_key,basic',
+            'config.api_key_header' => 'nullable|string|max:80',
+            'config.pix_key' => 'nullable|string|max:255',
+            'config.signature_header' => 'nullable|string|max:80',
             'notes' => 'nullable|string',
             'branch_id' => 'nullable|exists:branches,id',
         ]);
@@ -232,6 +248,10 @@ class PaymentGatewayController extends Controller
             return $query->where('provider', 'pix')->first();
         }
 
+        if ($provider === 'pix_psp') {
+            return $query->where('provider', 'pix_psp')->first();
+        }
+
         $conflictingChannels = match ($channel) {
             'portal' => ['portal', 'both'],
             'pdv' => ['pdv', 'both'],
@@ -241,7 +261,7 @@ class PaymentGatewayController extends Controller
 
         return $query
             ->whereIn('channel', $conflictingChannels)
-            ->where('provider', '!=', 'pix')
+            ->whereNotIn('provider', ['pix', 'pix_psp'])
             ->first();
     }
 
@@ -253,6 +273,21 @@ class PaymentGatewayController extends Controller
             'terminal_id' => $config['terminal_id'] ?? null,
             'ambiente' => $config['ambiente'] ?? null,
         ], fn ($v) => $v !== '' && $v !== null);
+
+        if ($provider === 'pix_psp') {
+            return array_filter([
+                'psp_name' => $config['psp_name'] ?? '',
+                'api_base_url' => $config['api_base_url'] ?? '',
+                'charge_endpoint' => $config['charge_endpoint'] ?? '/pix/charges',
+                'query_endpoint' => $config['query_endpoint'] ?? '/pix/charges/{id}',
+                'refund_endpoint' => $config['refund_endpoint'] ?? '/pix/charges/{id}/refund',
+                'auth_type' => $config['auth_type'] ?? 'bearer',
+                'api_key_header' => $config['api_key_header'] ?? 'X-Api-Key',
+                'client_id' => $config['client_id'] ?? '',
+                'pix_key' => $config['pix_key'] ?? '',
+                'signature_header' => $config['signature_header'] ?? 'X-Webhook-Signature',
+            ], fn ($v) => $v !== '' && $v !== null);
+        }
 
         if ($provider === 'payer') {
             return array_filter([

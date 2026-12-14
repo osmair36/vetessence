@@ -40,10 +40,24 @@
             @error('description') <span class="invalid-feedback">{{ $message }}</span> @enderror
         </div>
 
-        <div class="form-group">
-            <div class="custom-control custom-switch">
-                <input type="checkbox" wire:model="is_active" class="custom-control-input" id="svcIsActive">
-                <label class="custom-control-label" for="svcIsActive">Ativo</label>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" wire:model="is_active" class="custom-control-input" id="svcIsActive">
+                        <label class="custom-control-label" for="svcIsActive">Ativo</label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="form-group">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" wire:model="available_online" class="custom-control-input" id="svcAvailableOnline">
+                        <label class="custom-control-label" for="svcAvailableOnline">
+                            <i class="fab fa-whatsapp text-success mr-1"></i>Disponibilizar para agendamento pelo WhatsApp
+                        </label>
+                    </div>
+                </div>
             </div>
         </div>
 

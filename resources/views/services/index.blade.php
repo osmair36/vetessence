@@ -25,7 +25,15 @@
             <tbody>
                 @foreach($services as $svc)
                 <tr>
-                    <td><strong>{{ $svc->name }}</strong></td>
+                    <td>
+                        <strong>{{ $svc->name }}</strong>
+                        @if(!$svc->is_active)
+                            <span class="badge badge-danger ml-1">Inativo</span>
+                        @endif
+                        @if($svc->available_online)
+                            <span class="badge badge-success ml-1" title="Disponível para agendamento pelo WhatsApp"><i class="fab fa-whatsapp mr-1"></i>Online</span>
+                        @endif
+                    </td>
                     <td>{{ $svc->category->name ?? '-' }}</td>
                     <td>R$ {{ number_format($svc->price, 2, ',', '.') }}</td>
                     <td>

@@ -77,12 +77,17 @@ class ProductController extends Controller
             'booster_interval_unit' => 'nullable|in:days,weeks,months|required_with:booster_interval_value',
             'auto_schedule_remaining_doses' => 'nullable|boolean',
             'is_active' => 'boolean',
+            'available_online' => 'nullable|boolean',
         ]);
 
         $validated['stock'] = $validated['stock'] ?? 0;
         $validated['stock_unit'] = $validated['stock_unit'] ?? 'un';
         $validated['package_quantity'] = $validated['package_quantity'] ?? 1;
         $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['available_online'] = $request->boolean('available_online', false);
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'available_online')) {
+            unset($validated['available_online']);
+        }
         if ($request->has('auto_schedule_remaining_doses')) {
             $validated['auto_schedule_remaining_doses'] = $request->boolean('auto_schedule_remaining_doses', true);
         } else {
@@ -150,10 +155,16 @@ class ProductController extends Controller
             'booster_interval_unit' => 'nullable|in:days,weeks,months|required_with:booster_interval_value',
             'auto_schedule_remaining_doses' => 'nullable|boolean',
             'is_active' => 'boolean',
+            'available_online' => 'nullable|boolean',
         ]);
 
         if ($request->has('auto_schedule_remaining_doses')) {
             $validated['auto_schedule_remaining_doses'] = $request->boolean('auto_schedule_remaining_doses', true);
+        }
+        if ($request->has('available_online') && \Illuminate\Support\Facades\Schema::hasColumn('products', 'available_online')) {
+            $validated['available_online'] = $request->boolean('available_online', false);
+        } else {
+            unset($validated['available_online']);
         }
 
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'reapplication_interval')) {

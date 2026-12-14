@@ -43,7 +43,7 @@ class Product extends Model
         'target_species', 'reapplication_interval', 'reapplication_unit',
         'dose_schedule_mode', 'total_doses', 'booster_interval_value',
         'booster_interval_unit', 'auto_schedule_remaining_doses',
-        'expiration_date', 'is_active',
+        'expiration_date', 'is_active', 'available_online', 'online_image',
         'ncm', 'cest', 'cfop', 'cst', 'csosn', 'ibpt_percentage',
         'weight_kg', 'icms_origin', 'icms_cst', 'icms_modbc',
         'icms_vbc', 'icms_picms', 'icms_predbc',
@@ -70,6 +70,7 @@ class Product extends Model
         'auto_schedule_remaining_doses' => 'boolean',
         'expiration_date' => 'date',
         'is_active' => 'boolean',
+        'available_online' => 'boolean',
         'ibpt_percentage' => 'decimal:2',
         'weight_kg' => 'decimal:3',
         'icms_vbc' => 'decimal:2',
@@ -92,6 +93,11 @@ class Product extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function scopeAvailableOnline($query)
+    {
+        return $query->where('is_active', true)->where('available_online', true);
     }
 
     public function movements(): HasMany

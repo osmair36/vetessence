@@ -77,10 +77,10 @@ class PixStaticProvider implements PaymentGatewayProvider
 
         return [
             'success' => true,
-            'status' => $invoice->payment_status === 'paid' ? 'paid' : 'pending',
-            'message' => $invoice->payment_status === 'paid' ? 'Pagamento confirmado.' : 'Aguardando pagamento.',
+            'status' => $invoice->status === 'paid' ? 'paid' : 'pending',
+            'message' => $invoice->status === 'paid' ? 'Pagamento confirmado.' : 'Aguardando pagamento.',
             'transaction_id' => $identifier,
-            'raw_response' => ['invoice_status' => $invoice->payment_status],
+            'raw_response' => ['invoice_status' => $invoice->status],
         ];
     }
 

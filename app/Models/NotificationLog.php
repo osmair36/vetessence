@@ -11,7 +11,7 @@ class NotificationLog extends Model
 {
     use HasFactory, BranchScoped;
 
-    protected $fillable = ['pet_id', 'tutor_id', 'type', 'channel', 'destination', 'sent_at', 'status', 'message', 'error_message', 'branch_id'];
+    protected $fillable = ['pet_id', 'tutor_id', 'online_order_id', 'idempotency_key', 'type', 'channel', 'destination', 'sent_at', 'status', 'message', 'error_message', 'branch_id'];
 
     protected $casts = ['sent_at' => 'datetime'];
 

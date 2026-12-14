@@ -643,6 +643,16 @@ class VaccinationNotificationCenterService
             '{NOME_CLINICA}' => $clinicName,
         ];
 
+        if (str_contains($template, '{LINK_PEDIDO_ONLINE}')) {
+            $token = \App\Models\OnlineAccessToken::generateForTutor(
+                $tutor,
+                $vaccination->pet,
+                $vaccination->branch_id ?? null,
+                'whatsapp_reminder'
+            );
+            $replacements['{LINK_PEDIDO_ONLINE}'] = route('online-store.show', ['token' => $token->token]);
+        }
+
         $rendered = trim(str_replace(array_keys($replacements), array_values($replacements), $template));
 
         // Garante que nenhum placeholder obrigatorio sobrou sem substituicao
@@ -692,6 +702,16 @@ class VaccinationNotificationCenterService
             '{CLINICA}' => $clinicName,
             '{NOME_CLINICA}' => $clinicName,
         ];
+
+        if (str_contains($template, '{LINK_PEDIDO_ONLINE}')) {
+            $token = \App\Models\OnlineAccessToken::generateForTutor(
+                $tutor,
+                $pet,
+                null,
+                'whatsapp_birthday'
+            );
+            $replacements['{LINK_PEDIDO_ONLINE}'] = route('online-store.show', ['token' => $token->token]);
+        }
 
         $rendered = trim(str_replace(array_keys($replacements), array_values($replacements), $template));
         if ($rendered === '') {
@@ -772,6 +792,16 @@ class VaccinationNotificationCenterService
             '{CLINICA}' => $clinicName,
             '{NOME_CLINICA}' => $clinicName,
         ];
+
+        if (str_contains($template, '{LINK_PEDIDO_ONLINE}')) {
+            $token = \App\Models\OnlineAccessToken::generateForTutor(
+                $tutor,
+                $appointment->pet,
+                $appointment->branch_id ?? null,
+                'whatsapp_grooming'
+            );
+            $replacements['{LINK_PEDIDO_ONLINE}'] = route('online-store.show', ['token' => $token->token]);
+        }
 
         $rendered = trim(str_replace(array_keys($replacements), array_values($replacements), $template));
         if ($rendered === '') {
@@ -1685,6 +1715,10 @@ class VaccinationNotificationCenterService
             '{CLINICA}' => $clinicName,
             '{NOME_CLINICA}' => $clinicName,
         ];
+
+        if ($reminder->tutor) {
+            $replacements['{LINK_PEDIDO_ONLINE}'] = route('online-store.identify');
+        }
 
         if ($reminder->vaccination) {
             $vac = $reminder->vaccination;

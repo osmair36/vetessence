@@ -940,7 +940,7 @@
 
                         <!-- FINANCEIRO -->
                         @if(Gate::allows('financeiro') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
-                        <li class="nav-item has-treeview nav-group-financeiro {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-financeiro {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-dollar-sign"></i>
                                 <p>Financeiro <i class="right fas fa-angle-left"></i></p>
@@ -958,6 +958,14 @@
                                         <p>PDV — Ponto de Venda</p>
                                     </a>
                                 </li>
+                                @can('financeiro')
+                                <li class="nav-item">
+                                    <a href="{{ route('online-orders.index') }}" class="nav-link {{ request()->routeIs('online-orders.*') ? 'active' : '' }}">
+                                        <i class="fab fa-whatsapp nav-icon"></i>
+                                        <p>Pedidos Online</p>
+                                    </a>
+                                </li>
+                                @endcan
                                 <li class="nav-item">
                                     <a href="{{ route('reports.financial') }}" class="nav-link {{ request()->routeIs('reports.financial') ? 'active' : '' }}">
                                         <i class="fas fa-chart-bar nav-icon"></i>

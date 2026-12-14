@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\PaymentGateway;
+use App\Services\Payment\Contracts\DynamicPixProvider;
 use App\Services\Payment\PaymentGatewayProviderFactory;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 class PaymentService
@@ -80,16 +82,169 @@ class PaymentService
         return $result;
     }
 
-    public function processWebhook(PaymentGateway $gateway, array $payload): array
+    public function createDynamicPixCharge(
+        Invoice $invoice,
+        int $expiresInMinutes = 30,
+        array $payer = [],
+        ?int $branchId = null
+    ): array {
+        $gateway = $this->getActiveDynamicPixGateway($branchId ?? $invoice->branch_id);
+
+        if (!$gateway) {
+            return [
+                'success' => false,
+                'transaction_id' => null,
+                'txid' => null,
+                'status' => 'unconfigured',
+                'qr_code' => null,
+                'qr_code_base64' => null,
+                'expires_at' => null,
+                'message' => 'Nenhum gateway de PIX Dinâmico (PSP) ativo encontrado. Cadastre e ative o PSP da clínica em Financeiro > Gateways de Pagamento.',
+                'raw_response' => [],
+            ];
+        }
+
+        $provider = $this->factory->make($gateway);
+        if (!$provider instanceof DynamicPixProvider || !$provider->supportsAutomaticConfirmation()) {
+            return [
+                'success' => false,
+                'transaction_id' => null,
+                'txid' => null,
+                'status' => 'unsupported',
+                'qr_code' => null,
+                'qr_code_base64' => null,
+                'expires_at' => null,
+                'message' => 'O gateway selecionado não suporta cobrança PIX dinâmica com confirmação automática.',
+                'raw_response' => [],
+            ];
+        }
+
+        $result = $provider->createDynamicPixCharge($invoice, $expiresInMinutes, $payer);
+
+        if (!empty($result['success']) && !empty($result['transaction_id'])) {
+            $invoice->update([
+                'gateway_id' => $gateway->id,
+                'gateway_transaction_id' => $result['transaction_id'],
+                'gateway_status' => $result['status'] ?? 'pending',
+                'payment_method' => 'pix',
+                'pix_code' => $result['qr_code'] ?? $invoice->pix_code,
+                'pix_expiration' => !empty($result['expires_at'])
+                    ? \Carbon\Carbon::parse($result['expires_at'])
+                    : now()->addMinutes($expiresInMinutes),
+            ]);
+        }
+
+        $result['gateway_id'] = $gateway->id;
+        $result['gateway_name'] = $gateway->name;
+        $result['gateway_provider'] = $gateway->provider;
+
+        return $result;
+    }
+
+    public function queryDynamicPixCharge(Invoice $invoice): array
+    {
+        $gateway = $invoice->gateway_id
+            ? PaymentGateway::withoutBranch()->find($invoice->gateway_id)
+            : $this->getActiveDynamicPixGateway($invoice->branch_id);
+
+        if (!$gateway || !$invoice->gateway_transaction_id) {
+            return [
+                'success' => false,
+                'status' => 'unavailable',
+                'message' => 'Fatura não possui transação PIX dinâmica vinculada.',
+            ];
+        }
+
+        $provider = $this->factory->make($gateway);
+        if ($provider instanceof DynamicPixProvider) {
+            return $provider->queryDynamicPixCharge($invoice->gateway_transaction_id);
+        }
+
+        return $provider->queryTransaction($invoice->gateway_transaction_id);
+    }
+
+    public function refundDynamicPixCharge(Invoice $invoice, ?float $amount = null, ?string $reason = null): array
+    {
+        $gateway = $invoice->gateway_id
+            ? PaymentGateway::withoutBranch()->find($invoice->gateway_id)
+            : $this->getActiveDynamicPixGateway($invoice->branch_id);
+
+        if (!$gateway || !$invoice->gateway_transaction_id) {
+            return [
+                'success' => false,
+                'refund_id' => null,
+                'status' => 'unavailable',
+                'message' => 'Gateway ou transação PIX não encontrada para estorno.',
+                'raw_response' => [],
+            ];
+        }
+
+        $provider = $this->factory->make($gateway);
+        if (!$provider instanceof DynamicPixProvider) {
+            return [
+                'success' => false,
+                'refund_id' => null,
+                'status' => 'unsupported',
+                'message' => 'O gateway vinculado não suporta estorno automático de PIX. Realize o estorno diretamente no PSP.',
+                'raw_response' => [],
+            ];
+        }
+
+        return $provider->refundDynamicPixCharge($invoice->gateway_transaction_id, $amount, $reason);
+    }
+
+    public function getActiveDynamicPixGateway(?int $branchId = null): ?PaymentGateway
+    {
+        $branchId = $branchId ?? $this->getCurrentBranchId();
+
+        $candidates = PaymentGateway::withoutBranch()->active()
+            ->where(function ($q) use ($branchId) {
+                $q->whereNull('branch_id');
+                if ($branchId) {
+                    $q->orWhere('branch_id', $branchId);
+                }
+            })
+            ->whereIn('channel', ['portal', 'both'])
+            ->orderByRaw('branch_id IS NULL ASC, id ASC')
+            ->get();
+
+        foreach ($candidates as $gateway) {
+            try {
+                $provider = $this->factory->make($gateway);
+                if ($provider instanceof DynamicPixProvider && $provider->supportsAutomaticConfirmation()) {
+                    return $gateway;
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
+    public function processWebhook(PaymentGateway $gateway, array $payload, ?Request $request = null): array
     {
         $provider = $this->factory->make($gateway);
-        $data = $provider->verifyWebhook($payload, $gateway);
+
+        if ($provider instanceof DynamicPixProvider) {
+            if (!$request) {
+                return ['success' => false, 'unauthorized' => true, 'message' => 'Requisição HTTP obrigatória para autenticar webhook PIX.'];
+            }
+            $data = $provider->verifyDynamicPixWebhook($request, $gateway);
+            if (!$data || !isset($data['transaction_id'])) {
+                return ['success' => false, 'unauthorized' => true, 'message' => 'Webhook PIX inválido ou assinatura não autorizada.'];
+            }
+        } else {
+            $data = $provider->verifyWebhook($payload, $gateway);
+        }
 
         if (!$data || !isset($data['transaction_id'])) {
             return ['success' => false, 'message' => 'Webhook inválido ou não processado.'];
         }
 
-        $invoice = Invoice::where('gateway_transaction_id', $data['transaction_id'])->first();
+        $invoice = Invoice::withoutBranch()
+            ->where('gateway_transaction_id', $data['transaction_id'])
+            ->first();
 
         if (!$invoice) {
             $invoiceId = $data['reference'] ?? null;
@@ -99,7 +254,8 @@ class PaymentService
             }
 
             if ($invoiceId) {
-                $invoice = Invoice::where('id', $invoiceId)
+                $invoice = Invoice::withoutBranch()
+                    ->where('id', $invoiceId)
                     ->where('gateway_id', $gateway->id)
                     ->first();
             }
@@ -109,7 +265,49 @@ class PaymentService
             }
         }
 
-        if ($data['status'] === 'paid' && $invoice->status !== 'paid') {
+        // Valida divergência de valor quando informado pelo PSP (tolerância de R$ 0,01)
+        if ($data['status'] === 'paid' && isset($data['amount']) && $data['amount'] !== null) {
+            $expected = round((float) $invoice->total, 2);
+            $received = round((float) $data['amount'], 2);
+            if (abs($expected - $received) > 0.01) {
+                \Illuminate\Support\Facades\Log::warning('PaymentService: divergência de valor no webhook PIX', [
+                    'invoice_id' => $invoice->id,
+                    'expected' => $expected,
+                    'received' => $received,
+                    'transaction_id' => $data['transaction_id'],
+                ]);
+
+                return [
+                    'success' => false,
+                    'message' => "Valor recebido (R$ {$received}) diverge do total da fatura (R$ {$expected}).",
+                    'invoice_id' => $invoice->id,
+                ];
+            }
+        }
+
+        // Se a fatura estiver vinculada a um Pedido Online, delega o tratamento atômico (incluindo pagamento atrasado)
+        if (class_exists(\App\Models\OnlineOrder::class) && \Illuminate\Support\Facades\Schema::hasTable('online_orders')) {
+            $onlineOrder = \App\Models\OnlineOrder::withoutGlobalScopes()
+                ->where('invoice_id', $invoice->id)
+                ->first();
+
+            if ($onlineOrder && class_exists(\App\Services\OnlineOrders\OnlineOrderService::class)) {
+                return app(\App\Services\OnlineOrders\OnlineOrderService::class)
+                    ->handlePaymentWebhook($onlineOrder, $invoice, $data);
+            }
+        }
+
+        if ($data['status'] === 'paid') {
+            if ($invoice->status === 'paid') {
+                return [
+                    'success' => true,
+                    'idempotent' => true,
+                    'message' => 'Webhook duplicado ignorado: fatura já paga.',
+                    'invoice_id' => $invoice->id,
+                    'new_status' => $invoice->status,
+                ];
+            }
+
             $invoice->update([
                 'status' => 'paid',
                 'paid_at' => $data['paid_at'] ?: now(),
@@ -117,7 +315,7 @@ class PaymentService
                 'gateway_paid_at' => $data['paid_at'] ?: now(),
                 'payment_method' => $data['payment_method'] ?? 'cartao_credito',
             ]);
-            \App\Events\InvoicePaid::dispatch($invoice);
+            \App\Events\InvoicePaid::dispatch($invoice->fresh());
         } elseif ($data['status'] === 'cancelled' && $invoice->status !== 'cancelled') {
             $invoice->update([
                 'status' => 'cancelled',

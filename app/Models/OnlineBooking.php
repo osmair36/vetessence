@@ -21,7 +21,7 @@ class OnlineBooking extends Model
 
     protected $casts = [
         'preferred_date' => 'date',
-        'handled_at', 'branch_id' => 'datetime',
+        'handled_at' => 'datetime',
     ];
 
     public function convertedAppointment(): BelongsTo { return $this->belongsTo(Appointment::class, 'converted_appointment_id'); }

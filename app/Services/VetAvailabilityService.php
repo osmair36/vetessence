@@ -20,13 +20,13 @@ class VetAvailabilityService
 
         return $vets->filter(function ($vet) use ($date, $branchId) {
             return $this->hasShiftOnDate($vet->id, $date, $branchId)
-                && $this->hasAvailableSlots($vet->id, $date);
+                && $this->hasAvailableSlots($vet->id, $date, 30, $branchId);
         })->values();
     }
 
-    public function getSlotsForVet(int $vetId, string $date, int $defaultDuration = 30)
+    public function getSlotsForVet(int $vetId, string $date, int $defaultDuration = 30, ?int $branchId = null, bool $excludePast = true)
     {
-        $shifts = $this->getVetShifts($vetId, $date);
+        $shifts = $this->getVetShifts($vetId, $date, $branchId);
         if ($shifts->isEmpty()) {
             return [];
         }
@@ -38,6 +38,9 @@ class VetAvailabilityService
             return [];
         }
 
+        $isToday = Carbon::parse($date)->isToday();
+        $now = now();
+
         $slots = [];
         foreach ($shifts as $shift) {
             $start = Carbon::parse($shift->work_date->format('Y-m-d') . ' ' . $shift->start_time);
@@ -46,6 +49,11 @@ class VetAvailabilityService
             while ($start->copy()->addMinutes($defaultDuration)->lte($end)) {
                 $slotEnd = $start->copy()->addMinutes($defaultDuration);
                 $timeStr = $start->format('H:i');
+
+                if ($excludePast && $isToday && $start->lte($now)) {
+                    $start->addMinutes($defaultDuration);
+                    continue;
+                }
 
                 $hasConflict = $appointments->contains(function ($apt) use ($start, $slotEnd) {
                     $aptStart = Carbon::parse($apt->date->format('Y-m-d') . ' ' . $apt->time->format('H:i'));
@@ -72,7 +80,7 @@ class VetAvailabilityService
     public function hasShiftOnDate(int $vetId, string $date, ?int $branchId = null): bool
     {
         $query = StaffSchedule::where('user_id', $vetId)
-            ->where('work_date', $date)
+            ->whereDate('work_date', $date)
             ->where('is_vet_shift', true);
 
         if ($branchId) {
@@ -92,26 +100,35 @@ class VetAvailabilityService
         return false;
     }
 
-    public function hasAvailableSlots(int $vetId, string $date, int $defaultDuration = 30): bool
+    public function hasAvailableSlots(int $vetId, string $date, int $defaultDuration = 30, ?int $branchId = null): bool
     {
-        return !empty($this->getSlotsForVet($vetId, $date, $defaultDuration));
+        return !empty($this->getSlotsForVet($vetId, $date, $defaultDuration, $branchId));
     }
 
-    public function isSlotAvailable(int $vetId, string $date, string $time, int $duration = 30): bool
+    public function isSlotAvailable(int $vetId, string $date, string $time, int $duration = 30, ?int $branchId = null): bool
     {
-        $slots = $this->getSlotsForVet($vetId, $date, $duration);
+        $slots = $this->getSlotsForVet($vetId, $date, $duration, $branchId);
         return collect($slots)->contains('time', $time);
     }
 
-    protected function getVetShifts(int $vetId, string $date)
+    protected function getVetShifts(int $vetId, string $date, ?int $branchId = null)
     {
-        $shifts = StaffSchedule::where('user_id', $vetId)
-            ->where('work_date', $date)
-            ->where('is_vet_shift', true)
-            ->orderBy('start_time')
-            ->get();
+        $query = StaffSchedule::where('user_id', $vetId)
+            ->whereDate('work_date', $date)
+            ->where('is_vet_shift', true);
+
+        if ($branchId) {
+            $query->where('branch_id', $branchId);
+        }
+
+        $shifts = $query->orderBy('start_time')->get();
 
         if ($shifts->isEmpty() && !feature_enabled('staff_schedules') && !Carbon::parse($date)->isSunday()) {
+            // Se o profissional tem turno explícito em OUTRA filial nesta data, não inventa turno padrão aqui
+            if ($branchId && StaffSchedule::where('user_id', $vetId)->whereDate('work_date', $date)->where('is_vet_shift', true)->exists()) {
+                return collect();
+            }
+
             return collect([(object) [
                 'work_date' => Carbon::parse($date),
                 'start_time' => '08:00',
