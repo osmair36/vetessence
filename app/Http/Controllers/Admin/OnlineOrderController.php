@@ -224,12 +224,51 @@ class OnlineOrderController extends Controller
             ->with('generated_online_tutor', $tutor->name);
     }
 
+    public function searchTutors(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $digits = preg_replace('/\D+/', '', $q) ?? '';
+
+        $tutors = Tutor::query()
+            ->when($q !== '', function ($query) use ($q, $digits) {
+                $like = '%' . $q . '%';
+                $query->where(function ($sub) use ($like, $digits) {
+                    $sub->where('name', 'like', $like)
+                        ->orWhere('phone', 'like', $like)
+                        ->orWhere('phone_secondary', 'like', $like)
+                        ->orWhere('email', 'like', $like);
+                    if ($digits !== '') {
+                        $sub->orWhere('cpf', 'like', '%' . $digits . '%');
+                    }
+                });
+            })
+            ->orderBy('name')
+            ->limit(30)
+            ->get(['id', 'name', 'phone', 'cpf']);
+
+        return response()->json([
+            'results' => $tutors->map(fn (Tutor $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'phone' => $t->phone,
+                'text' => trim($t->name . ($t->phone ? ' — ' . $t->phone : '')),
+            ])->values(),
+        ]);
+    }
+
     public function settings()
     {
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+
         return view('online-orders.settings', [
             'config' => $this->config->all(),
             'branches' => Branch::where('is_active', true)->orderByDesc('is_main')->orderBy('name')->get(),
             'dynamicGateway' => $this->paymentService->getActiveDynamicPixGateway(),
+            'ctaConfig' => [
+                'enabled' => $ctaService->isEnabled(),
+                'button_text' => $ctaService->buttonText(),
+                'footer_text' => $ctaService->footerText(),
+            ],
         ]);
     }
 
@@ -249,6 +288,9 @@ class OnlineOrderController extends Controller
             'slot_interval_minutes' => 'required|integer|min:15|max:120',
             'grooming_capacity' => 'required|integer|min:1|max:10',
             'notify_events' => 'nullable|array',
+            'append_store_cta_default' => 'nullable|boolean',
+            'store_cta_button_text' => 'nullable|string|max:25',
+            'store_cta_footer_text' => 'nullable|string|max:60',
         ]);
 
         $this->config->save([
@@ -264,6 +306,12 @@ class OnlineOrderController extends Controller
             'grooming_capacity' => $validated['grooming_capacity'],
             'notify_events' => $validated['notify_events'] ?? [],
         ]);
+
+        app(\App\Services\OnlineOrders\OnlineStoreCtaService::class)->saveSettings(
+            $request->has('append_store_cta_default') ? $request->boolean('append_store_cta_default') : true,
+            $validated['store_cta_button_text'] ?? null,
+            $validated['store_cta_footer_text'] ?? null
+        );
 
         return redirect()
             ->route('online-orders.settings')

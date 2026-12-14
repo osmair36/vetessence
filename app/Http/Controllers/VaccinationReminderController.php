@@ -141,30 +141,50 @@ class VaccinationReminderController extends Controller
 
         $service = app(NotificationService::class);
         $metaService = app(\App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService::class);
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
 
-        if ($channel === 'whatsapp' && $metaService->isTemplatesModeEnabled()) {
-            $slotKey = $metaService->slotKeyForReminderType(
-                (string) ($vaccinationReminder->reminder_type ?: VaccinationReminder::TYPE_DUE_TODAY),
-                $vaccinationReminder->category
-            );
-            $entry = $metaService->getRegistry()[$slotKey] ?? null;
-            $clinicName = branding('clinic_name', 'Clínica Veterinária Amigo Bicho');
-            $replacements = [
-                '{NOME_TUTOR}' => trim((string) ($tutor->getRawOriginal('name') ?: $tutor->name)),
-                '{NOME_ANIMAL}' => trim((string) ($vaccinationReminder->pet->name ?? 'Pet')),
-                '{NOME_VACINA}' => trim((string) ($vaccinationReminder->vaccination->vaccine ?? 'Vacina')),
-                '{DATA_VACINACAO}' => $vaccinationReminder->scheduled_date ? $vaccinationReminder->scheduled_date->format('d/m/Y') : '',
-                '{CLINICA}' => $clinicName,
-                '{NOME_CLINICA}' => $clinicName,
-            ];
-            $params = $metaService->buildBodyParameters($slotKey, $replacements);
-            $result = $service->sendWhatsAppTemplate(
-                $destination,
-                $entry['meta_name'] ?? 'amigo_bicho_vacina_hoje',
-                $params,
-                $message,
-                $entry['language'] ?? null
-            );
+        if ($channel === 'whatsapp') {
+            $cta = $ctaService->isEnabled()
+                ? $ctaService->resolveForTutor($tutor, $vaccinationReminder->pet, $vaccinationReminder->pet->created_at_branch_id, 'whatsapp_reminder')
+                : null;
+
+            if ($metaService->isTemplatesModeEnabled()) {
+                $slotKey = $metaService->slotKeyForReminderType(
+                    (string) ($vaccinationReminder->reminder_type ?: VaccinationReminder::TYPE_DUE_TODAY),
+                    $vaccinationReminder->category
+                );
+                $entry = $metaService->getRegistry()[$slotKey] ?? null;
+                $clinicName = branding('clinic_name', 'Clínica Veterinária Amigo Bicho');
+                $replacements = [
+                    '{NOME_TUTOR}' => trim((string) ($tutor->getRawOriginal('name') ?: $tutor->name)),
+                    '{NOME_ANIMAL}' => trim((string) ($vaccinationReminder->pet->name ?? 'Pet')),
+                    '{NOME_VACINA}' => trim((string) ($vaccinationReminder->vaccination->vaccine ?? 'Vacina')),
+                    '{DATA_VACINACAO}' => $vaccinationReminder->scheduled_date ? $vaccinationReminder->scheduled_date->format('d/m/Y') : '',
+                    '{CLINICA}' => $clinicName,
+                    '{NOME_CLINICA}' => $clinicName,
+                ];
+                $params = $metaService->buildBodyParameters($slotKey, $replacements);
+                $result = $service->sendWhatsAppTemplate(
+                    $destination,
+                    $entry['meta_name'] ?? 'amigo_bicho_vacina_hoje',
+                    $params,
+                    $message,
+                    $entry['language'] ?? null,
+                    $cta['token'] ?? null,
+                    $cta['url'] ?? null,
+                    $cta['button_text'] ?? null,
+                    $cta['footer_text'] ?? null
+                );
+            } else {
+                $result = $service->sendWhatsAppWithStoreCta(
+                    $destination,
+                    $message,
+                    $tutor,
+                    $vaccinationReminder->pet,
+                    $vaccinationReminder->pet->created_at_branch_id,
+                    'whatsapp_reminder'
+                );
+            }
         } else {
             $result = $service->send(
                 NotificationChannel::from($channel),

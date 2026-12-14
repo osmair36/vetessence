@@ -113,6 +113,26 @@
                     <small class="text-muted d-block mt-2">
                         Todas as mensagens respeitam o consentimento explícito (`whatsapp_opt_in`) do tutor e evitam duplicidades automaticamente.
                     </small>
+
+                    <hr>
+                    <h6 class="font-weight-bold text-success"><i class="fas fa-shopping-cart mr-1"></i> Botão Padrão da Loja Online em Todas as Notificações</h6>
+                    <input type="hidden" name="append_store_cta_default" value="0">
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" id="append_store_cta_default" name="append_store_cta_default" value="1" {{ ($ctaConfig['enabled'] ?? true) ? 'checked' : '' }}>
+                        <label class="custom-control-label" for="append_store_cta_default">
+                            Incluir automaticamente botão em destaque de Compras/Agendamentos em todas as notificações WhatsApp (vacinas, aniversários, banho &amp; tosa, consultas, vermífugos e antiparasitários)
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6 mb-0">
+                            <label class="small" for="store_cta_button_text">Texto do botão (máx. 25 caracteres)</label>
+                            <input type="text" id="store_cta_button_text" name="store_cta_button_text" class="form-control form-control-sm" maxlength="25" value="{{ $ctaConfig['button_text'] ?? 'Comprar / Agendar Online' }}">
+                        </div>
+                        <div class="form-group col-md-6 mb-0">
+                            <label class="small" for="store_cta_footer_text">Rodapé do botão (máx. 60 caracteres)</label>
+                            <input type="text" id="store_cta_footer_text" name="store_cta_footer_text" class="form-control form-control-sm" maxlength="60" value="{{ $ctaConfig['footer_text'] ?? 'Aproveite para adquirir produtos e agendar serviços pelo WhatsApp' }}">
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -424,11 +424,34 @@ class MetaWhatsAppTemplateService
             ];
         }
 
+        $components = [$bodyComponent];
+
+        // Por padrão, todos os modelos de notificação ao tutor (vacinas, vermífugos, antiparasitários,
+        // aniversário, banho & tosa e consultas) incluem botão URL em destaque para a Loja Online.
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+        $includeStoreButton = $ctaService->isEnabled()
+            && in_array($entry['group'] ?? '', ['vaccination', 'birthday', 'grooming', 'appointment'], true);
+
+        if ($includeStoreButton) {
+            $baseUrl = $ctaService->metaTemplateButtonBaseUrl();
+            $components[] = [
+                'type' => 'BUTTONS',
+                'buttons' => [
+                    [
+                        'type' => 'URL',
+                        'text' => $ctaService->buttonText(),
+                        'url' => $baseUrl . '{{1}}',
+                        'example' => [$baseUrl . 'exemplo-token-tutor'],
+                    ],
+                ],
+            ];
+        }
+
         $payload = [
             'name' => $entry['meta_name'],
             'language' => $entry['language'] ?: $this->getLanguage(),
             'category' => $entry['category'],
-            'components' => [$bodyComponent],
+            'components' => $components,
         ];
 
         $url = sprintf(

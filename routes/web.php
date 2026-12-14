@@ -999,6 +999,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('pedidos-online')->middleware('can:financeiro')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'index'])->name('online-orders.index');
         Route::get('/poll', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'poll'])->name('online-orders.poll');
+        Route::get('/buscar-tutores', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'searchTutors'])->name('online-orders.search-tutors');
         Route::post('/gerar-link', [\App\Http\Controllers\Admin\OnlineOrderController::class, 'generateLink'])->name('online-orders.generate-link');
 
         Route::middleware('can:configuracoes')->group(function () {
@@ -1049,8 +1050,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('llm/config', 'App\Http\Controllers\LlmConfigController@edit')->name('llm.config')->middleware('can:configuracoes.llm');
     Route::put('llm/config', 'App\Http\Controllers\LlmConfigController@update')->name('llm.config.update')->middleware('can:configuracoes.llm');
 
-    // Branding / Personalização
+    // Branding / Personalização e Assistente de Configuração Inicial
     Route::prefix('configuracoes')->group(function () {
+        Route::get('assistente-inicial', [\App\Http\Controllers\SetupWizardController::class, 'index'])->name('setup-wizard.index');
+        Route::post('assistente-inicial/ambiente', [\App\Http\Controllers\SetupWizardController::class, 'saveEnvironment'])->name('setup-wizard.save-environment');
+        Route::post('assistente-inicial/agendador-windows', [\App\Http\Controllers\SetupWizardController::class, 'installScheduler'])->name('setup-wizard.install-scheduler');
+        Route::post('assistente-inicial/whatsapp', [\App\Http\Controllers\SetupWizardController::class, 'saveWhatsApp'])->name('setup-wizard.save-whatsapp');
+        Route::post('assistente-inicial/pix-gateway', [\App\Http\Controllers\SetupWizardController::class, 'savePixGateway'])->name('setup-wizard.save-pix-gateway');
+        Route::post('assistente-inicial/pedidos-online', [\App\Http\Controllers\SetupWizardController::class, 'saveOnlineOrders'])->name('setup-wizard.save-online-orders');
+        Route::post('assistente-inicial/catalogo-online', [\App\Http\Controllers\SetupWizardController::class, 'saveOnlineCatalog'])->name('setup-wizard.save-online-catalog');
+        Route::post('assistente-inicial/terminal', [\App\Http\Controllers\SetupWizardController::class, 'saveTerminal'])->name('setup-wizard.save-terminal');
+
         Route::get('branding', 'App\Http\Controllers\BrandingController@index')->name('configuracoes.branding.index');
         Route::put('branding', 'App\Http\Controllers\BrandingController@update')->name('configuracoes.branding.update');
 

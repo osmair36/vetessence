@@ -46,36 +46,52 @@ class ProcessCommunicationQueue extends Command
             }
 
             $metaService = app(MetaWhatsAppTemplateService::class);
+            $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
             $template = $item->template;
 
-            if (
-                $channel === NotificationChannel::WhatsApp
-                && $metaService->isTemplatesModeEnabled()
-                && $template?->type === 'appointment_reminder'
-            ) {
-                $entry = $metaService->getRegistry()['appointment_reminder'] ?? null;
-                $tutorName = trim((string) ($item->tutor?->getRawOriginal('name') ?: $item->tutor?->name ?: 'Tutor'));
-                $petName = trim((string) ($item->pet?->name ?? 'Pet'));
-                preg_match('/(\d{2}\/\d{2}\/\d{4})/', (string) $item->message_content, $dateMatch);
-                preg_match('/(\d{2}:\d{2})/', (string) $item->message_content, $timeMatch);
-                $clinicName = branding('clinic_name', 'Clínica Veterinária Amigo Bicho');
+            if ($channel === NotificationChannel::WhatsApp) {
+                $cta = $ctaService->isEnabled()
+                    ? $ctaService->resolveForTutor($item->tutor, $item->pet, $item->branch_id ?? null, 'whatsapp_queue')
+                    : null;
 
-                $params = $metaService->buildBodyParameters('appointment_reminder', [
-                    '{NOME_TUTOR}' => $tutorName,
-                    '{NOME_ANIMAL}' => $petName,
-                    '{DATA_AGENDAMENTO}' => $dateMatch[1] ?? now()->format('d/m/Y'),
-                    '{HORARIO_AGENDAMENTO}' => $timeMatch[1] ?? '-',
-                    '{CLINICA}' => $clinicName,
-                    '{NOME_CLINICA}' => $clinicName,
-                ]);
+                if ($metaService->isTemplatesModeEnabled() && $template?->type === 'appointment_reminder') {
+                    $entry = $metaService->getRegistry()['appointment_reminder'] ?? null;
+                    $tutorName = trim((string) ($item->tutor?->getRawOriginal('name') ?: $item->tutor?->name ?: 'Tutor'));
+                    $petName = trim((string) ($item->pet?->name ?? 'Pet'));
+                    preg_match('/(\d{2}\/\d{2}\/\d{4})/', (string) $item->message_content, $dateMatch);
+                    preg_match('/(\d{2}:\d{2})/', (string) $item->message_content, $timeMatch);
+                    $clinicName = branding('clinic_name', 'Clínica Veterinária Amigo Bicho');
 
-                $result = $notificationService->sendWhatsAppTemplate(
-                    $item->destination,
-                    $entry['meta_name'] ?? 'amigo_bicho_lembrete_consulta',
-                    $params,
-                    $item->message_content,
-                    $entry['language'] ?? null
-                );
+                    $params = $metaService->buildBodyParameters('appointment_reminder', [
+                        '{NOME_TUTOR}' => $tutorName,
+                        '{NOME_ANIMAL}' => $petName,
+                        '{DATA_AGENDAMENTO}' => $dateMatch[1] ?? now()->format('d/m/Y'),
+                        '{HORARIO_AGENDAMENTO}' => $timeMatch[1] ?? '-',
+                        '{CLINICA}' => $clinicName,
+                        '{NOME_CLINICA}' => $clinicName,
+                    ]);
+
+                    $result = $notificationService->sendWhatsAppTemplate(
+                        $item->destination,
+                        $entry['meta_name'] ?? 'amigo_bicho_lembrete_consulta',
+                        $params,
+                        $item->message_content,
+                        $entry['language'] ?? null,
+                        $cta['token'] ?? null,
+                        $cta['url'] ?? null,
+                        $cta['button_text'] ?? null,
+                        $cta['footer_text'] ?? null
+                    );
+                } else {
+                    $result = $notificationService->sendWhatsAppWithStoreCta(
+                        $item->destination,
+                        $item->message_content,
+                        $item->tutor,
+                        $item->pet,
+                        $item->branch_id ?? null,
+                        'whatsapp_queue'
+                    );
+                }
             } else {
                 $result = $notificationService->send(
                     $channel,

@@ -57,7 +57,7 @@ class NotificationService
 
     /**
      * Envia via Template Oficial da Meta quando Cloud API + Templates estiver ativo;
-     * caso contrário, faz fallback automático para texto livre no provedor configurado.
+     * caso contrário, usa botão CTA interativo (Cloud API) ou texto destacado nos demais provedores.
      *
      * @param  array<int, string>  $bodyParameters
      */
@@ -66,7 +66,11 @@ class NotificationService
         string $templateName,
         array $bodyParameters = [],
         ?string $fallbackTextMessage = null,
-        ?string $languageCode = null
+        ?string $languageCode = null,
+        ?string $buttonUrlSuffix = null,
+        ?string $ctaUrl = null,
+        ?string $ctaButtonText = null,
+        ?string $ctaFooterText = null
     ): NotificationResult {
         $provider = $this->resolveWhatsAppProvider();
 
@@ -79,7 +83,8 @@ class NotificationService
                 $destination,
                 $templateName,
                 $languageCode ?: $provider->getDefaultLanguage(),
-                $bodyParameters
+                $bodyParameters,
+                $buttonUrlSuffix
             );
         }
 
@@ -88,7 +93,64 @@ class NotificationService
             ? $fallbackTextMessage
             : implode(' — ', array_filter($bodyParameters, fn ($v) => trim((string) $v) !== ''));
 
+        if ($provider instanceof CloudApiProvider && $ctaUrl) {
+            return $provider->sendInteractiveCtaUrl(
+                $destination,
+                $text,
+                $ctaButtonText ?: \App\Services\OnlineOrders\OnlineStoreCtaService::DEFAULT_BUTTON_TEXT,
+                $ctaUrl,
+                $ctaFooterText
+            );
+        }
+
+        if ($ctaUrl) {
+            $text = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class)
+                ->appendCtaBlock($text, $ctaUrl, $ctaButtonText);
+        }
+
         return $provider->send($from, $destination, $text);
+    }
+
+    /**
+     * Envia mensagem WhatsApp já com o botão em destaque padrão da Loja Online (quando ativo).
+     * Na Meta Cloud API envia botão interativo CTA URL nativo; nos demais provedores anexa o bloco destacado.
+     */
+    public function sendWhatsAppWithStoreCta(
+        string $destination,
+        string $message,
+        ?\App\Models\Tutor $tutor = null,
+        ?\App\Models\Pet $pet = null,
+        ?int $branchId = null,
+        string $source = 'whatsapp_notification'
+    ): NotificationResult {
+        $provider = $this->resolveWhatsAppProvider();
+        if (!$provider) {
+            return NotificationResult::failed('none', 'No provider configured for whatsapp');
+        }
+
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+        if (!$ctaService->isEnabled()) {
+            $from = branding('clinic_name', config('app.name'));
+
+            return $provider->send($from, $destination, $message);
+        }
+
+        $cta = $ctaService->resolveForTutor($tutor, $pet, $branchId, $source);
+
+        if ($provider instanceof CloudApiProvider) {
+            return $provider->sendInteractiveCtaUrl(
+                $destination,
+                $message,
+                $cta['button_text'],
+                $cta['url'],
+                $cta['footer_text']
+            );
+        }
+
+        $from = branding('clinic_name', config('app.name'));
+        $enriched = $ctaService->appendCtaBlock($message, $cta['url'], $cta['button_text']);
+
+        return $provider->send($from, $destination, $enriched);
     }
 
     public function resolveEmailProvider(): ?EmailProvider

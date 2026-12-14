@@ -250,7 +250,7 @@
 </div>
 
 {{-- Modal Gerar Link Seguro para Tutor --}}
-<div class="modal fade" id="generateLinkModal" tabindex="-1" role="dialog" aria-hidden="true">
+<div class="modal fade" id="generateLinkModal" role="dialog" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form method="POST" action="{{ route('online-orders.generate-link') }}" class="modal-content">
             @csrf
@@ -260,13 +260,14 @@
             </div>
             <div class="modal-body">
                 <div class="form-group">
-                    <label>Tutor *</label>
-                    <select name="tutor_id" class="form-control" required>
-                        <option value="">Selecione o tutor...</option>
+                    <label for="generateLinkTutorSelect">Tutor *</label>
+                    <select id="generateLinkTutorSelect" name="tutor_id" class="form-control" required data-no-autocomplete="1" data-no-tomselect="1" placeholder="Digite parte do nome, telefone ou CPF do tutor...">
+                        <option value="">Digite para buscar o tutor...</option>
                         @foreach($tutors as $t)
                             <option value="{{ $t->id }}">{{ $t->name }} {{ $t->phone ? '— ' . $t->phone : '' }}</option>
                         @endforeach
                     </select>
+                    <small class="form-text text-muted">Digite as iniciais ou qualquer parte do nome/telefone para localizar entre todos os tutores cadastrados.</small>
                 </div>
                 @if($branches->count() > 1)
                 <div class="form-group">
@@ -316,6 +317,65 @@
             lastSig = sig;
         } catch (e) {}
     }, 20000);
+
+    // Busca digitável de tutores no modal "Gerar Link para Tutor"
+    const tutorSelectEl = document.getElementById('generateLinkTutorSelect');
+    const searchTutorsUrl = @json(route('online-orders.search-tutors'));
+    let tutorTomSelect = null;
+
+    function initTutorSearchSelect() {
+        if (!tutorSelectEl || typeof TomSelect === 'undefined') return;
+        if (tutorSelectEl.tomselect) {
+            tutorSelectEl.tomselect.destroy();
+        }
+        tutorTomSelect = new TomSelect(tutorSelectEl, {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text', 'name', 'phone'],
+            maxOptions: 50,
+            loadThrottle: 220,
+            openOnFocus: true,
+            preload: 'focus',
+            placeholder: 'Digite parte do nome, telefone ou CPF...',
+            render: {
+                no_results: function(data, escape) {
+                    return '<div class="no-results p-2 text-muted small">Nenhum tutor encontrado para "' + escape(data.input) + '"</div>';
+                },
+                loading: function() {
+                    return '<div class="p-2 text-muted small"><i class="fas fa-spinner fa-spin mr-1"></i> Buscando tutores...</div>';
+                }
+            },
+            shouldLoad: function(query) {
+                return true;
+            },
+            load: function(query, callback) {
+                fetch(searchTutorsUrl + '?q=' + encodeURIComponent(query || ''), {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(r => r.json())
+                .then(json => callback(json.results || []))
+                .catch(() => callback());
+            }
+        });
+    }
+
+    if (typeof jQuery !== 'undefined') {
+        jQuery('#generateLinkModal').on('shown.bs.modal', function() {
+            if (!tutorTomSelect) {
+                initTutorSearchSelect();
+            }
+            if (tutorTomSelect) {
+                tutorTomSelect.focus();
+            }
+        });
+    } else {
+        initTutorSearchSelect();
+    }
 })();
 </script>
+<style>
+    #generateLinkModal .ts-wrapper { width: 100%; }
+    #generateLinkModal .ts-dropdown { z-index: 1080 !important; }
+    #generateLinkModal .ts-control input { min-width: 140px !important; }
+</style>
 @endpush

@@ -48,15 +48,80 @@ class CloudApiProvider implements WhatsAppProvider
             'messaging_product' => 'whatsapp',
             'to' => $normalizedPhone,
             'type' => 'text',
-            'text' => ['body' => $message],
+            'text' => [
+                'preview_url' => str_contains($message, 'http://') || str_contains($message, 'https://'),
+                'body' => $message,
+            ],
         ];
 
         return $this->dispatchPayload($normalizedPhone, $payload, 'text');
     }
 
     /**
+     * Envia mensagem interativa com botão clicável em destaque (CTA URL) na Meta WhatsApp Cloud API.
+     * Caso a Meta rejeite o formato interativo, faz fallback automático para texto com preview_url.
+     */
+    public function sendInteractiveCtaUrl(
+        string $to,
+        string $bodyText,
+        string $buttonText,
+        string $url,
+        ?string $footerText = null
+    ): NotificationResult {
+        $normalizedPhone = WhatsAppPhoneNormalizer::normalize($to);
+        if (!$normalizedPhone) {
+            return NotificationResult::failed(
+                $this->getName(),
+                'Número de telefone inválido para WhatsApp Cloud API (informe DDD + número).'
+            );
+        }
+
+        $cleanBody = trim($bodyText);
+        // Remove bloco duplicado de URL no corpo quando o botão interativo já carrega o link
+        $cleanBody = preg_replace('/\n*━+\n🛒[^\n]*\n[^\n]*\n👉\s*https?:\/\/\S+\s*$/u', '', $cleanBody) ?? $cleanBody;
+        $cleanBody = mb_substr(trim($cleanBody), 0, 1024);
+
+        $interactive = [
+            'type' => 'cta_url',
+            'body' => ['text' => $cleanBody !== '' ? $cleanBody : 'Confira nossa loja online!'],
+            'action' => [
+                'name' => 'cta_url',
+                'parameters' => [
+                    'display_text' => mb_substr(trim($buttonText) ?: 'Comprar / Agendar Online', 0, 20),
+                    'url' => $url,
+                ],
+            ],
+        ];
+
+        if ($footerText !== null && trim($footerText) !== '') {
+            $interactive['footer'] = ['text' => mb_substr(trim($footerText), 0, 60)];
+        }
+
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $normalizedPhone,
+            'type' => 'interactive',
+            'interactive' => $interactive,
+        ];
+
+        $result = $this->dispatchPayload($normalizedPhone, $payload, 'interactive:cta_url');
+        if ($result->success) {
+            return $result;
+        }
+
+        // Fallback seguro para texto com link em destaque caso a conta/janela rejeite cta_url
+        $fallbackBody = str_contains($bodyText, $url)
+            ? $bodyText
+            : trim($bodyText) . "\n\n🛒 *{$buttonText}*\n👉 {$url}";
+
+        return $this->send('', $to, $fallbackBody);
+    }
+
+    /**
      * Envia mensagem usando Modelo Oficial (Template) aprovado na Meta WhatsApp Cloud API.
      * Obrigatório pela Meta para conversas iniciadas pela clínica fora da janela de 24 horas.
+     * Suporta botão URL dinâmico em destaque (index 0) com fallback seguro se o template ainda não possuir botão.
      *
      * @param  array<int, string>  $bodyParameters
      */
@@ -64,7 +129,8 @@ class CloudApiProvider implements WhatsAppProvider
         string $to,
         string $templateName,
         ?string $languageCode = null,
-        array $bodyParameters = []
+        array $bodyParameters = [],
+        ?string $buttonUrlSuffix = null
     ): NotificationResult {
         $normalizedPhone = WhatsAppPhoneNormalizer::normalize($to);
         if (!$normalizedPhone) {
@@ -89,6 +155,7 @@ class CloudApiProvider implements WhatsAppProvider
             ],
         ];
 
+        $components = [];
         if (!empty($bodyParameters)) {
             $parameters = [];
             foreach ($bodyParameters as $param) {
@@ -101,12 +168,30 @@ class CloudApiProvider implements WhatsAppProvider
                 ];
             }
 
-            $templateBlock['components'] = [
-                [
-                    'type' => 'body',
-                    'parameters' => $parameters,
+            $components[] = [
+                'type' => 'body',
+                'parameters' => $parameters,
+            ];
+        }
+
+        $hasButtonComponent = false;
+        if ($buttonUrlSuffix !== null && trim($buttonUrlSuffix) !== '') {
+            $components[] = [
+                'type' => 'button',
+                'sub_type' => 'url',
+                'index' => '0',
+                'parameters' => [
+                    [
+                        'type' => 'text',
+                        'text' => trim($buttonUrlSuffix),
+                    ],
                 ],
             ];
+            $hasButtonComponent = true;
+        }
+
+        if (!empty($components)) {
+            $templateBlock['components'] = $components;
         }
 
         $payload = [
@@ -116,7 +201,34 @@ class CloudApiProvider implements WhatsAppProvider
             'template' => $templateBlock,
         ];
 
-        return $this->dispatchPayload($normalizedPhone, $payload, "template:{$cleanName}");
+        $result = $this->dispatchPayload($normalizedPhone, $payload, "template:{$cleanName}");
+
+        // Se o template aprovado na Meta ainda não foi atualizado com o botão URL dinâmico, tenta reenviar sem o botão
+        if (!$result->success && $hasButtonComponent && $this->isButtonMismatchError((string) $result->error)) {
+            $componentsWithoutButton = array_values(array_filter(
+                $components,
+                fn (array $c) => ($c['type'] ?? '') !== 'button'
+            ));
+            if (empty($componentsWithoutButton)) {
+                unset($payload['template']['components']);
+            } else {
+                $payload['template']['components'] = $componentsWithoutButton;
+            }
+
+            return $this->dispatchPayload($normalizedPhone, $payload, "template:{$cleanName}:no-btn-fallback");
+        }
+
+        return $result;
+    }
+
+    protected function isButtonMismatchError(string $error): bool
+    {
+        $lower = mb_strtolower($error);
+
+        return str_contains($lower, '#132000')
+            || str_contains($lower, '#132018')
+            || str_contains($lower, 'button')
+            || str_contains($lower, 'number of localizable_params');
     }
 
     protected function dispatchPayload(string $normalizedPhone, array $payload, string $mode): NotificationResult

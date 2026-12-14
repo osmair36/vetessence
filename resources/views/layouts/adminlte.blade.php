@@ -1115,13 +1115,35 @@
 
                         <!-- ADMINISTRAÇÃO -->
                         @can('admin')
+                        @php $setupWizardBadge = app(\App\Services\SetupWizardService::class)->getMenuBadge(); @endphp
                         <li class="nav-header"><i class="fas fa-cog"></i> ADMINISTRAÇÃO</li>
-                        <li class="nav-item has-treeview nav-group-config {{ request()->routeIs('users.*') || request()->routeIs('roles.*') || request()->routeIs('services.*') || request()->routeIs('categories.*') || request()->routeIs('consent-templates.*') || request()->routeIs('branches.*') || request()->routeIs('departments.*') || request()->routeIs('positions.*') || request()->routeIs('employees.*') || request()->routeIs('configuracoes.branding.*') || request()->routeIs('configuracoes.notificacoes.*') || request()->routeIs('notification-logs.*') || request()->routeIs('breed-defaults.*') || request()->routeIs('zoonotic-diseases.*') || request()->routeIs('llm.config') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-config {{ request()->routeIs('setup-wizard.*') || request()->routeIs('users.*') || request()->routeIs('roles.*') || request()->routeIs('services.*') || request()->routeIs('categories.*') || request()->routeIs('consent-templates.*') || request()->routeIs('branches.*') || request()->routeIs('departments.*') || request()->routeIs('positions.*') || request()->routeIs('employees.*') || request()->routeIs('configuracoes.branding.*') || request()->routeIs('configuracoes.notificacoes.*') || request()->routeIs('notification-logs.*') || request()->routeIs('breed-defaults.*') || request()->routeIs('zoonotic-diseases.*') || request()->routeIs('llm.config') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-shield-alt"></i>
-                                <p>Configurações <i class="right fas fa-angle-left"></i></p>
+                                <p>
+                                    Configurações
+                                    <span class="badge {{ $setupWizardBadge['is_complete'] ? 'badge-success' : 'badge-warning' }} ml-1" style="font-size: 0.68rem;" title="{{ $setupWizardBadge['is_complete'] ? 'Configuração inicial concluída (100%)' : 'Configuração inicial: ' . $setupWizardBadge['percent'] . '% concluída' }}">
+                                        {{ $setupWizardBadge['percent'] }}%
+                                    </span>
+                                    <i class="right fas fa-angle-left"></i>
+                                </p>
                             </a>
                             <ul class="nav nav-treeview">
+                                <li class="nav-item">
+                                    <a href="{{ route('setup-wizard.index') }}" class="nav-link {{ request()->routeIs('setup-wizard.*') ? 'active' : '' }}">
+                                        <i class="fas fa-magic nav-icon {{ $setupWizardBadge['is_complete'] ? 'text-success' : 'text-warning' }}"></i>
+                                        <p>
+                                            Assistente Inicial
+                                            <span class="right badge {{ $setupWizardBadge['is_complete'] ? 'badge-success' : 'badge-warning' }}">
+                                                @if($setupWizardBadge['is_complete'])
+                                                    <i class="fas fa-check"></i> 100%
+                                                @else
+                                                    {{ $setupWizardBadge['percent'] }}%
+                                                @endif
+                                            </span>
+                                        </p>
+                                    </a>
+                                </li>
                                 <li class="nav-item">
                                     <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
                                         <i class="fas fa-user-cog nav-icon"></i>

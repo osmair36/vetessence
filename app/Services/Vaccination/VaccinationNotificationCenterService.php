@@ -660,6 +660,13 @@ class VaccinationNotificationCenterService
             return ['ok' => false, 'message' => null, 'error' => 'Falha ao preencher variáveis obrigatórias da mensagem.'];
         }
 
+        // Padrão (DEFAULT): inclui o bloco em destaque da Loja Online em todas as notificações
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+        if ($ctaService->isEnabled()) {
+            $cta = $ctaService->resolveForTutor($tutor, $vaccination->pet, $vaccination->branch_id ?? null, 'whatsapp_reminder');
+            $rendered = $ctaService->appendCtaBlock($rendered, $cta['url'], $cta['button_text']);
+        }
+
         return ['ok' => true, 'message' => $rendered, 'error' => null];
     }
 
@@ -716,6 +723,12 @@ class VaccinationNotificationCenterService
         $rendered = trim(str_replace(array_keys($replacements), array_values($replacements), $template));
         if ($rendered === '') {
             return ['ok' => false, 'message' => null, 'error' => 'Falha ao montar mensagem de aniversário.'];
+        }
+
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+        if ($ctaService->isEnabled()) {
+            $cta = $ctaService->resolveForTutor($tutor, $pet, null, 'whatsapp_birthday');
+            $rendered = $ctaService->appendCtaBlock($rendered, $cta['url'], $cta['button_text']);
         }
 
         return ['ok' => true, 'message' => $rendered, 'error' => null];
@@ -806,6 +819,12 @@ class VaccinationNotificationCenterService
         $rendered = trim(str_replace(array_keys($replacements), array_values($replacements), $template));
         if ($rendered === '') {
             return ['ok' => false, 'message' => null, 'error' => 'Falha ao montar mensagem de Banho e Tosa.'];
+        }
+
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+        if ($ctaService->isEnabled()) {
+            $cta = $ctaService->resolveForTutor($tutor, $appointment->pet, $appointment->branch_id ?? null, 'whatsapp_grooming');
+            $rendered = $ctaService->appendCtaBlock($rendered, $cta['url'], $cta['button_text']);
         }
 
         return ['ok' => true, 'message' => $rendered, 'error' => null];
@@ -1567,7 +1586,13 @@ class VaccinationNotificationCenterService
         $metaTemplateUsed = null;
 
         try {
+            $reminder->loadMissing(['tutor', 'pet']);
             $metaService = app(MetaWhatsAppTemplateService::class);
+            $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+            $cta = $ctaService->isEnabled()
+                ? $ctaService->resolveForTutor($reminder->tutor, $reminder->pet, $reminder->branch_id ?? null, 'whatsapp_' . ($reminder->category ?: 'reminder'))
+                : null;
+
             if ($metaService->isTemplatesModeEnabled()) {
                 $settings = $this->getSettings();
                 $slotKey = $this->resolveMetaSlotKeyForReminder($reminder, $metaService);
@@ -1588,20 +1613,30 @@ class VaccinationNotificationCenterService
                         $entry['meta_name'],
                         $bodyParams,
                         $message,
-                        $entry['language'] ?? null
+                        $entry['language'] ?? null,
+                        $cta['token'] ?? null,
+                        $cta['url'] ?? null,
+                        $cta['button_text'] ?? null,
+                        $cta['footer_text'] ?? null
                     );
                 } else {
-                    $sendResult = $this->notificationService->send(
-                        NotificationChannel::WhatsApp,
+                    $sendResult = $this->notificationService->sendWhatsAppWithStoreCta(
                         $destination,
-                        $message
+                        $message,
+                        $reminder->tutor,
+                        $reminder->pet,
+                        $reminder->branch_id ?? null,
+                        'whatsapp_' . ($reminder->category ?: 'reminder')
                     );
                 }
             } else {
-                $sendResult = $this->notificationService->send(
-                    NotificationChannel::WhatsApp,
+                $sendResult = $this->notificationService->sendWhatsAppWithStoreCta(
                     $destination,
-                    $message
+                    $message,
+                    $reminder->tutor,
+                    $reminder->pet,
+                    $reminder->branch_id ?? null,
+                    'whatsapp_' . ($reminder->category ?: 'reminder')
                 );
             }
         } catch (\Throwable $e) {
