@@ -47,6 +47,7 @@ class ProductForm extends Component
     public $lot_number = '';
     public $expiration_date = '';
     public $is_active = true;
+    public $available_online = false;
 
     public $categories = [];
     public $suppliers = [];
@@ -89,6 +90,7 @@ class ProductForm extends Component
             'lot_number' => 'nullable|string|max:100',
             'expiration_date' => 'nullable|date',
             'is_active' => 'boolean',
+            'available_online' => 'boolean',
         ];
 
         if (!$this->productId) {
@@ -145,6 +147,7 @@ class ProductForm extends Component
         $this->lot_number = $product->lot_number ?? '';
         $this->expiration_date = $product->expiration_date ? $product->expiration_date->format('Y-m-d') : '';
         $this->is_active = (bool) $product->is_active;
+        $this->available_online = (bool) ($product->available_online ?? false);
         $this->categories = Category::whereIn('type', ['product', 'vaccine'])->orderBy('name')->get();
         $this->suppliers = Supplier::orderBy('name')->get();
     }
@@ -187,6 +190,7 @@ class ProductForm extends Component
         $this->lot_number = '';
         $this->expiration_date = '';
         $this->is_active = true;
+        $this->available_online = false;
         $this->categories = Category::whereIn('type', ['product', 'vaccine'])->orderBy('name')->get();
         $this->suppliers = Supplier::orderBy('name')->get();
         $this->resetValidation();
@@ -209,6 +213,7 @@ class ProductForm extends Component
         }
 
         $this->is_active = (bool) $this->is_active;
+        $this->available_online = (bool) $this->available_online;
         $this->validate();
 
         $data = [
@@ -255,6 +260,10 @@ class ProductForm extends Component
             $data['booster_interval_value'] = $this->booster_interval_value !== null ? (int) $this->booster_interval_value : null;
             $data['booster_interval_unit'] = $this->booster_interval_value !== null ? ($this->booster_interval_unit ?: null) : null;
             $data['auto_schedule_remaining_doses'] = (bool) $this->auto_schedule_remaining_doses;
+        }
+
+        if (Schema::hasColumn('products', 'available_online')) {
+            $data['available_online'] = $this->available_online;
         }
 
         if ($this->productId) {

@@ -92,6 +92,9 @@
                         @else
                             <span class="badge badge-danger">Inativo</span>
                         @endif
+                        @if($prod->available_online)
+                            <br><span class="badge badge-info mt-1" title="Disponível para pedidos online pelo WhatsApp"><i class="fab fa-whatsapp mr-1"></i>Online</span>
+                        @endif
                     </td>
                     <td>
                         <a href="{{ route('products.show', $prod) }}" class="btn btn-action btn-info" title="Visualizar">

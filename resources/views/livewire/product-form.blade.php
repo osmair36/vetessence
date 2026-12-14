@@ -281,10 +281,24 @@
             <textarea wire:model="description" rows="2" class="form-control" placeholder="Observações gerais sobre o produto (opcional)"></textarea>
         </div>
 
-        <div class="form-group">
-            <div class="custom-control custom-switch">
-                <input type="checkbox" wire:model="is_active" class="custom-control-input" id="prodIsActive">
-                <label class="custom-control-label" for="prodIsActive">Ativo</label>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" wire:model="is_active" class="custom-control-input" id="prodIsActive">
+                        <label class="custom-control-label" for="prodIsActive">Ativo</label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="form-group">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" wire:model="available_online" class="custom-control-input" id="prodAvailableOnline">
+                        <label class="custom-control-label" for="prodAvailableOnline">
+                            <i class="fab fa-whatsapp text-success mr-1"></i>Disponibilizar para pedidos pelo WhatsApp
+                        </label>
+                    </div>
+                </div>
             </div>
         </div>
 

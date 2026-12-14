@@ -38,6 +38,16 @@
                         <small class="text-muted text-uppercase">Categoria</small>
                         <p>{{ $product->category->name ?? '-' }}</p>
                     </div>
+                    <div class="col-12 mt-1">
+                        <small class="text-muted text-uppercase">Pedidos Online (WhatsApp)</small>
+                        <p class="mb-0">
+                            @if($product->available_online)
+                                <span class="badge badge-success"><i class="fab fa-whatsapp mr-1"></i>Disponível para pedidos pelo WhatsApp</span>
+                            @else
+                                <span class="badge badge-secondary">Não disponível online</span>
+                            @endif
+                        </p>
+                    </div>
                     @if($product->dose_schedule_summary)
                     <div class="col-12 mt-1">
                         <small class="text-muted text-uppercase">Esquema de Doses / Reaplicação</small>

@@ -62,11 +62,19 @@ class ServiceController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'duration' => 'nullable|integer|min:1',
+            'is_active' => 'nullable|boolean',
+            'available_online' => 'nullable|boolean',
             'tiers' => 'nullable|array',
             'tiers.*.species' => 'required|string|max:50',
             'tiers.*.size' => 'nullable|string|max:30',
             'tiers.*.price' => 'required|numeric|min:0',
         ]);
+
+        $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['available_online'] = $request->boolean('available_online', false);
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('services', 'available_online')) {
+            unset($validated['available_online']);
+        }
 
         $service = Service::create($validated);
 
@@ -99,11 +107,18 @@ class ServiceController extends Controller
             'price' => 'required|numeric|min:0',
             'duration' => 'nullable|integer|min:1',
             'is_active' => 'boolean',
+            'available_online' => 'nullable|boolean',
             'tiers' => 'nullable|array',
             'tiers.*.species' => 'required|string|max:50',
             'tiers.*.size' => 'nullable|string|max:30',
             'tiers.*.price' => 'required|numeric|min:0',
         ]);
+
+        if ($request->has('available_online') && \Illuminate\Support\Facades\Schema::hasColumn('services', 'available_online')) {
+            $validated['available_online'] = $request->boolean('available_online', false);
+        } else {
+            unset($validated['available_online']);
+        }
 
         $service->update($validated);
 

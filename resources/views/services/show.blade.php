@@ -20,7 +20,12 @@
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Status</small>
-                        <span class="badge {{ $service->is_active ? 'badge-success' : 'badge-danger' }}">{{ $service->is_active ? 'Ativo' : 'Inativo' }}</span>
+                        <p class="mb-0">
+                            <span class="badge {{ $service->is_active ? 'badge-success' : 'badge-danger' }}">{{ $service->is_active ? 'Ativo' : 'Inativo' }}</span>
+                            @if($service->available_online)
+                                <span class="badge badge-info ml-1"><i class="fab fa-whatsapp mr-1"></i>Online WhatsApp</span>
+                            @endif
+                        </p>
                     </div>
                 </div>
                 @if($service->description)

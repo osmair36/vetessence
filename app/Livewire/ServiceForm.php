@@ -16,6 +16,7 @@ class ServiceForm extends Component
     public $price = '';
     public $duration = '';
     public $is_active = true;
+    public $available_online = false;
 
     public $categories = [];
 
@@ -26,6 +27,7 @@ class ServiceForm extends Component
         'price' => 'required|numeric|min:0',
         'duration' => 'nullable|integer|min:1',
         'is_active' => 'boolean',
+        'available_online' => 'boolean',
     ];
 
     public function mount($id = null)
@@ -44,7 +46,8 @@ class ServiceForm extends Component
         $this->description = $service->description ?? '';
         $this->price = (string) $service->price;
         $this->duration = (string) ($service->duration ?? '');
-        $this->is_active = $service->is_active;
+        $this->is_active = (bool) $service->is_active;
+        $this->available_online = (bool) ($service->available_online ?? false);
         $this->categories = Category::where('type', 'service')->orderBy('name')->get();
     }
 
@@ -58,6 +61,7 @@ class ServiceForm extends Component
         $this->price = '';
         $this->duration = '';
         $this->is_active = true;
+        $this->available_online = false;
         $this->categories = Category::where('type', 'service')->orderBy('name')->get();
         $this->resetValidation();
     }
@@ -69,6 +73,7 @@ class ServiceForm extends Component
         }
         $this->category_id = $this->category_id ?: null;
         $this->is_active = (bool) $this->is_active;
+        $this->available_online = (bool) $this->available_online;
         $this->validate();
 
         $data = [
@@ -79,6 +84,10 @@ class ServiceForm extends Component
             'duration' => $this->duration,
             'is_active' => $this->is_active,
         ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('services', 'available_online')) {
+            $data['available_online'] = $this->available_online;
+        }
 
         if ($this->serviceId) {
             Service::findOrFail($this->serviceId)->update($data);
