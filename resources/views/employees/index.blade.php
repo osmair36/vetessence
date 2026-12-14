@@ -95,7 +95,7 @@
                     </td>
                     <td>{{ $employee->email }}</td>
                     <td>{{ $employee->department->name ?? '-' }}</td>
-                    <td>{{ $employee->position->name ?? '-' }}</td>
+                    <td>{{ $employee->display_job_title ?? '-' }}</td>
                     <td>{{ $employee->branch->name ?? '-' }}</td>
                     <td>{{ $contractTypes[$employee->contract_type] ?? $employee->contract_type ?? '-' }}</td>
                     <td>

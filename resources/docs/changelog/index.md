@@ -1,7 +1,16 @@
 # Changelog
 
-## [Não versionado] — 2026-12-08
+## [Não versionado] — 2026-12-14
 
+## [v1.27.1] — 2026-12-14
+
+### Limpeza do Cadastro de Funcionários
+- **Remoção dos funcionários demonstrativos (`2026_12_14_150000_cleanup_demo_employees_keep_core_three`)**:
+  - Excluídos com segurança os 10 registros demonstrativos remanescentes no cadastro de funcionários/usuários (`admin@vet.com`, `vet2@vet.com`, `recep@vet.com`, `recep2@vet.com`, `financeiro@vet.com`, `superfin@vet.com`, `estoque@vet.com`, `rh@vet.com`, `auditor@vet.com`, `tutor@vet.com`), preservando exclusivamente os 3 registros solicitados:
+    - **Danieli Cristiane Martins Hafemann** (`danieli@amigobicho.com.br`)
+    - **Dra. Joelma Scarabelli Neves** (`vet@vet.com`)
+    - **Super Administrador** (`super@vet.com`)
+  - Ajustada a coluna **Cargo** em `resources/views/employees/index.blade.php` para exibir `display_job_title` (compatível com o campo **Função / Cargo**).
 ## [v1.27.0] — 2026-12-08
 
 ### Exclusão de Perfis (Super Admin) + Melhorias na Barra Superior (Dashboard)
