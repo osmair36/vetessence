@@ -51,7 +51,7 @@ class PrescriptionController extends Controller
             $relations[] = 'items';
         }
 
-        $prescription = Prescription::withoutGlobalScopes()->with($relations)->findOrFail($id);
+        $prescription = Prescription::withoutBranch()->with($relations)->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $prescription), 404);
 
         $branch = Branch::where('id', $prescription->branch_id)->first()

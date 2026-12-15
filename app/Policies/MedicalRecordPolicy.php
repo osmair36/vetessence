@@ -21,7 +21,7 @@ class MedicalRecordPolicy
             return false;
         }
 
-        if ($record->shared_with_tutor === false) {
+        if ($record->shared_with_tutor !== true) {
             return false;
         }
 

@@ -235,6 +235,38 @@ class PaymentService
                 return ['success' => false, 'unauthorized' => true, 'message' => 'Webhook PIX inválido ou assinatura não autorizada.'];
             }
         } else {
+            // Comportamento FAIL-CLOSED: nenhum webhook pode ser aceito sem requisição HTTP e segredo de autenticação configurado
+            if (!$request) {
+                return ['success' => false, 'unauthorized' => true, 'message' => 'Requisição HTTP obrigatória para autenticar webhook de pagamento.'];
+            }
+
+            $secret = trim((string) ($gateway->webhook_secret ?? ''));
+            if ($secret === '') {
+                \Illuminate\Support\Facades\Log::warning('PaymentService: webhook rejeitado (fail-closed) por ausência de webhook_secret no gateway.', [
+                    'gateway_id' => $gateway->id,
+                    'provider' => $gateway->provider,
+                ]);
+
+                return ['success' => false, 'unauthorized' => true, 'message' => 'Webhook rejeitado: segredo de assinatura (webhook_secret) não configurado no gateway.'];
+            }
+
+            if (method_exists($provider, 'verifyWebhookSignature')) {
+                if (!$provider->verifyWebhookSignature($request, $gateway)) {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura ou janela anti-replay do webhook inválida.'];
+                }
+            } else {
+                // Fallback criptográfico fail-closed para provedores sem método específico
+                $sigHeader = trim((string) ($request->header('X-Webhook-Signature') ?: $request->header('X-Signature') ?: ''));
+                if ($sigHeader === '') {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura do webhook ausente.'];
+                }
+                $cleanSig = preg_replace('/^sha256=/i', '', $sigHeader) ?? $sigHeader;
+                $expectedSig = hash_hmac('sha256', (string) $request->getContent(), $secret);
+                if (!hash_equals($expectedSig, $cleanSig)) {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura HMAC do webhook inválida.'];
+                }
+            }
+
             $data = $provider->verifyWebhook($payload, $gateway);
         }
 
@@ -249,7 +281,7 @@ class PaymentService
         if (!$invoice) {
             $invoiceId = $data['reference'] ?? null;
 
-            if ($gateway->is_sandbox && !$invoiceId && ctype_digit($data['transaction_id'])) {
+            if ($gateway->is_sandbox && !$invoiceId && ctype_digit((string) $data['transaction_id'])) {
                 $invoiceId = $data['transaction_id'];
             }
 
@@ -263,6 +295,27 @@ class PaymentService
             if (!$invoice) {
                 return ['success' => false, 'message' => 'Nenhuma fatura encontrada para esta transação.'];
             }
+        }
+
+        // Valida correspondência estrita de gateway e transação (impede spoofing entre gateways/faturas)
+        if ($invoice->gateway_id !== null && (int) $invoice->gateway_id !== (int) $gateway->id) {
+            \Illuminate\Support\Facades\Log::warning('PaymentService: webhook rejeitado por divergência de gateway_id na fatura.', [
+                'invoice_id' => $invoice->id,
+                'expected_gateway_id' => $invoice->gateway_id,
+                'received_gateway_id' => $gateway->id,
+            ]);
+
+            return ['success' => false, 'unauthorized' => true, 'message' => 'Gateway do webhook não corresponde à fatura vinculada.'];
+        }
+
+        if ($invoice->gateway_transaction_id !== null && (string) $invoice->gateway_transaction_id !== (string) $data['transaction_id']) {
+            \Illuminate\Support\Facades\Log::warning('PaymentService: webhook rejeitado por divergência de transaction_id na fatura.', [
+                'invoice_id' => $invoice->id,
+                'expected_transaction_id' => $invoice->gateway_transaction_id,
+                'received_transaction_id' => $data['transaction_id'],
+            ]);
+
+            return ['success' => false, 'message' => 'Identificador da transação diverge do registrado na fatura.'];
         }
 
         // Valida divergência de valor quando informado pelo PSP (tolerância de R$ 0,01)
@@ -285,54 +338,152 @@ class PaymentService
             }
         }
 
-        // Se a fatura estiver vinculada a um Pedido Online, delega o tratamento atômico (incluindo pagamento atrasado)
-        if (class_exists(\App\Models\OnlineOrder::class) && \Illuminate\Support\Facades\Schema::hasTable('online_orders')) {
-            $onlineOrder = \App\Models\OnlineOrder::withoutGlobalScopes()
-                ->where('invoice_id', $invoice->id)
-                ->first();
+        $eventKey = isset($data['event_key']) && is_string($data['event_key']) && $data['event_key'] !== ''
+            ? $data['event_key']
+            : null;
+        $webhookTimestamp = isset($data['webhook_timestamp']) ? (int) $data['webhook_timestamp'] : null;
 
-            if ($onlineOrder && class_exists(\App\Services\OnlineOrders\OnlineOrderService::class)) {
-                return app(\App\Services\OnlineOrders\OnlineOrderService::class)
-                    ->handlePaymentWebhook($onlineOrder, $invoice, $data);
+        // Consistência transacional estrita: o registro anti-replay em `processed_payment_webhooks`
+        // e a atualização financeira (OnlineOrder / Invoice + InvoicePaid) compartilham a MESMA DB::transaction().
+        // Em caso de falha transitória antes da conclusão financeira, o rollback desfaz ambos — o evento
+        // não é consumido definitivamente e uma nova tentativa do PSP é processada com segurança.
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($gateway, $invoice, $data, $eventKey, $webhookTimestamp) {
+            if ($eventKey !== null) {
+                $claimed = $this->claimWebhookEventAtomically(
+                    $gateway->id,
+                    $eventKey,
+                    (string) $data['transaction_id'],
+                    $webhookTimestamp
+                );
+
+                if (!$claimed) {
+                    \Illuminate\Support\Facades\Log::warning('PaymentService: replay de webhook detectado e rejeitado atomicamente na transação.', [
+                        'gateway_id' => $gateway->id,
+                        'invoice_id' => $invoice->id,
+                        'transaction_id' => $data['transaction_id'],
+                        'event_key' => $eventKey,
+                    ]);
+
+                    return [
+                        'success' => false,
+                        'unauthorized' => true,
+                        'message' => 'Replay de webhook detectado e rejeitado atomicamente.',
+                    ];
+                }
             }
-        }
 
-        if ($data['status'] === 'paid') {
-            if ($invoice->status === 'paid') {
+            // Se a fatura estiver vinculada a um Pedido Online, delega o tratamento atômico (dentro da mesma transação)
+            if (class_exists(\App\Models\OnlineOrder::class) && \Illuminate\Support\Facades\Schema::hasTable('online_orders')) {
+                $onlineOrder = \App\Models\OnlineOrder::query()
+                    ->where('invoice_id', $invoice->id)
+                    ->first();
+
+                if ($onlineOrder && class_exists(\App\Services\OnlineOrders\OnlineOrderService::class)) {
+                    return app(\App\Services\OnlineOrders\OnlineOrderService::class)
+                        ->handlePaymentWebhook($onlineOrder, $invoice, $data, true);
+                }
+            }
+
+            if ($data['status'] === 'paid') {
+                $locked = Invoice::withoutBranch()->lockForUpdate()->findOrFail($invoice->id);
+                if ($locked->status === 'paid') {
+                    return [
+                        'success' => true,
+                        'idempotent' => true,
+                        'message' => 'Webhook duplicado ignorado: fatura já paga.',
+                        'invoice_id' => $locked->id,
+                        'new_status' => $locked->status,
+                    ];
+                }
+
+                $locked->update([
+                    'status' => 'paid',
+                    'paid_at' => $data['paid_at'] ?: now(),
+                    'gateway_status' => $data['gateway_status'],
+                    'gateway_paid_at' => $data['paid_at'] ?: now(),
+                    'payment_method' => $data['payment_method'] ?? 'cartao_credito',
+                ]);
+
+                $freshInvoice = $locked->fresh();
+                \App\Events\InvoicePaid::dispatch($freshInvoice);
+
                 return [
                     'success' => true,
-                    'idempotent' => true,
-                    'message' => 'Webhook duplicado ignorado: fatura já paga.',
-                    'invoice_id' => $invoice->id,
-                    'new_status' => $invoice->status,
+                    'message' => 'Webhook processado com sucesso.',
+                    'invoice_id' => $freshInvoice->id,
+                    'new_status' => $freshInvoice->status,
                 ];
             }
 
-            $invoice->update([
-                'status' => 'paid',
-                'paid_at' => $data['paid_at'] ?: now(),
-                'gateway_status' => $data['gateway_status'],
-                'gateway_paid_at' => $data['paid_at'] ?: now(),
-                'payment_method' => $data['payment_method'] ?? 'cartao_credito',
-            ]);
-            \App\Events\InvoicePaid::dispatch($invoice->fresh());
-        } elseif ($data['status'] === 'cancelled' && $invoice->status !== 'cancelled') {
-            $invoice->update([
-                'status' => 'cancelled',
-                'gateway_status' => 'cancelled',
-            ]);
-        } elseif ($data['status'] !== $invoice->gateway_status) {
-            $invoice->update([
-                'gateway_status' => $data['gateway_status'],
-            ]);
+            $locked = Invoice::withoutBranch()->lockForUpdate()->findOrFail($invoice->id);
+            if ($data['status'] === 'cancelled' && $locked->status !== 'cancelled') {
+                $locked->update([
+                    'status' => 'cancelled',
+                    'gateway_status' => 'cancelled',
+                ]);
+            } elseif ($data['status'] !== $locked->gateway_status) {
+                $locked->update([
+                    'gateway_status' => $data['gateway_status'],
+                ]);
+            }
+
+            $freshInvoice = $locked->fresh();
+
+            return [
+                'success' => true,
+                'message' => 'Webhook processado com sucesso.',
+                'invoice_id' => $freshInvoice->id,
+                'new_status' => $freshInvoice->status,
+            ];
+        });
+
+        if (!empty($result['_notify_paid_order_id'])) {
+            $notifyOrderId = (int) $result['_notify_paid_order_id'];
+            unset($result['_notify_paid_order_id']);
+            app(\App\Services\OnlineOrders\OnlineOrderService::class)->notifyPaidOrder($notifyOrderId);
         }
 
-        return [
-            'success' => true,
-            'message' => 'Webhook processado com sucesso.',
-            'invoice_id' => $invoice->id,
-            'new_status' => $invoice->status,
-        ];
+        return $result;
+    }
+
+    /**
+     * Insere o identificador de evento em `processed_payment_webhooks` dentro da transação financeira ativa.
+     * - Retorna false em caso de replay/colisão concorrente (UNIQUE payment_gateway_id + event_key) ou tabela ausente.
+     * - Se a transação financeira sofrer rollback por erro transitório, esta inserção também é desfeita atomicamente.
+     */
+    protected function claimWebhookEventAtomically(int $gatewayId, string $eventKey, string $transactionId, ?int $webhookTimestamp): bool
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('processed_payment_webhooks')) {
+            \Illuminate\Support\Facades\Log::error('PaymentService: tabela processed_payment_webhooks ausente; webhook rejeitado (fail-closed).', [
+                'gateway_id' => $gatewayId,
+            ]);
+
+            return false;
+        }
+
+        try {
+            \Illuminate\Support\Facades\DB::table('processed_payment_webhooks')->insert([
+                'payment_gateway_id' => $gatewayId,
+                'event_key' => $eventKey,
+                'transaction_id' => $transactionId,
+                'webhook_timestamp' => $webhookTimestamp,
+                'processed_at' => now(),
+            ]);
+
+            return true;
+        } catch (\Illuminate\Database\QueryException $e) {
+            $sqlState = (string) ($e->errorInfo[0] ?? '');
+            $msg = $e->getMessage();
+            if (
+                in_array($sqlState, ['23000', '23505'], true)
+                || str_contains($msg, 'UNIQUE constraint failed')
+                || str_contains($msg, 'Duplicate entry')
+            ) {
+                return false;
+            }
+
+            throw $e;
+        }
     }
 
     public function getActiveGatewayForChannel(string $channel): ?PaymentGateway

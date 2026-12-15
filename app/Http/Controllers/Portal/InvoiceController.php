@@ -24,7 +24,7 @@ class InvoiceController extends Controller
     public function show($id, \Illuminate\Http\Request $request, PaymentService $paymentService)
     {
         $tutor = Auth::guard('tutor')->user();
-        $invoice = Invoice::withoutGlobalScopes()->findOrFail($id);
+        $invoice = Invoice::withoutBranch()->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         $hasPixPortal = false;
@@ -46,14 +46,8 @@ class InvoiceController extends Controller
             $invoice->refresh();
         }
 
-        if ($invoice->status === 'pending' && $request->has('payment_id') && $invoice->gateway) {
-            $paymentService->processWebhook($invoice->gateway, [
-                'data' => ['id' => $request->get('payment_id')],
-                'action' => 'payment.updated',
-                'type' => 'payment',
-            ]);
-            $invoice->refresh();
-        }
+        // Segurança (Fase 1): confirmações de pagamento ocorrem EXCLUSIVAMENTE via webhook autenticado (POST)
+        // ou consulta autenticada no servidor — nunca via parâmetro GET ?payment_id= na visualização da fatura.
 
         $hasPortalGateway = PaymentGateway::withoutBranch()->active()
             ->whereIn('channel', ['portal', 'both'])
@@ -73,7 +67,7 @@ class InvoiceController extends Controller
     public function checkout($id, PaymentService $paymentService)
     {
         $tutor = Auth::guard('tutor')->user();
-        $invoice = Invoice::withoutGlobalScopes()->findOrFail($id);
+        $invoice = Invoice::withoutBranch()->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         if ($invoice->status === 'paid') {
@@ -98,7 +92,7 @@ class InvoiceController extends Controller
     public function download($id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $invoice = Invoice::withoutGlobalScopes()->with('items')->findOrFail($id);
+        $invoice = Invoice::withoutBranch()->with('items')->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         $filename = 'fatura-' . ($invoice->invoice_number ?? $invoice->id) . '.pdf';

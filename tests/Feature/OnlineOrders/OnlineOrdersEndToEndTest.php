@@ -227,15 +227,32 @@ class OnlineOrdersEndToEndTest extends TestCase
         ]);
     }
 
-    protected function sendSignedPixWebhook(string $txid, float $amount, string $status = 'paid', ?string $secretOverride = null)
-    {
+    protected function sendSignedPixWebhook(
+        string $txid,
+        float $amount,
+        string $status = 'paid',
+        ?string $secretOverride = null,
+        ?int $timestamp = null,
+        ?string $eventId = null,
+    ) {
         $body = json_encode([
             'transaction_id' => $txid,
             'status' => $status,
             'amount' => $amount,
         ]);
 
-        $sig = hash_hmac('sha256', $body, $secretOverride ?? $this->webhookSecret);
+        $ts = (string) ($timestamp ?? time());
+        $sig = hash_hmac('sha256', "{$ts}.{$body}", $secretOverride ?? $this->webhookSecret);
+
+        $headers = [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $ts,
+        ];
+
+        if ($eventId !== null) {
+            $headers['HTTP_X_WEBHOOK_EVENT_ID'] = $eventId;
+        }
 
         return $this->call(
             'POST',
@@ -243,10 +260,7 @@ class OnlineOrdersEndToEndTest extends TestCase
             [],
             [],
             [],
-            [
-                'CONTENT_TYPE' => 'application/json',
-                'HTTP_X_WEBHOOK_SIGNATURE' => $sig,
-            ],
+            $headers,
             $body
         );
     }
@@ -348,7 +362,8 @@ class OnlineOrdersEndToEndTest extends TestCase
         $this->assertEquals(OnlineOrder::STATUS_AWAITING_PAYMENT, $order->fresh()->status);
 
         // 7. Webhook válido -> confirma pagamento, baixa estoque 1x (5 -> 3), cria Appointment + AppointmentService, envia WhatsApp!
-        $this->sendSignedPixWebhook('TXID-MIXED-001', 410.00, 'paid')->assertOk();
+        $paidTs = time();
+        $this->sendSignedPixWebhook('TXID-MIXED-001', 410.00, 'paid', null, $paidTs, 'evt-mixed-001')->assertOk();
 
         $order->refresh();
         $this->assertEquals(OnlineOrder::STATUS_PAID, $order->status);
@@ -357,8 +372,11 @@ class OnlineOrdersEndToEndTest extends TestCase
         $this->assertEquals(1, StockMovement::where('product_id', $this->product->id)->where('type', 'out')->count());
         $this->assertEquals(1, Appointment::withoutGlobalScopes()->where('pet_id', $this->petA->id)->count());
 
-        // 8. Reenvio duplicado do mesmo webhook -> 100% idempotente (não baixa estoque 2x nem cria 2º agendamento nem 2ª mensagem)
-        $this->sendSignedPixWebhook('TXID-MIXED-001', 410.00, 'paid')->assertOk();
+        // 8a. Replay exato da mesma mensagem já aceita -> rejeitado atomicamente (HTTP 401)
+        $this->sendSignedPixWebhook('TXID-MIXED-001', 410.00, 'paid', null, $paidTs, 'evt-mixed-001')->assertStatus(401);
+
+        // 8b. Novo evento autenticado distinto para transação já paga -> 100% idempotente (não baixa estoque 2x nem cria 2º agendamento nem 2ª mensagem)
+        $this->sendSignedPixWebhook('TXID-MIXED-001', 410.00, 'paid', null, $paidTs, 'evt-mixed-002')->assertOk();
         $this->assertEquals(3, (int) $this->product->fresh()->stock);
         $this->assertEquals(1, StockMovement::where('product_id', $this->product->id)->where('type', 'out')->count());
         $this->assertEquals(1, Appointment::withoutGlobalScopes()->where('pet_id', $this->petA->id)->count());

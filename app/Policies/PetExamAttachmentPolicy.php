@@ -61,12 +61,13 @@ class PetExamAttachmentPolicy
 
     protected function tutorCanAccessAttachment(Tutor $tutor, PetExamAttachment $attachment): bool
     {
-        if (!$attachment->is_current) {
+        if (!$attachment->is_current || $attachment->trashed()) {
             return false;
         }
 
-        $result = $attachment->examResult()->withoutGlobalScopes()->first();
-        if (!$result || $result->shared_with_tutor !== true) {
+        // Usa withoutBranch() (e NÃO withoutGlobalScopes()) para preservar SoftDeletes em PetExamResult.
+        $result = $attachment->examResult()->withoutBranch()->first();
+        if (!$result || $result->trashed() || $result->shared_with_tutor !== true) {
             return false;
         }
 

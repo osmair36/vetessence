@@ -25,16 +25,16 @@ class MedicalRecordController extends Controller
             $petIds = $petIds->filter(fn ($id) => (int) $id === $selectedPetId)->values();
         }
 
-        $records = MedicalRecord::withoutGlobalScopes()
-            ->with(['pet', 'vet'])
-            ->whereIn('pet_id', $petIds)
-            ->when(
-                Schema::hasColumn('medical_records', 'shared_with_tutor'),
-                fn ($q) => $q->where(fn ($sub) => $sub->where('shared_with_tutor', true)->orWhereNull('shared_with_tutor'))
-            )
-            ->orderByDesc('date')
-            ->orderByDesc('created_at')
-            ->get();
+        $records = collect();
+        if (Schema::hasColumn('medical_records', 'shared_with_tutor') && $petIds->isNotEmpty()) {
+            $records = MedicalRecord::withoutBranch()
+                ->with(['pet', 'vet'])
+                ->whereIn('pet_id', $petIds)
+                ->where('shared_with_tutor', true)
+                ->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->get();
+        }
 
         return view('portal.medical-records.index', compact('records', 'pets', 'selectedPetId'));
     }
@@ -47,16 +47,16 @@ class MedicalRecordController extends Controller
         $pet = Pet::findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $pet), 404);
 
-        $records = MedicalRecord::withoutGlobalScopes()
-            ->with('vet')
-            ->where('pet_id', $pet->id)
-            ->when(
-                Schema::hasColumn('medical_records', 'shared_with_tutor'),
-                fn ($q) => $q->where(fn ($sub) => $sub->where('shared_with_tutor', true)->orWhereNull('shared_with_tutor'))
-            )
-            ->orderByDesc('date')
-            ->orderByDesc('created_at')
-            ->get();
+        $records = collect();
+        if (Schema::hasColumn('medical_records', 'shared_with_tutor')) {
+            $records = MedicalRecord::withoutBranch()
+                ->with('vet')
+                ->where('pet_id', $pet->id)
+                ->where('shared_with_tutor', true)
+                ->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->get();
+        }
 
         // Mantém compatibilidade com a view e testes que leem $pet->medicalRecords
         $pet->setRelation('medicalRecords', $records);

@@ -20,7 +20,23 @@ class Appointment extends Model
         'is_recurring', 'recurrence_rule', 'recurrence_end_date', 'parent_appointment_id',
         'branch_id', 'pet_shop_subscription_id', 'package_session_number',
         'booked_via_portal', 'portal_confirmed_at', 'cancelled_by_tutor_at', 'cancellation_reason', 'rescheduled_at',
+        'slot_lock_key',
     ];
+
+    public static function buildSlotLockKey(?int $vetId, ?string $date, ?string $time): ?string
+    {
+        if (!$vetId || !$date || !$time) {
+            return null;
+        }
+
+        $dateStr = substr(trim($date), 0, 10);
+        $hhmm = substr(trim($time), 0, 5);
+        if ($dateStr === '' || $hhmm === '') {
+            return null;
+        }
+
+        return "vet:{$vetId}:{$dateStr}:{$hhmm}";
+    }
 
 
     protected $casts = [

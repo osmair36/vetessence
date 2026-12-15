@@ -30,6 +30,15 @@ class AuthController extends Controller
             return response()->json(['message' => 'Usuário inativo ou sem permissão de acesso.'], 403);
         }
 
+        // Segurança (Fase 1): contas exclusivamente de tutor não podem autenticar por senha na API;
+        // tutores acessam exclusivamente o Portal do Tutor via WhatsApp OTP.
+        $roleNames = $user->roles->pluck('name')->map(fn ($r) => strtolower((string) $r))->all();
+        if (!empty($roleNames) && empty(array_diff($roleNames, ['tutor']))) {
+            return response()->json([
+                'message' => 'Tutores devem acessar exclusivamente o Portal do Tutor utilizando código enviado no WhatsApp.',
+            ], 403);
+        }
+
         $token = $user->createToken($request->device_name)->plainTextToken;
         $role = $user->roles->first();
         $roleName = $role ? $role->name : 'tutor';

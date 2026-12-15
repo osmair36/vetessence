@@ -23,9 +23,25 @@ class OnlineSlotReservation extends Model
         'start_time',
         'end_time',
         'status',
+        'slot_lock_key',
         'expires_at',
         'released_at',
     ];
+
+    public static function buildSlotLockKey(?int $professionalId, ?string $date, ?string $startTime): ?string
+    {
+        if (!$professionalId || !$date || !$startTime) {
+            return null;
+        }
+
+        $dateStr = substr(trim($date), 0, 10);
+        $hhmm = substr(trim($startTime), 0, 5);
+        if ($dateStr === '' || $hhmm === '') {
+            return null;
+        }
+
+        return "res:{$professionalId}:{$dateStr}:{$hhmm}";
+    }
 
     protected $casts = [
         'date' => 'date',

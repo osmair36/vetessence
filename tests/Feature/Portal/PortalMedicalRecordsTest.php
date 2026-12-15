@@ -23,11 +23,11 @@ class PortalMedicalRecordsTest extends TestCase
     {
         $tutor = Tutor::factory()->create();
         $pet = $this->createPetForTutor($tutor);
-        MedicalRecord::factory()->create(['pet_id' => $pet->id, 'diagnosis' => 'Otite']);
+        MedicalRecord::factory()->create(['pet_id' => $pet->id, 'diagnosis' => 'Otite', 'shared_with_tutor' => true]);
 
         $otherTutor = Tutor::factory()->create();
         $otherPet = $this->createPetForTutor($otherTutor);
-        MedicalRecord::factory()->create(['pet_id' => $otherPet->id, 'diagnosis' => 'Outro']);
+        MedicalRecord::factory()->create(['pet_id' => $otherPet->id, 'diagnosis' => 'Outro', 'shared_with_tutor' => true]);
 
         $this->actingAs($tutor, 'tutor')->get(route('portal.medical-records.index'))
             ->assertOk()
@@ -39,7 +39,7 @@ class PortalMedicalRecordsTest extends TestCase
     {
         $tutor = Tutor::factory()->create();
         $pet = $this->createPetForTutor($tutor);
-        MedicalRecord::factory()->create(['pet_id' => $pet->id, 'diagnosis' => 'Dermatite']);
+        MedicalRecord::factory()->create(['pet_id' => $pet->id, 'diagnosis' => 'Dermatite', 'shared_with_tutor' => true]);
 
         $this->actingAs($tutor, 'tutor')->get(route('portal.medical-records.show', $pet->id))
             ->assertOk()
