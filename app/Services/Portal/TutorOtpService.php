@@ -82,7 +82,7 @@ class TutorOtpService
             TutorLoginCode::where('tutor_id', $tutor->id)
                 ->whereNull('consumed_at')
                 ->update(['consumed_at' => now()]);
-            report(new \\RuntimeException('Ative os templates da WhatsApp Cloud API e configure o template de autenticação aprovado em whatsapp_otp_template.'));
+            report(new \RuntimeException('Ative os templates da WhatsApp Cloud API e configure o template de autenticação aprovado em whatsapp_otp_template.'));
             return;
         }
 
