@@ -2,229 +2,252 @@
 
 @section('content')
 @php
-    $preselectedPetId = request()->query('pet_id');
-    $preselectedReason = request()->query('reason');
+    $primary = branding('primary_color', '#455e36');
+    $preselectedPetId = old('pet_id', request()->query('pet_id'));
+    $preselectedReason = old('reason', request()->query('reason'));
 @endphp
-<div class="mb-6">
-    <a href="{{ route('portal.appointments.index') }}" class="text-base text-blue-600 hover:text-blue-700 touch-target-sm inline-flex items-center gap-1">
-        <i class="fas fa-arrow-left"></i>Consultas
+
+<div class="mb-4">
+    <a href="{{ route('portal.appointments.index') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5" style="color: {{ $primary }}">
+        <i class="fas fa-arrow-left"></i> Voltar para Agendamentos
     </a>
 </div>
 
-<div class="max-w-2xl mx-auto portal-card p-8 sm:p-10 portal-fade-in">
-    <h1 class="text-3xl font-bold text-gray-800 mb-8 flex items-center gap-3">
-        <i class="fas fa-calendar-plus" style="color: var(--brand-primary, #455e36)"></i>
-        Agendar Consulta
+<div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-2 flex items-center gap-2.5">
+        <i class="fas fa-calendar-plus" style="color: {{ $primary }}"></i>
+        <span>Novo Agendamento</span>
     </h1>
+    <p class="text-sm text-gray-500 mb-6">
+        Escolha o pet, a unidade, o tipo de atendimento, o profissional e um horário disponível na agenda da clínica.
+    </p>
 
-    <form id="bookingForm" class="space-y-6">
-        @csrf
-
-        <div>
-            <label class="portal-label">Clínica *</label>
-            <select name="branch_id" id="branch_id" required class="portal-input">
-                <option value="">Selecione uma clínica</option>
-                @foreach($branches as $branch)
-                <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                @endforeach
-            </select>
+    @if($pets->isEmpty())
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-5 text-sm text-amber-800">
+            <p class="font-medium mb-3">Você ainda não possui nenhum pet ativo cadastrado.</p>
+            <a href="{{ route('portal.pets.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white font-semibold" style="background: {{ $primary }}">
+                <i class="fas fa-plus"></i> Cadastrar Pet Agora
+            </a>
         </div>
+    @else
+        <form id="bookingForm" method="POST" action="{{ route('portal.appointments.store') }}" class="space-y-5">
+            @csrf
+            <input type="hidden" name="time" id="selected_time_input" value="{{ old('time') }}">
 
-        <div>
-            <label class="portal-label">Pet *</label>
-            <select name="pet_id" id="pet_id" required class="portal-input">
-                <option value="">Selecione um pet</option>
-                @foreach($pets as $pet)
-                <option value="{{ $pet->id }}" {{ $preselectedPetId == $pet->id ? 'selected' : '' }}>{{ $pet->name }} - {{ $pet->tutors->first()->name ?? 'Sem tutor' }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="portal-label">Motivo da consulta</label>
-            <textarea name="reason" id="reason" rows="3"
-                class="wysiwyg portal-input @error('reason') is-invalid @enderror">{{ $preselectedReason }}</textarea>
-            @error('reason')<span class="invalid-feedback">{{ $message }}</span>@enderror
-        </div>
-
-        <div class="border-t border-gray-200 pt-6 mt-6">
-            <h2 class="text-xl font-semibold text-gray-700 mb-4">Escolha o veterinário e horário</h2>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="portal-label">Data</label>
-                    <input type="date" name="date" id="date"
-                        min="{{ date('Y-m-d') }}"
-                        class="portal-input">
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="pet_id">Pet *</label>
+                    <select name="pet_id" id="pet_id" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                        <option value="">Selecione um pet</option>
+                        @foreach($pets as $pet)
+                            <option value="{{ $pet->id }}" {{ (string) $preselectedPetId === (string) $pet->id ? 'selected' : '' }}>
+                                {{ $pet->name }} ({{ $pet->species_label }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
+
                 <div>
-                    <label class="portal-label">Veterinário</label>
-                    <select name="vet_id" id="vet_id" class="portal-input">
-                        <option value="">Selecione um veterinário</option>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="type">Tipo de atendimento *</label>
+                    <select name="type" id="type" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                        @foreach($allowedTypes as $typeKey => $typeLabel)
+                            <option value="{{ $typeKey }}" {{ old('type', 'consulta') === $typeKey ? 'selected' : '' }}>{{ $typeLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="branch_id">Unidade *</label>
+                    <select name="branch_id" id="branch_id" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                        <option value="">Selecione uma unidade</option>
+                        @foreach($branches as $branch)
+                            <option value="{{ $branch->id }}" {{ (string) old('branch_id', $branches->count() === 1 ? $branches->first()->id : '') === (string) $branch->id ? 'selected' : '' }}>
+                                {{ $branch->name }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
             </div>
 
-            <div id="slotsContainer" class="hidden mt-4">
-                <label class="portal-label mb-3">Horários disponíveis</label>
-                <div id="slotsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+            <div class="border-t border-gray-100 pt-5">
+                <h2 class="text-base font-bold text-gray-800 mb-3">Data, Profissional e Horário</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="date">Data *</label>
+                        <input type="date" name="date" id="date" required
+                               value="{{ old('date') }}"
+                               min="{{ today()->toDateString() }}"
+                               max="{{ $maxAdvanceDate }}"
+                               class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="vet_id">Veterinário *</label>
+                        <select name="vet_id" id="vet_id" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                            <option value="">Escolha a unidade e a data</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="slotsContainer" class="hidden mt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Horários disponíveis *</label>
+                    <div id="slotsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <div id="noSlotsMessage" class="hidden mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+                    Nenhum horário disponível para esta data e profissional.
+                </div>
             </div>
 
-            <div id="noSlotsMessage" class="hidden text-base text-red-600 bg-red-50 p-4 rounded-xl">
-                Nenhum horário disponível para esta data e veterinário.
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="reason">Motivo / Observações</label>
+                <textarea name="reason" id="reason" rows="3" maxlength="500"
+                          class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm"
+                          placeholder="Descreva brevemente o motivo da consulta ou sintomas...">{{ $preselectedReason }}</textarea>
             </div>
-        </div>
 
-        <button type="submit" id="submitBtn" disabled
-            class="portal-btn w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed">
-            <i class="fas fa-check-circle"></i>
-            Agendar consulta
-        </button>
-    </form>
+            <button type="submit" id="submitBtn" disabled
+                    class="w-full py-3.5 px-5 rounded-xl text-white font-semibold text-base shadow-sm hover:opacity-95 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    style="background: {{ $primary }}">
+                <i class="fas fa-check-circle"></i>
+                <span>Confirmar Agendamento</span>
+            </button>
+        </form>
+    @endif
 </div>
 @endsection
 
 @push('scripts')
 <script>
-const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-const branchSelect = document.getElementById('branch_id');
-const dateInput = document.getElementById('date');
-const vetSelect = document.getElementById('vet_id');
-const slotsContainer = document.getElementById('slotsContainer');
-const slotsGrid = document.getElementById('slotsGrid');
-const noSlotsMessage = document.getElementById('noSlotsMessage');
-const submitBtn = document.getElementById('submitBtn');
-let selectedTime = null;
+(function () {
+    const branchSelect = document.getElementById('branch_id');
+    const dateInput = document.getElementById('date');
+    const vetSelect = document.getElementById('vet_id');
+    const slotsContainer = document.getElementById('slotsContainer');
+    const slotsGrid = document.getElementById('slotsGrid');
+    const noSlotsMessage = document.getElementById('noSlotsMessage');
+    const submitBtn = document.getElementById('submitBtn');
+    const timeHidden = document.getElementById('selected_time_input');
+    if (!branchSelect || !dateInput) return;
 
-async function loadAvailableVets(date, branchId) {
-    vetSelect.innerHTML = '<option value="">Carregando...</option>';
-    slotsContainer.classList.add('hidden');
-    noSlotsMessage.classList.add('hidden');
-    submitBtn.disabled = true;
-    selectedTime = null;
+    let dateDebounce = null;
+    let vetsAbort = null;
+    let slotsAbort = null;
 
-    try {
-        const params = new URLSearchParams({ date, branch_id: branchId });
-        const res = await fetch(`{{ route("portal.vet-availability.available-vets") }}?${params}`, {
-            headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
-        vetSelect.innerHTML = '<option value="">Selecione um veterinário</option>';
-        data.vets.forEach(vet => {
-            vetSelect.innerHTML += `<option value="${vet.id}">${vet.name}${vet.crmv ? ' - CRMV ' + vet.crmv : ''}</option>`;
-        });
-    } catch {
-        vetSelect.innerHTML = '<option value="">Erro ao carregar</option>';
+    function isCompleteIsoDate(val) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+        const year = parseInt(val.slice(0, 4), 10);
+        return year >= 2020 && year <= 2100;
     }
-}
 
-async function loadSlots(vetId, date) {
-    slotsContainer.classList.add('hidden');
-    noSlotsMessage.classList.add('hidden');
-    slotsGrid.innerHTML = '';
-    submitBtn.disabled = true;
-    selectedTime = null;
+    function resetSlots() {
+        slotsContainer.classList.add('hidden');
+        noSlotsMessage.classList.add('hidden');
+        slotsGrid.innerHTML = '';
+        timeHidden.value = '';
+        submitBtn.disabled = true;
+    }
 
-    try {
-        const res = await fetch(`{{ route("portal.vet-availability.vet-slots") }}?vet_id=${vetId}&date=${date}`, {
-            headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
+    async function loadAvailableVets(date, branchId) {
+        resetSlots();
+        if (!branchId || !isCompleteIsoDate(date)) return;
+        if (vetsAbort) vetsAbort.abort();
+        vetsAbort = new AbortController();
 
-        if (data.slots.length === 0) {
+        vetSelect.innerHTML = '<option value="">Carregando profissionais...</option>';
+        try {
+            const params = new URLSearchParams({ date, branch_id: branchId });
+            const res = await fetch(`{{ route('portal.vet-availability.available-vets') }}?${params}`, {
+                headers: { 'Accept': 'application/json' },
+                signal: vetsAbort.signal
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                vetSelect.innerHTML = '<option value="">Informe uma data válida</option>';
+                return;
+            }
+            if (!data.vets || data.vets.length === 0) {
+                vetSelect.innerHTML = '<option value="">Nenhum profissional disponível nesta data</option>';
+                return;
+            }
+            vetSelect.innerHTML = '<option value="">Selecione um veterinário</option>';
+            data.vets.forEach(function (vet) {
+                const opt = document.createElement('option');
+                opt.value = vet.id;
+                opt.textContent = vet.name + (vet.crmv ? ' — CRMV ' + vet.crmv : '');
+                vetSelect.appendChild(opt);
+            });
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            vetSelect.innerHTML = '<option value="">Erro ao carregar profissionais</option>';
+        }
+    }
+
+    async function loadSlots(vetId, date, branchId) {
+        resetSlots();
+        if (!vetId || !isCompleteIsoDate(date)) return;
+        if (slotsAbort) slotsAbort.abort();
+        slotsAbort = new AbortController();
+
+        try {
+            const params = new URLSearchParams({ vet_id: vetId, date, branch_id: branchId || '' });
+            const res = await fetch(`{{ route('portal.vet-availability.vet-slots') }}?${params}`, {
+                headers: { 'Accept': 'application/json' },
+                signal: slotsAbort.signal
+            });
+            const data = await res.json();
+            if (!res.ok || !data.slots || data.slots.length === 0) {
+                noSlotsMessage.textContent = 'Nenhum horário disponível para esta data e profissional.';
+                noSlotsMessage.classList.remove('hidden');
+                return;
+            }
+
+            data.slots.forEach(function (slot) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-3 py-2.5 text-sm font-medium border border-gray-300 rounded-xl hover:bg-gray-50 transition text-center';
+                btn.textContent = slot.label;
+                btn.dataset.time = slot.time;
+                btn.addEventListener('click', function () {
+                    slotsGrid.querySelectorAll('button').forEach(function (b) {
+                        b.classList.remove('text-white', 'border-transparent');
+                        b.style.background = '';
+                    });
+                    btn.classList.add('text-white', 'border-transparent');
+                    btn.style.background = '{{ $primary }}';
+                    timeHidden.value = slot.time;
+                    submitBtn.disabled = false;
+                });
+                slotsGrid.appendChild(btn);
+            });
+
+            slotsContainer.classList.remove('hidden');
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            noSlotsMessage.textContent = 'Erro ao consultar horários. Tente novamente.';
             noSlotsMessage.classList.remove('hidden');
-            return;
         }
-
-        data.slots.forEach(slot => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'px-4 py-3 text-base border border-gray-300 rounded-xl hover:bg-blue-50 hover:border-blue-500 transition text-center touch-target';
-            btn.textContent = slot.label;
-            btn.dataset.time = slot.time;
-            btn.onclick = () => selectSlot(btn, slot.time);
-            slotsGrid.appendChild(btn);
-        });
-
-        slotsContainer.classList.remove('hidden');
-    } catch {
-        noSlotsMessage.classList.remove('hidden');
-        noSlotsMessage.textContent = 'Erro ao carregar horários.';
     }
-}
 
-function selectSlot(btn, time) {
-    document.querySelectorAll('#slotsGrid button').forEach(b => {
-        b.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
-        b.classList.add('border-gray-300');
+    branchSelect.addEventListener('change', function () {
+        if (isCompleteIsoDate(dateInput.value)) {
+            loadAvailableVets(dateInput.value, branchSelect.value);
+        }
     });
-    btn.classList.remove('border-gray-300');
-    btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
-    selectedTime = time;
-    submitBtn.disabled = false;
-}
 
-function canLoadVets() {
-    return branchSelect.value && dateInput.value;
-}
+    dateInput.addEventListener('change', function () {
+        clearTimeout(dateDebounce);
+        const val = (dateInput.value || '').trim();
+        if (!isCompleteIsoDate(val)) return;
+        dateDebounce = setTimeout(function () {
+            loadAvailableVets(val, branchSelect.value);
+        }, 250);
+    });
 
-branchSelect.addEventListener('change', function() {
-    if (dateInput.value) {
-        loadAvailableVets(dateInput.value, this.value);
-    }
-});
-
-dateInput.addEventListener('change', function() {
-    if (canLoadVets()) {
-        loadAvailableVets(this.value, branchSelect.value);
-    }
-});
-
-vetSelect.addEventListener('change', function() {
-    if (this.value && dateInput.value) {
-        loadSlots(this.value, dateInput.value);
-    }
-});
-
-document.getElementById('bookingForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    if (!selectedTime) return;
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Agendando...';
-
-    const formData = new FormData();
-    formData.append('_token', csrfToken);
-    formData.append('branch_id', branchSelect.value);
-    formData.append('pet_id', document.getElementById('pet_id').value);
-    formData.append('vet_id', vetSelect.value);
-    formData.append('date', dateInput.value);
-    formData.append('time', selectedTime);
-    formData.append('reason', document.getElementById('reason').value);
-
-    try {
-        const response = await fetch('{{ route("portal.appointments.store") }}', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json',
-            },
-            body: formData,
-        });
-
-        if (response.ok) {
-            window.location.href = '{{ route("portal.appointments.index") }}?success=1';
-        } else {
-            const err = await response.json();
-            alert(err.message || 'Erro ao agendar. Tente novamente.');
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Agendar consulta';
+    vetSelect.addEventListener('change', function () {
+        if (vetSelect.value && isCompleteIsoDate(dateInput.value)) {
+            loadSlots(vetSelect.value, dateInput.value, branchSelect.value);
         }
-    } catch {
-        alert('Erro de conexão. Tente novamente.');
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Agendar consulta';
-    }
-});
+    });
+})();
 </script>
 @endpush

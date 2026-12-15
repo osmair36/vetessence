@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Services\Portal;
+
+use App\Models\Appointment;
+use App\Models\OnlineSlotReservation;
+use App\Models\Tutor;
+use App\Services\VetAvailabilityService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+
+class PortalAppointmentService
+{
+    public function __construct(
+        protected VetAvailabilityService $availability,
+        protected TutorPortalAuditLogger $audit
+    ) {}
+
+    public function minLeadMinutes(): int
+    {
+        return max(0, (int) config('portal.appointments.min_lead_minutes', 60));
+    }
+
+    public function minCancelHours(): int
+    {
+        return max(0, (int) config('portal.appointments.min_cancel_hours', 4));
+    }
+
+    public function maxAdvanceDays(): int
+    {
+        return max(7, (int) config('portal.appointments.max_advance_days', 60));
+    }
+
+    public function defaultDuration(): int
+    {
+        return max(15, (int) config('portal.appointments.default_duration_minutes', 30));
+    }
+
+    public function book(Tutor $tutor, array $data, ?string $ip = null): Appointment
+    {
+        $pet = $tutor->pets()
+            ->where('pets.id', $data['pet_id'])
+            ->where('pets.is_active', true)
+            ->first();
+
+        if (!$pet) {
+            throw ValidationException::withMessages([
+                'pet_id' => 'Pet não encontrado ou inativo em seu cadastro.',
+            ]);
+        }
+
+        $date = (string) $data['date'];
+        $time = (string) $data['time'];
+        $vetId = (int) $data['vet_id'];
+        $branchId = (int) $data['branch_id'];
+        $duration = $this->defaultDuration();
+
+        $this->validateBookingWindow($date, $time);
+
+        $appointment = DB::transaction(function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
+            if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes())) {
+                throw ValidationException::withMessages([
+                    'time' => 'Este horário não está mais disponível. Por favor, selecione outro horário.',
+                ]);
+            }
+
+            // Verificação explícita transacional contra conflito concorrente
+            if ($this->hasOverlap($vetId, $date, $time, $duration)) {
+                throw ValidationException::withMessages([
+                    'time' => 'Este horário acabou de ser reservado. Por favor, escolha outro horário.',
+                ]);
+            }
+
+            $allowedTypes = array_keys((array) config('portal.appointments.allowed_types', ['consulta' => 'Consulta']));
+            $type = in_array($data['type'] ?? 'consulta', $allowedTypes, true) ? (string) $data['type'] : 'consulta';
+
+            return Appointment::create([
+                'pet_id' => $pet->id,
+                'vet_id' => $vetId,
+                'branch_id' => $branchId,
+                'date' => $date,
+                'time' => $time,
+                'duration' => $duration,
+                'type' => $type,
+                'reason' => trim((string) ($data['reason'] ?? '')) ?: 'Agendamento pelo Portal do Tutor',
+                'status' => 'scheduled',
+                'booked_via_portal' => true,
+            ]);
+        });
+
+        $this->audit->log('portal_appointment_booked', $tutor, [
+            'appointment_id' => $appointment->id,
+            'pet_id' => $pet->id,
+            'vet_id' => $vetId,
+            'branch_id' => $branchId,
+            'date' => $date,
+            'time' => $time,
+            'type' => $appointment->type,
+        ], $ip);
+
+        return $appointment;
+    }
+
+    public function confirm(Tutor $tutor, Appointment $appointment, ?string $ip = null): Appointment
+    {
+        if (!$appointment->canBeConfirmedByTutor()) {
+            throw ValidationException::withMessages([
+                'status' => 'Este agendamento não pode ser confirmado no momento.',
+            ]);
+        }
+
+        $appointment->forceFill([
+            'status' => 'confirmed',
+            'portal_confirmed_at' => now(),
+        ])->save();
+
+        $this->audit->log('portal_appointment_confirmed', $tutor, [
+            'appointment_id' => $appointment->id,
+            'pet_id' => $appointment->pet_id,
+        ], $ip);
+
+        return $appointment->fresh();
+    }
+
+    public function reschedule(Tutor $tutor, Appointment $appointment, array $data, ?string $ip = null): Appointment
+    {
+        if (!$appointment->canBeModifiedByTutor()) {
+            $hours = $this->minCancelHours();
+            throw ValidationException::withMessages([
+                'date' => "Reagendamentos pelo portal devem ser solicitados com pelo menos {$hours} hora(s) de antecedência.",
+            ]);
+        }
+
+        $date = (string) $data['date'];
+        $time = (string) $data['time'];
+        $vetId = (int) ($data['vet_id'] ?? $appointment->vet_id);
+        $branchId = (int) ($data['branch_id'] ?? $appointment->branch_id);
+        $duration = $appointment->duration ?? $this->defaultDuration();
+
+        $this->validateBookingWindow($date, $time);
+
+        $oldDate = $appointment->date?->toDateString();
+        $oldTime = $appointment->time?->format('H:i');
+
+        DB::transaction(function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
+            if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes(), $appointment->id)) {
+                throw ValidationException::withMessages([
+                    'time' => 'O novo horário selecionado não está disponível. Escolha outro horário.',
+                ]);
+            }
+
+            if ($this->hasOverlap($vetId, $date, $time, $duration, $appointment->id)) {
+                throw ValidationException::withMessages([
+                    'time' => 'O novo horário acabou de ser ocupado. Escolha outro horário.',
+                ]);
+            }
+
+            $appointment->forceFill([
+                'vet_id' => $vetId,
+                'branch_id' => $branchId,
+                'date' => $date,
+                'time' => $time,
+                'status' => 'scheduled',
+                'portal_confirmed_at' => null,
+                'rescheduled_at' => now(),
+            ])->save();
+        });
+
+        $this->audit->log('portal_appointment_rescheduled', $tutor, [
+            'appointment_id' => $appointment->id,
+            'old_date' => $oldDate,
+            'old_time' => $oldTime,
+            'new_date' => $date,
+            'new_time' => $time,
+            'vet_id' => $vetId,
+        ], $ip);
+
+        return $appointment->fresh();
+    }
+
+    public function cancel(Tutor $tutor, Appointment $appointment, string $reason, ?string $ip = null): Appointment
+    {
+        if (!$appointment->canBeModifiedByTutor()) {
+            $hours = $this->minCancelHours();
+            throw ValidationException::withMessages([
+                'reason' => "Cancelamentos pelo portal exigem antecedência mínima de {$hours} hora(s). Caso necessário, entre em contato diretamente com a clínica.",
+            ]);
+        }
+
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'Informe o motivo do cancelamento.',
+            ]);
+        }
+
+        $appointment->forceFill([
+            'status' => 'cancelled',
+            'cancelled_by_tutor_at' => now(),
+            'cancellation_reason' => mb_substr($cleanReason, 0, 255),
+        ])->save();
+
+        $this->audit->log('portal_appointment_cancelled', $tutor, [
+            'appointment_id' => $appointment->id,
+            'pet_id' => $appointment->pet_id,
+            'reason' => $appointment->cancellation_reason,
+        ], $ip);
+
+        return $appointment->fresh();
+    }
+
+    protected function validateBookingWindow(string $date, string $time): void
+    {
+        $scheduledAt = Carbon::parse($date . ' ' . $time);
+        $minAllowed = now()->addMinutes($this->minLeadMinutes());
+        $maxAllowed = today()->addDays($this->maxAdvanceDays())->endOfDay();
+
+        if ($scheduledAt->lte($minAllowed)) {
+            $lead = $this->minLeadMinutes();
+            throw ValidationException::withMessages([
+                'time' => "O agendamento exige antecedência mínima de {$lead} minutos.",
+            ]);
+        }
+
+        if ($scheduledAt->gt($maxAllowed)) {
+            $maxDays = $this->maxAdvanceDays();
+            throw ValidationException::withMessages([
+                'date' => "Agendamentos pelo portal podem ser realizados com até {$maxDays} dias de antecedência.",
+            ]);
+        }
+    }
+
+    protected function hasOverlap(int $vetId, string $date, string $time, int $duration, ?int $excludeAppointmentId = null): bool
+    {
+        $slotStart = Carbon::parse($date . ' ' . $time);
+        $slotEnd = $slotStart->copy()->addMinutes($duration);
+
+        $existing = Appointment::withoutGlobalScopes()
+            ->where('vet_id', $vetId)
+            ->whereDate('date', $date)
+            ->whereIn('status', ['scheduled', 'confirmed', 'in_progress', 'checked_in', 'waiting'])
+            ->when($excludeAppointmentId !== null, fn ($q) => $q->where('id', '!=', $excludeAppointmentId))
+            ->get();
+
+        foreach ($existing as $apt) {
+            $aptStart = $apt->scheduled_at;
+            if (!$aptStart) {
+                continue;
+            }
+            $aptEnd = $aptStart->copy()->addMinutes($apt->duration ?? 30);
+            if ($slotStart->lt($aptEnd) && $slotEnd->gt($aptStart)) {
+                return true;
+            }
+        }
+
+        if (Schema::hasTable('online_slot_reservations')) {
+            $reservations = OnlineSlotReservation::activeUnexpired()
+                ->where('professional_id', $vetId)
+                ->whereDate('date', $date)
+                ->get();
+
+            foreach ($reservations as $res) {
+                $resStart = Carbon::parse($date . ' ' . substr((string) $res->start_time, 0, 5));
+                $resEnd = Carbon::parse($date . ' ' . substr((string) $res->end_time, 0, 5));
+                if ($slotStart->lt($resEnd) && $slotEnd->gt($resStart)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

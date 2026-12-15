@@ -23,4 +23,19 @@ class AppointmentPolicy
 
         return $actor->pets()->where('pets.id', $appointment->pet_id)->exists();
     }
+
+    public function confirm(User|Tutor $actor, Appointment $appointment): bool
+    {
+        return $this->view($actor, $appointment);
+    }
+
+    public function reschedule(User|Tutor $actor, Appointment $appointment): bool
+    {
+        return $this->view($actor, $appointment);
+    }
+
+    public function cancel(User|Tutor $actor, Appointment $appointment): bool
+    {
+        return $this->view($actor, $appointment);
+    }
 }

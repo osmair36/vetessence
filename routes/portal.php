@@ -54,6 +54,9 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
     Route::get('appointments/create', [AppointmentController::class, 'create'])->name('portal.appointments.create');
     Route::get('appointments/{id}', [AppointmentController::class, 'show'])->name('portal.appointments.show');
     Route::post('appointments', [AppointmentController::class, 'store'])->name('portal.appointments.store');
+    Route::post('appointments/{id}/confirm', [AppointmentController::class, 'confirm'])->name('portal.appointments.confirm');
+    Route::post('appointments/{id}/reschedule', [AppointmentController::class, 'reschedule'])->name('portal.appointments.reschedule');
+    Route::post('appointments/{id}/cancel', [AppointmentController::class, 'cancel'])->name('portal.appointments.cancel');
 
     Route::get('vet-availability/available-vets', [\App\Http\Controllers\Portal\VetAvailabilityController::class, 'availableVets'])->name('portal.vet-availability.available-vets');
     Route::get('vet-availability/vet-slots', [\App\Http\Controllers\Portal\VetAvailabilityController::class, 'vetSlots'])->name('portal.vet-availability.vet-slots');

@@ -36,4 +36,17 @@ return [
         'photo_max_dimension' => (int) env('PORTAL_PET_PHOTO_MAX_DIM', 1024),
         'photo_allowed_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
     ],
+
+    'appointments' => [
+        'min_lead_minutes' => (int) env('PORTAL_APPT_MIN_LEAD_MINUTES', 60),
+        'min_cancel_hours' => (int) env('PORTAL_APPT_MIN_CANCEL_HOURS', 4),
+        'max_advance_days' => (int) env('PORTAL_APPT_MAX_ADVANCE_DAYS', 60),
+        'default_duration_minutes' => (int) env('PORTAL_APPT_DURATION_MINUTES', 30),
+        'allowed_types' => [
+            'consulta' => 'Consulta Veterinária',
+            'retorno' => 'Retorno',
+            'vacinacao' => 'Vacinação / Preventivo',
+            'avaliacao' => 'Avaliação Geral',
+        ],
+    ],
 ];

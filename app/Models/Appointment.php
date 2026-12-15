@@ -19,6 +19,7 @@ class Appointment extends Model
         'status', 'reason', 'notes', 'room', 'created_by',
         'is_recurring', 'recurrence_rule', 'recurrence_end_date', 'parent_appointment_id',
         'branch_id', 'pet_shop_subscription_id', 'package_session_number',
+        'booked_via_portal', 'portal_confirmed_at', 'cancelled_by_tutor_at', 'cancellation_reason', 'rescheduled_at',
     ];
 
 
@@ -27,7 +28,78 @@ class Appointment extends Model
         'time' => 'datetime:H:i',
         'is_recurring' => 'boolean',
         'recurrence_end_date' => 'date',
+        'booked_via_portal' => 'boolean',
+        'portal_confirmed_at' => 'datetime',
+        'cancelled_by_tutor_at' => 'datetime',
+        'rescheduled_at' => 'datetime',
     ];
+
+    public function getScheduledAtAttribute(): ?\Carbon\Carbon
+    {
+        if (!$this->date) {
+            return null;
+        }
+
+        $timeStr = $this->time instanceof \Carbon\CarbonInterface
+            ? $this->time->format('H:i')
+            : substr((string) ($this->time ?? '00:00'), 0, 5);
+
+        return \Carbon\Carbon::parse($this->date->format('Y-m-d') . ' ' . $timeStr);
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'scheduled' => 'Agendado',
+            'confirmed' => 'Confirmado',
+            'checked_in', 'waiting' => 'Aguardando atendimento',
+            'in_progress' => 'Em Andamento',
+            'completed' => 'Concluído',
+            'cancelled' => 'Cancelado',
+            'no_show' => 'Não Compareceu',
+            default => ucfirst((string) $this->status),
+        };
+    }
+
+    public function getTypeLabelAttribute(): string
+    {
+        $map = (array) config('portal.appointments.allowed_types', []);
+
+        return $map[$this->type] ?? match ($this->type) {
+            'consulta' => 'Consulta Veterinária',
+            'retorno' => 'Retorno',
+            'vacinacao' => 'Vacinação / Preventivo',
+            'avaliacao' => 'Avaliação Geral',
+            'cirurgia' => 'Cirurgia',
+            'banho_tosa' => 'Banho e Tosa',
+            default => ucfirst((string) ($this->type ?? 'Consulta')),
+        };
+    }
+
+    public function canBeConfirmedByTutor(): bool
+    {
+        if ($this->status !== 'scheduled') {
+            return false;
+        }
+        $at = $this->scheduled_at;
+
+        return $at !== null && $at->isFuture();
+    }
+
+    public function canBeModifiedByTutor(): bool
+    {
+        if (!in_array($this->status, ['scheduled', 'confirmed'], true)) {
+            return false;
+        }
+        $at = $this->scheduled_at;
+        if (!$at) {
+            return false;
+        }
+
+        $minHours = max(0, (int) config('portal.appointments.min_cancel_hours', 4));
+
+        return now()->diffInMinutes($at, false) >= ($minHours * 60);
+    }
 
     public function pet(): BelongsTo
     {
