@@ -7,7 +7,7 @@
 
 ---
 
-## 1. Execução da Suíte Consolidada (15 Arquivos — 88 Testes)
+## 1. Execução da Suíte Consolidada (15 Arquivos — 90 Testes)
 
 ### Comando exato executado
 ```powershell
@@ -35,19 +35,19 @@ PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
 Runtime:       PHP 8.4.27
 Configuration: C:\Amigo Bicho\phpunit.xml
 
-................................................................. 65 / 88 ( 73%)
-.......................                                           88 / 88 (100%)
+................................................................. 65 / 90 ( 72%)
+.........................                                         90 / 90 (100%)
 
-Time: 01:00.916, Memory: 50.00 MB
+Time: 01:16.952, Memory: 52.00 MB
 
 OK, but there were issues!
-Tests: 88, Assertions: 900, PHPUnit Deprecations: 1.
+Tests: 90, Assertions: 939, PHPUnit Deprecations: 1.
 ```
 
 ### Detalhamento por suíte
 | Arquivo de Teste | Cenários Validados | Resultado |
 |---|---|---|
-| `tests/Feature/Portal/PortalSecurityDeepVerificationTest.php` **(ampliado — ajustes finais)** | 1) **Concorrência real com 2 processos PHP paralelos (`proc_open`)** em SQLite físico WAL + cache `file`: mesmo horário (`10:00 vs 10:00`), sobreposição parcial (`14:00 vs 14:15` com 30 min) e reagendamento concorrente (`16:00 vs 16:00`); 2) Conflito mútuo entre agendamento do portal e reserva de serviço online; 3) Webhooks **fail-closed** sem `webhook_secret` (401), anti-replay > 300s em Mercado Pago e PIX PSP, spoofing cross-gateway e divergência de valor; 4) **Anti-replay criptográfico completo no `GenericPixPspProvider`**: assinatura válida vinculada ao timestamp (200 + persistência em `processed_payment_webhooks`), assinatura inválida (401), timestamp ausente (401), timestamp expirado > 300s (401), timestamp adulterado dentro da janela (401), replay exato da mensagem aceita com e sem `X-Webhook-Event-Id` (401 atômico) e gateway com webhook desabilitado/mTLS-only (401); 5) **Integridade `NOT NULL DEFAULT 0` no banco** nas 5 tabelas clínicas (`PRAGMA table_info`, `INSERT` SQL direto sem coluna retornando `0` e `UPDATE ... SET shared_with_tutor = NULL` rejeitado com `QueryException`); 6) Retry/backoff efetivo do `DispatchPortalExternalNotificationJob` sem duplicar canal já entregue; 7) Isolamento estrito entre unidades (`Branch A` vs `Branch B`) e permissões granulares em `PortalPublicationController` e `PetExamResultController` | **7/7 OK** |
+| `tests/Feature/Portal/PortalSecurityDeepVerificationTest.php` **(ampliado — revisão PR #2)** | 1) **Concorrência real com 2 processos PHP paralelos (`proc_open`)** em SQLite físico WAL + cache `file`: mesmo horário (`10:00 vs 10:00`), sobreposição parcial (`14:00 vs 14:15`) e reagendamento concorrente (`16:00 vs 16:00`); 2) Conflito mútuo entre agendamento do portal e reserva de serviço online; 3) Webhooks **fail-closed** sem `webhook_secret` (401), anti-replay > 300s em Mercado Pago e PIX PSP, spoofing cross-gateway e divergência de valor; 4) **Anti-replay criptográfico no `GenericPixPspProvider`**: assinatura válida vinculada ao timestamp (200), inválida (401), timestamp ausente/expirado/adulterado (401), replay com/sem `X-Webhook-Event-Id` (401) e gateway desabilitado/mTLS-only (401); 5) **Consistência transacional e retentativa segura em falha transitória** (`Invoice` direta e `OnlineOrder` + estoque): falha simulada após autenticação e antes do commit financeiro faz rollback conjunto da fatura/pedido/estoque e de `processed_payment_webhooks`, permitindo retry seguro do mesmo evento (200) e bloqueando replay após conclusão (401); 6) **Integridade `NOT NULL DEFAULT 0` no banco** nas 5 tabelas clínicas (`PRAGMA table_info`, `INSERT` SQL direto e `QueryException` em `UPDATE NULL`); 7) **Prova de criação exclusiva de `exams.shared_with_tutor` pela migration `2026_12_15_170000`** (via `Migrator` isolado antes de `170000` → `up()` → `down()`, confirmando ausência prévia em `exams`, remoção limpa em `down()`, preservação de `notnull=1 dflt='0'` nas demais 4 tabelas e bloqueio fail-closed em `ExamPolicy`); 8) Retry/backoff efetivo do `DispatchPortalExternalNotificationJob` sem duplicar canal já entregue; 9) Isolamento estrito entre unidades e permissões granulares em `PortalPublicationController` e `PetExamResultController` | **9/9 OK** |
 | `tests/Feature/Portal/PortalSecurityAuditPhase1Test.php` | Privacidade default `false` e bloqueio de `NULL`, publicação auditada, `Exam` legado privado, bloqueio de `PetExamResult`/`PetExamAttachment` soft-deleted, IDOR cross-tutor em 12 recursos, `slot_lock_key` único no banco, idempotência/estoque não negativo em `DeductStockOnPaid`, bloqueio de bypass GET `?payment_id=` e webhook simulado Mercado Pago, enfileiramento de notificações, bloqueio de senha para tutor em `/api/v1/login` | **8/8 OK** |
 | `tests/Feature/Portal/PortalConsolidationTest.php` | Dashboard unificado, perfil/CPF protegido, sessões ativas/revogação, troca de WhatsApp com OTP, remoção de legado | **6/6 OK** |
 | `tests/Feature/Portal/PortalNotificationsTest.php` | Central de notificações, leitura individual/lote, isolamento, preferências LGPD | **4/4 OK** |
@@ -62,7 +62,7 @@ Tests: 88, Assertions: 900, PHPUnit Deprecations: 1.
 | `tests/Feature/OnlineOrders/OnlineOrdersEndToEndTest.php` | Fluxo completo Pedidos Online WhatsApp, entrega Opção A, PIX dinâmico com HMAC+timestamp, rejeição de replay exato (401) e idempotência para evento distinto (200) | **5/5 OK** |
 | `tests/Feature/PetExamResultsPdfTest.php` | Upload PDF privado, versionamento, substituição, arquivamento, auditoria admin | **4/4 OK** |
 | `tests/Feature/Services/PaymentServiceTest.php` | Gateways ativos, rejeição fail-closed de Mercado Pago sem secret/credenciais, confirmação HMAC+timestamp PIX dinâmico, rejeição de replay exato e idempotência para evento distinto | **4/4 OK** |
-| **TOTAL EXECUTADO** | **15 suítes** | **88/88 OK (900 asserções)** |
+| **TOTAL EXECUTADO** | **15 suítes** | **90/90 OK (939 asserções)** |
 
 ---
 

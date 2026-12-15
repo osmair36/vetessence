@@ -9,7 +9,6 @@ use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh;
 use Endroid\QrCode\Writer\PngWriter;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -346,15 +345,31 @@ class GenericPixPspProvider implements DynamicPixProvider
             return null;
         }
 
-        // Controle persistente e atômico de eventos/mensagens já processadas (anti-replay real)
+        // Verifica fail-closed a existência da tabela anti-replay e bloqueia rapidamente replays já confirmados.
+        // IMPORTANTE: o INSERT atômico em `processed_payment_webhooks` ocorre dentro da mesma DB::transaction()
+        // da baixa financeira em `PaymentService::processWebhook()`, evitando consumir definitivamente um evento
+        // legítimo caso ocorra uma falha transitória após a autenticação e antes da conclusão financeira.
+        if (!Schema::hasTable('processed_payment_webhooks')) {
+            Log::error('GenericPixPspProvider: tabela processed_payment_webhooks ausente; webhook rejeitado (fail-closed).', [
+                'gateway_id' => $gateway->id,
+            ]);
+
+            return null;
+        }
+
         $eventIdHeader = (string) ($config['event_id_header'] ?? 'X-Webhook-Event-Id');
         $explicitEventId = trim((string) ($request->header($eventIdHeader, '') ?: ($payload['event_id'] ?? $payload['webhook_id'] ?? '')));
         $eventKey = $explicitEventId !== ''
             ? 'evt:' . hash('sha256', $explicitEventId)
             : 'msg:' . hash('sha256', "{$providedTs}.{$rawBody}.{$cleanSig}");
 
-        if (!$this->claimWebhookEventAtomically($gateway->id, $eventKey, $transactionId, $tsInt)) {
-            Log::warning('GenericPixPspProvider: replay de webhook detectado e rejeitado atomicamente.', [
+        $alreadyProcessed = DB::table('processed_payment_webhooks')
+            ->where('payment_gateway_id', $gateway->id)
+            ->where('event_key', $eventKey)
+            ->exists();
+
+        if ($alreadyProcessed) {
+            Log::warning('GenericPixPspProvider: replay de webhook já concluído detectado e rejeitado.', [
                 'gateway_id' => $gateway->id,
                 'transaction_id' => $transactionId,
                 'event_key' => $eventKey,
@@ -377,6 +392,7 @@ class GenericPixPspProvider implements DynamicPixProvider
             'payment_method' => 'pix',
             'reference' => isset($payload['reference']) ? (string) $payload['reference'] : null,
             'event_key' => $eventKey,
+            'webhook_timestamp' => $tsInt,
         ];
     }
 
@@ -390,45 +406,6 @@ class GenericPixPspProvider implements DynamicPixProvider
             'body_dot_timestamp' => "{$rawBody}.{$timestamp}",
             default => "{$timestamp}.{$rawBody}",
         };
-    }
-
-    /**
-     * Registra o evento na tabela `processed_payment_webhooks` de forma atômica (UNIQUE payment_gateway_id + event_key).
-     * Retorna false em caso de replay (violação de unicidade) ou fail-closed se a tabela não existir.
-     */
-    protected function claimWebhookEventAtomically(int $gatewayId, string $eventKey, string $transactionId, int $webhookTimestamp): bool
-    {
-        if (!Schema::hasTable('processed_payment_webhooks')) {
-            Log::error('GenericPixPspProvider: tabela processed_payment_webhooks ausente; webhook rejeitado (fail-closed).', [
-                'gateway_id' => $gatewayId,
-            ]);
-
-            return false;
-        }
-
-        try {
-            DB::table('processed_payment_webhooks')->insert([
-                'payment_gateway_id' => $gatewayId,
-                'event_key' => $eventKey,
-                'transaction_id' => $transactionId,
-                'webhook_timestamp' => $webhookTimestamp,
-                'processed_at' => now(),
-            ]);
-
-            return true;
-        } catch (QueryException $e) {
-            $sqlState = (string) ($e->errorInfo[0] ?? '');
-            $msg = $e->getMessage();
-            if (
-                in_array($sqlState, ['23000', '23505'], true)
-                || str_contains($msg, 'UNIQUE constraint failed')
-                || str_contains($msg, 'Duplicate entry')
-            ) {
-                return false;
-            }
-
-            throw $e;
-        }
     }
 
     public function refundDynamicPixCharge(string $transactionId, ?float $amount = null, ?string $reason = null): array

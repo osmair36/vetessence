@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Events\InvoicePaid;
 use App\Jobs\DispatchPortalExternalNotificationJob;
 use App\Models\Appointment;
 use App\Models\Branch;
@@ -17,11 +18,13 @@ use App\Models\PaymentGateway;
 use App\Models\Pet;
 use App\Models\PetExamResult;
 use App\Models\Prescription;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\StaffSchedule;
 use App\Models\Tutor;
 use App\Models\TutorNotification;
 use App\Models\User;
+use App\Policies\ExamPolicy;
 use App\Services\Notification\NotificationChannel;
 use App\Services\Notification\NotificationResult;
 use App\Services\Notification\NotificationService;
@@ -32,6 +35,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Mockery;
 use RuntimeException;
@@ -679,6 +683,344 @@ class PortalSecurityDeepVerificationTest extends TestCase
             }
 
             $this->assertTrue($rejectedNull, "Banco de dados DEVE rejeitar UPDATE shared_with_tutor = NULL em {$tableName}.");
+        }
+    }
+
+    public function test_webhook_transient_failure_rolls_back_event_claim_allowing_safe_retry_and_blocking_replay_after_completion(): void
+    {
+        $tutor = Tutor::create([
+            'name' => 'Tutor Retry Transacional',
+            'phone' => '(44) 99955-0001',
+            'whatsapp_opt_in' => true,
+        ]);
+
+        $secret = 'secret-transactional-pix-2026';
+        $gateway = PaymentGateway::create([
+            'name' => 'PSP PIX Transacional',
+            'provider' => 'pix_psp',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'api-key-tx',
+            'webhook_secret' => $secret,
+            'config' => [
+                'api_base_url' => 'https://api.psp-tx.example',
+                'signature_header' => 'X-Webhook-Signature',
+                'timestamp_header' => 'X-Webhook-Timestamp',
+                'event_id_header' => 'X-Webhook-Event-Id',
+                'signature_scheme' => 'timestamp_dot_body',
+                'replay_window_seconds' => 300,
+            ],
+            'branch_id' => $this->branchA->id,
+        ]);
+
+        // === CENÁRIO A: Fatura direta (Invoice + InvoicePaid) ===
+        $invoice = Invoice::create([
+            'tutor_id' => $tutor->id,
+            'branch_id' => $this->branchA->id,
+            'gateway_id' => $gateway->id,
+            'gateway_transaction_id' => 'TX-TRANSIENT-INV-001',
+            'invoice_number' => 'FAT-TRANSIENT-001',
+            'date' => today()->toDateString(),
+            'due_date' => today()->toDateString(),
+            'subtotal' => 250.00,
+            'total' => 250.00,
+            'status' => 'pending',
+        ]);
+
+        $body = json_encode([
+            'transaction_id' => 'TX-TRANSIENT-INV-001',
+            'status' => 'paid',
+            'amount' => 250.00,
+            'reference' => (string) $invoice->id,
+        ], JSON_THROW_ON_ERROR);
+
+        $ts = (string) time();
+        $sig = hash_hmac('sha256', "{$ts}.{$body}", $secret);
+        $url = route('api.payments.webhook', ['gateway' => $gateway->id]);
+        $headers = [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $ts,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-transient-inv-001',
+        ];
+
+        $shouldFailOnce = true;
+        $completedListenerCalls = 0;
+
+        Event::listen(InvoicePaid::class, function (InvoicePaid $event) use (&$shouldFailOnce, &$completedListenerCalls, $invoice): void {
+            if ($event->invoice->id !== $invoice->id) {
+                return;
+            }
+            if ($shouldFailOnce) {
+                $shouldFailOnce = false;
+                throw new RuntimeException('Falha transitória simulada após autenticação e antes da conclusão financeira.');
+            }
+            $completedListenerCalls++;
+        });
+
+        // 1. Tentativa 1: falha transitória ocorre DEPOIS da autenticação e ANTES do commit financeiro -> HTTP 500
+        $this->call('POST', $url, [], [], [], $headers, $body)->assertStatus(500);
+
+        // Consistência transacional: fatura segue pending E evento NÃO foi consumido em processed_payment_webhooks
+        $this->assertSame('pending', $invoice->fresh()->status);
+        $this->assertSame(0, DB::table('processed_payment_webhooks')->where('payment_gateway_id', $gateway->id)->count());
+        $this->assertSame(0, $completedListenerCalls);
+
+        // 2. Tentativa 2 (retry do PSP com o EXATO MESMO evento, headers e assinatura): agora conclui com sucesso!
+        $this->call('POST', $url, [], [], [], $headers, $body)
+            ->assertOk()
+            ->assertJson(['success' => true, 'new_status' => 'paid']);
+
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(1, DB::table('processed_payment_webhooks')->where('payment_gateway_id', $gateway->id)->count());
+        $this->assertSame(1, $completedListenerCalls);
+
+        // 3. Tentativa 3 (replay do EXATO MESMO evento após conclusão): rejeitado atomicamente (HTTP 401), nunca processado 2x!
+        $this->call('POST', $url, [], [], [], $headers, $body)->assertStatus(401);
+        $this->assertSame(1, DB::table('processed_payment_webhooks')->where('payment_gateway_id', $gateway->id)->count());
+        $this->assertSame(1, $completedListenerCalls);
+
+        // === CENÁRIO B: Pedido Online (OnlineOrder + Invoice + Estoque + Notificação pós-commit) ===
+        $staffUser = User::factory()->create(['branch_id' => $this->branchA->id]);
+        $pet = Pet::create(['name' => 'Rex Retry', 'species' => 'dog', 'gender' => 'male', 'is_active' => true]);
+        $product = Product::create([
+            'name' => 'Ração Retry Transacional',
+            'sku' => 'SKU-RETRY-TX-1',
+            'price' => 120.00,
+            'stock' => 10,
+            'is_active' => true,
+            'available_online' => true,
+        ]);
+
+        $orderInvoice = Invoice::create([
+            'tutor_id' => $tutor->id,
+            'user_id' => $staffUser->id,
+            'branch_id' => $this->branchA->id,
+            'gateway_id' => $gateway->id,
+            'gateway_transaction_id' => 'TX-TRANSIENT-ORD-001',
+            'invoice_number' => 'FAT-TRANSIENT-ORD-001',
+            'date' => today()->toDateString(),
+            'due_date' => today()->toDateString(),
+            'subtotal' => 120.00,
+            'total' => 120.00,
+            'status' => 'pending',
+        ]);
+
+        $order = OnlineOrder::create([
+            'order_number' => 'PED-RETRY-TX-001',
+            'public_token' => bin2hex(random_bytes(16)),
+            'tutor_id' => $tutor->id,
+            'pet_id' => $pet->id,
+            'branch_id' => $this->branchA->id,
+            'invoice_id' => $orderInvoice->id,
+            'fulfillment_type' => 'pickup',
+            'status' => OnlineOrder::STATUS_AWAITING_PAYMENT,
+            'subtotal' => 120.00,
+            'delivery_fee' => 0.00,
+            'total' => 120.00,
+            'pix_txid' => 'TX-TRANSIENT-ORD-001',
+            'reserved_until' => now()->addMinutes(30),
+        ]);
+
+        OnlineOrderItem::create([
+            'online_order_id' => $order->id,
+            'item_type' => 'product',
+            'product_id' => $product->id,
+            'description' => $product->name,
+            'quantity' => 2,
+            'unit_price' => 60.00,
+            'subtotal' => 120.00,
+        ]);
+
+        $orderInvoice->items()->create([
+            'item_type' => 'product',
+            'product_id' => $product->id,
+            'description' => $product->name,
+            'quantity' => 2,
+            'unit_price' => 60.00,
+            'total' => 120.00,
+        ]);
+
+        $orderBody = json_encode([
+            'transaction_id' => 'TX-TRANSIENT-ORD-001',
+            'status' => 'paid',
+            'amount' => 120.00,
+            'reference' => (string) $orderInvoice->id,
+        ], JSON_THROW_ON_ERROR);
+        $orderSig = hash_hmac('sha256', "{$ts}.{$orderBody}", $secret);
+        $orderHeaders = [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $orderSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $ts,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-transient-ord-001',
+        ];
+
+        $failOrderOnce = true;
+        Event::listen(InvoicePaid::class, function (InvoicePaid $event) use (&$failOrderOnce, $orderInvoice): void {
+            if ($event->invoice->id !== $orderInvoice->id) {
+                return;
+            }
+            if ($failOrderOnce) {
+                $failOrderOnce = false;
+                throw new RuntimeException('Falha transitória simulada durante liquidação de OnlineOrder.');
+            }
+        });
+
+        // 1. Tentativa 1 falha -> rollback completo (order, invoice, estoque e processed_payment_webhooks!)
+        $this->call('POST', $url, [], [], [], $orderHeaders, $orderBody)->assertStatus(500);
+
+        $this->assertSame(OnlineOrder::STATUS_AWAITING_PAYMENT, $order->fresh()->status);
+        $this->assertSame('pending', $orderInvoice->fresh()->status);
+        $this->assertSame(10, (int) $product->fresh()->stock);
+        $this->assertSame(0, DB::table('processed_payment_webhooks')->where('transaction_id', 'TX-TRANSIENT-ORD-001')->count());
+
+        // 2. Tentativa 2 (mesmo evento) conclui atomicamente: pedido pago, fatura paga, estoque 10 -> 8, evento gravado
+        $this->call('POST', $url, [], [], [], $orderHeaders, $orderBody)->assertOk()->assertJson(['success' => true]);
+
+        $this->assertSame(OnlineOrder::STATUS_PAID, $order->fresh()->status);
+        $this->assertSame('paid', $orderInvoice->fresh()->status);
+        $this->assertSame(8, (int) $product->fresh()->stock);
+        $this->assertSame(1, DB::table('processed_payment_webhooks')->where('transaction_id', 'TX-TRANSIENT-ORD-001')->count());
+
+        // 3. Tentativa 3 (replay após conclusão) rejeitada com 401 e estoque permanece em 8
+        $this->call('POST', $url, [], [], [], $orderHeaders, $orderBody)->assertStatus(401);
+        $this->assertSame(8, (int) $product->fresh()->stock);
+    }
+
+    public function test_migration_170000_exclusively_creates_exams_shared_with_tutor_and_preserves_privacy_on_rollback(): void
+    {
+        // 1. Prova histórica: nenhuma migration anterior a 2026_12_15_170000 cria `exams.shared_with_tutor`
+        $migrationFiles = glob(database_path('migrations/*.php')) ?: [];
+        sort($migrationFiles);
+        $pre170000Files = array_values(array_filter(
+            $migrationFiles,
+            fn (string $f) => strcmp(basename($f), '2026_12_15_170000_') < 0
+        ));
+        $this->assertNotEmpty($pre170000Files);
+
+        foreach ($pre170000Files as $file) {
+            $src = (string) file_get_contents($file);
+            if (str_contains($src, 'shared_with_tutor')) {
+                $this->assertDoesNotMatchRegularExpression(
+                    "/Schema::(create|table)\(\s*['\"]exams['\"]/",
+                    $src,
+                    'Migration anterior ' . basename($file) . ' não deveria criar exams.shared_with_tutor.'
+                );
+            }
+        }
+
+        // 2. Prova física em SQLite isolado: antes de 170000 a coluna exams.shared_with_tutor NÃO existe;
+        //    após up() ela existe com NOT NULL DEFAULT 0; após down() ela é removida de exams enquanto
+        //    medical_records, prescriptions, health_certificates e pet_exam_results preservam NOT NULL DEFAULT 0.
+        $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ab_mig170000_' . bin2hex(random_bytes(4));
+        mkdir($tmpDir, 0777, true);
+        $tmpDb = $tmpDir . DIRECTORY_SEPARATOR . 'verify.sqlite';
+        $tmpScript = $tmpDir . DIRECTORY_SEPARATOR . 'run_check.php';
+        touch($tmpDb);
+
+        $phpBin = PHP_BINARY;
+        $basePath = base_path();
+
+        $scriptCode = <<<'PHP'
+<?php
+require __DIR__ . '/bootstrap_path.php';
+PHP;
+        // Executa via processo PHP isolado carregando o app Laravel contra o SQLite temporário
+        $runnerCode = sprintf(<<<'PHP'
+<?php
+require %s;
+$app = require %s;
+$kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+$kernel->bootstrap();
+
+$dbFile = $argv[1];
+$pdo = new PDO('sqlite:' . $dbFile);
+$getCol = function (string $table) use ($pdo): ?array {
+    foreach ($pdo->query("PRAGMA table_info('{$table}')") as $c) {
+        if ($c['name'] === 'shared_with_tutor') {
+            return ['notnull' => (int) $c['notnull'], 'dflt' => trim((string) $c['dflt_value'], "'\"")];
+        }
+    }
+    return null;
+};
+
+// Executa todas as migrations exceto 170000 e 170100 usando o Migrator real
+$migrator = $app->make('migrator');
+$repo = $migrator->getRepository();
+if (!$repo->repositoryExists()) {
+    $repo->createRepository();
+}
+$allFiles = $migrator->getMigrationFiles(database_path('migrations'));
+$preFiles = array_filter($allFiles, fn ($path, $name) => strcmp($name, '2026_12_15_170000_') < 0, ARRAY_FILTER_USE_BOTH);
+$migrator->runPending($preFiles);
+
+$result = [];
+$result['before_170000_exams'] = $getCol('exams');
+
+// Aplica exclusivamente 170000
+$target = array_filter($allFiles, fn ($path, $name) => str_starts_with($name, '2026_12_15_170000_'), ARRAY_FILTER_USE_BOTH);
+$migrator->runPending($target);
+$result['after_up_exams'] = $getCol('exams');
+$result['after_up_mr'] = $getCol('medical_records');
+
+// Rollback exclusivo de 170000
+$migrator->rollback([database_path('migrations')], ['step' => 1]);
+$result['after_down_exams'] = $getCol('exams');
+$result['after_down_mr'] = $getCol('medical_records');
+$result['after_down_rx'] = $getCol('prescriptions');
+$result['after_down_hc'] = $getCol('health_certificates');
+$result['after_down_per'] = $getCol('pet_exam_results');
+
+echo json_encode($result, JSON_THROW_ON_ERROR);
+PHP,
+            var_export($basePath . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php', true),
+            var_export($basePath . DIRECTORY_SEPARATOR . 'bootstrap' . DIRECTORY_SEPARATOR . 'app.php', true)
+        );
+        file_put_contents($tmpScript, $runnerCode);
+
+        try {
+            $env = $this->childEnv($tmpDb, $tmpDir);
+            $proc = proc_open([$phpBin, $tmpScript, $tmpDb], [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ], $pipes, $basePath, $env);
+
+            $this->assertIsResource($proc);
+            fclose($pipes[0]);
+            $stdout = trim((string) stream_get_contents($pipes[1]));
+            $stderr = trim((string) stream_get_contents($pipes[2]));
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $code = proc_close($proc);
+
+            $this->assertSame(0, $code, "Runner de verificação da migration falhou. STDOUT: {$stdout} | STDERR: {$stderr}");
+            $data = json_decode($stdout, true, 512, JSON_THROW_ON_ERROR);
+
+            // Antes de 170000: exams.shared_with_tutor NÃO existia (criação exclusiva comprovada!)
+            $this->assertNull($data['before_170000_exams'], 'exams.shared_with_tutor não existia antes da migration 2026_12_15_170000.');
+
+            // Após up(): criada com NOT NULL DEFAULT 0
+            $this->assertSame(['notnull' => 1, 'dflt' => '0'], $data['after_up_exams']);
+            $this->assertSame(['notnull' => 1, 'dflt' => '0'], $data['after_up_mr']);
+
+            // Após down(): removida de exams, mas preservada com NOT NULL DEFAULT 0 em todas as demais tabelas clínicas
+            $this->assertNull($data['after_down_exams'], 'Rollback de 170000 deve remover exams.shared_with_tutor criada exclusivamente por ela.');
+            $this->assertSame(['notnull' => 1, 'dflt' => '0'], $data['after_down_mr']);
+            $this->assertSame(['notnull' => 1, 'dflt' => '0'], $data['after_down_rx']);
+            $this->assertSame(['notnull' => 1, 'dflt' => '0'], $data['after_down_hc']);
+            $this->assertSame(['notnull' => 1, 'dflt' => '0'], $data['after_down_per']);
+
+            // 3. Mesmo com exams.shared_with_tutor ausente (null no modelo), ExamPolicy continua fail-closed (false)
+            $tutor = Tutor::create(['name' => 'Tutor Policy Rollback', 'phone' => '(44) 99955-0099']);
+            $pet = Pet::create(['name' => 'Nina Rollback', 'species' => 'cat', 'gender' => 'female', 'is_active' => true]);
+            $tutor->pets()->attach($pet->id, ['is_primary' => true, 'relationship' => 'owner', 'can_edit' => true]);
+
+            $examWithoutColumn = new Exam(['pet_id' => $pet->id, 'type' => 'Raio-X']);
+            $this->assertFalse((new ExamPolicy())->view($tutor, $examWithoutColumn));
+        } finally {
+            $this->deleteDirectory($tmpDir);
         }
     }
 

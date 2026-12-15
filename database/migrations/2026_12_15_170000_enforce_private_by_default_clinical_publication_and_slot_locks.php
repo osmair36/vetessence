@@ -28,11 +28,17 @@ use Illuminate\Support\Facades\Schema;
  *     normalização prévia de `NULL -> 0`. (Validação em ambiente MySQL de homologação recomendada
  *     antes de produção, pois a suíte local executa em SQLite.)
  * - Reversibilidade em `down()`:
- *   - Colunas/índices aditivos (`slot_lock_key`, `shared_at`, `shared_by` e `exams.shared_with_tutor`)
- *     são removidos de forma limpa.
- *   - A política de privacidade (`shared_with_tutor NOT NULL DEFAULT 0` e a reversão de registros
- *     legados para privado) é INTENCIONALMENTE IRREVERSÍVEL em `down()`: um rollback jamais deve
- *     re-expor registros clínicos privados nem restaurar `default(true)`.
+ *   - Colunas/índices aditivos criados EXCLUSIVAMENTE por esta migration (`slot_lock_key`,
+ *     `shared_at`, `shared_by` e `exams.shared_with_tutor`) são removidos de forma limpa.
+ *   - Origem verificada de `exams.shared_with_tutor`: confirmada ausência dessa coluna em
+ *     `2026_04_09_200000_create_application_tables.php` e em `2026_12_15_130000_add_portal_publication_fields_to_clinical_records.php`
+ *     (que adicionou `shared_with_tutor` apenas em `medical_records`, `prescriptions` e `health_certificates`).
+ *     Logo, `exams.shared_with_tutor` é de criação exclusiva desta migration e sua remoção em `down()`
+ *     retorna `exams` ao schema anterior (com `ExamPolicy` mantendo bloqueio fail-closed `!== true`).
+ *   - A política de privacidade nas demais tabelas clínicas (`medical_records`, `prescriptions`,
+ *     `health_certificates` e `pet_exam_results`: `shared_with_tutor NOT NULL DEFAULT 0` e a reversão
+ *     de registros legados para privado) é INTENCIONALMENTE IRREVERSÍVEL em `down()`: um rollback
+ *     jamais deve re-expor registros clínicos privados nem restaurar `default(true)`.
  *   - Para restaurar dados anteriores a esta migração, utilize exclusivamente o backup pré-migração.
  */
 return new class extends Migration
