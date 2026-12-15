@@ -12,6 +12,7 @@ use App\Http\Controllers\Portal\DocumentController;
 use App\Http\Controllers\Portal\StoreController;
 use App\Http\Controllers\Portal\OrderController;
 use App\Http\Controllers\Portal\NotificationController;
+use App\Http\Controllers\Portal\AccountController;
 use App\Http\Controllers\Portal\DocController;
 use App\Http\Middleware\RestoreTutorPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -104,6 +105,13 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
 
     Route::get('preferencias', [NotificationController::class, 'preferences'])->name('portal.preferences.edit');
     Route::put('preferencias', [NotificationController::class, 'updatePreferences'])->name('portal.preferences.update');
+
+    Route::get('conta', [AccountController::class, 'show'])->name('portal.account.show');
+    Route::put('conta', [AccountController::class, 'updateProfile'])->name('portal.account.update');
+    Route::delete('conta/sessoes/{id}', [AccountController::class, 'revokeSession'])->name('portal.account.sessions.revoke');
+    Route::post('conta/sessoes/revogar-outras', [AccountController::class, 'revokeOtherSessions'])->name('portal.account.sessions.revoke-others');
+    Route::post('conta/whatsapp/codigo', [AccountController::class, 'requestPhoneChange'])->middleware('throttle:15,1')->name('portal.account.phone.request');
+    Route::post('conta/whatsapp/confirmar', [AccountController::class, 'confirmPhoneChange'])->middleware('throttle:15,1')->name('portal.account.phone.confirm');
 
     Route::get('docs', [DocController::class, 'index'])->name('portal.docs.index');
     Route::get('docs/{page}', [DocController::class, 'show'])->name('portal.docs.show');

@@ -385,6 +385,16 @@ class TutorOtpService
     }
 
     /**
+     * Envia um código OTP para um telefone já normalizado (reutilizado por login e troca segura de WhatsApp).
+     *
+     * @return array{success: bool, provider: string, error: ?string}
+     */
+    public function sendOtpToPhone(string $normalizedPhone, string $code, int $ttlMinutes): array
+    {
+        return $this->dispatchCodeViaWhatsApp($normalizedPhone, $code, $ttlMinutes);
+    }
+
+    /**
      * Envia o código OTP pelo provedor WhatsApp configurado, sem jamais simular entrega.
      *
      * @return array{success: bool, provider: string, error: ?string}

@@ -6,12 +6,12 @@ use App\Models\Tutor;
 use App\Models\Pet;
 use App\Models\MedicalRecord;
 use App\Models\Prescription;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PortalPrescriptionsTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_index_shows_tutor_prescriptions()
     {
