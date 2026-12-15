@@ -51,9 +51,9 @@ class OnlineOrderNotificationService
 
         $phone = $tutor->normalizedWhatsAppPhone();
 
-        // Respeita consentimento explícito LGPD (whatsapp_opt_in + telefone válido)
+        // Respeita consentimento explícito LGPD (autorização prévia de WhatsApp + telefone válido)
         if (!$tutor->canReceiveAutoWhatsApp() || !$phone) {
-            return $this->recordLog($order, $eventKey, $idempotencyKey, $phone ?? (string) ($tutor->phone ?? ''), 'none', 'skipped', 'Tutor sem consentimento WhatsApp (opt-in) ou telefone inválido.', '');
+            return $this->recordLog($order, $eventKey, $idempotencyKey, $phone ?? (string) ($tutor->phone ?? ''), 'none', 'skipped', 'Tutor sem autorização para envio automático pelo WhatsApp ou telefone inválido.', '');
         }
 
         [$templateName, $bodyParams, $message] = $this->buildMessagePayload($order, $eventKey);

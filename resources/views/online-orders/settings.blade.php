@@ -111,7 +111,7 @@
                         </div>
                     @endforeach
                     <small class="text-muted d-block mt-2">
-                        Todas as mensagens respeitam o consentimento explícito (`whatsapp_opt_in`) do tutor e evitam duplicidades automaticamente.
+                        Todas as mensagens respeitam a autorização expressa do tutor para envio automático pelo WhatsApp e evitam duplicidades automaticamente.
                     </small>
 
                     <hr>

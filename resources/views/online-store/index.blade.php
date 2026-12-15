@@ -69,10 +69,23 @@
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-top:12px;">
         <div>
             <label class="ab-label" for="selectedPetId">Pet selecionado</label>
+            @php
+                $speciesLabels = config('species', [
+                    'canine' => 'Canino', 'feline' => 'Felino', 'avian' => 'Ave',
+                    'rodent' => 'Roedor', 'reptile' => 'Réptil', 'equine' => 'Equino', 'other' => 'Outro',
+                ]);
+                $sizeLabels = [
+                    'mini' => 'Mini', 'small' => 'Pequeno', 'medium' => 'Médio', 'large' => 'Grande', 'giant' => 'Gigante',
+                ];
+            @endphp
             <select id="selectedPetId" class="ab-select" onchange="onPetChanged()">
                 @forelse($pets as $pet)
+                    @php
+                        $spPt = $speciesLabels[strtolower((string)($pet->species ?? ''))] ?? ucfirst((string)($pet->species ?? 'Pet'));
+                        $szPt = $pet->size ? ($sizeLabels[strtolower((string)$pet->size)] ?? ucfirst((string)$pet->size)) : null;
+                    @endphp
                     <option value="{{ $pet->id }}" {{ ($selectedPet && $selectedPet->id === $pet->id) ? 'selected' : '' }}>
-                        {{ $pet->name }} ({{ ucfirst($pet->species ?? 'Pet') }}{{ $pet->size ? ' - ' . ucfirst($pet->size) : '' }})
+                        {{ $pet->name }} ({{ $spPt }}{{ $szPt ? ' - ' . $szPt : '' }})
                     </option>
                 @empty
                     <option value="">Nenhum pet cadastrado</option>

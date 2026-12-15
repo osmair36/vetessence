@@ -575,6 +575,18 @@ class OnlineOrdersEndToEndTest extends TestCase
             'status' => 'skipped',
         ]);
 
+        // Tela de detalhes do pedido exibe tudo em Português do Brasil (sem 'opt-in', 'skipped' ou 'online_order_order_received')
+        $this->actingAs($this->super)
+            ->get(route('online-orders.show', $orderB))
+            ->assertOk()
+            ->assertSee('Autorização WhatsApp:')
+            ->assertSee('Não autorizado')
+            ->assertSee('Pedido recebido')
+            ->assertSee('Não enviada')
+            ->assertDontSee('Sem opt-in')
+            ->assertDontSee('online_order_order_received')
+            ->assertDontSee('>skipped<', false);
+
         // Tutor A tem opt_in = true, mas provedor falha (HTTP 500) -> checkout continua OK e registra 'failed'
         $tokenA = OnlineAccessToken::generateForTutor($this->tutorA, $this->petA, $this->branch->id);
         $this->postJson(route('online-store.checkout', ['token' => $tokenA->token]), [

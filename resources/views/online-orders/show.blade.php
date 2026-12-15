@@ -239,9 +239,9 @@
             <div class="card-body small">
                 <p class="mb-1"><strong>Tutor:</strong> {{ $order->tutor?->name }}</p>
                 <p class="mb-1"><strong>Telefone:</strong> {{ $order->tutor?->phone ?: '-' }}</p>
-                <p class="mb-1"><strong>WhatsApp Opt-in:</strong>
+                <p class="mb-1"><strong>Autorização WhatsApp:</strong>
                     <span class="badge badge-{{ $order->tutor?->canReceiveAutoWhatsApp() ? 'success' : 'secondary' }}">
-                        {{ $order->tutor?->canReceiveAutoWhatsApp() ? 'Autorizado' : 'Sem opt-in' }}
+                        {{ $order->tutor?->canReceiveAutoWhatsApp() ? 'Autorizado' : 'Não autorizado' }}
                     </span>
                 </p>
                 <hr>
@@ -263,7 +263,17 @@
                         <strong>Fatura:</strong>
                         <a href="{{ route('invoices.show', $order->invoice) }}">{{ $order->invoice->invoice_number }}</a>
                     </p>
-                    <p class="mb-1"><strong>Status Fatura:</strong> {{ strtoupper($order->invoice->status) }}</p>
+                    @php
+                        $invoiceStatusPt = match($order->invoice->status) {
+                            'paid' => 'Paga',
+                            'pending' => 'Pendente',
+                            'cancelled' => 'Cancelada',
+                            'overdue' => 'Vencida',
+                            'partial' => 'Parcial',
+                            default => ucfirst((string) $order->invoice->status),
+                        };
+                    @endphp
+                    <p class="mb-1"><strong>Situação da Fatura:</strong> {{ $invoiceStatusPt }}</p>
                     <p class="mb-1"><strong>Pago em:</strong> {{ $order->invoice->paid_at?->format('d/m/Y H:i') ?? '-' }}</p>
                     <p class="mb-1"><strong>TXID PIX:</strong> <code>{{ $order->pix_txid ?: '-' }}</code></p>
                     <p class="mb-0"><strong>Reserva até:</strong> {{ $order->reserved_until?->format('d/m/Y H:i') ?? '-' }}</p>
@@ -276,15 +286,50 @@
         <div class="card">
             <div class="card-header"><h3 class="card-title"><i class="fab fa-whatsapp text-success mr-1"></i> Notificações WhatsApp</h3></div>
             <div class="card-body p-2 small">
+                @php
+                    $logTypeLabels = [
+                        'online_order_order_received' => 'Pedido recebido',
+                        'online_order_delivery_approved_pix' => 'Entrega aprovada (PIX liberado)',
+                        'online_order_pix_confirmed' => 'PIX confirmado',
+                        'online_order_preparing' => 'Em preparação / atendimento',
+                        'online_order_ready_for_pickup' => 'Pronto para retirada',
+                        'online_order_out_for_delivery' => 'Saiu para entrega',
+                        'online_order_completed' => 'Pedido concluído',
+                        'online_order_cancelled_or_expired' => 'Pedido cancelado / expirado',
+                    ];
+                    $logStatusLabels = [
+                        'sent' => 'Enviada',
+                        'failed' => 'Falha no envio',
+                        'skipped' => 'Não enviada',
+                        'pending' => 'Pendente',
+                    ];
+                    $logProviderLabels = [
+                        'none' => 'Sem envio',
+                        'cloudapi' => 'WhatsApp Cloud API',
+                        'whatsapp' => 'WhatsApp',
+                        'zapi' => 'Z-API',
+                        'weni' => 'Weni',
+                        'twilio' => 'Twilio',
+                    ];
+                @endphp
                 @forelse($order->notificationLogs as $log)
+                    @php
+                        $typeLabel = $logTypeLabels[$log->type] ?? $log->type;
+                        $statusLabel = $logStatusLabels[$log->status] ?? $log->status;
+                        $providerKey = strtolower((string) ($log->provider ?? ''));
+                        $providerLabel = $logProviderLabels[$providerKey] ?? ($log->provider ?: 'WhatsApp');
+                        $errorMsgPt = $log->error_message
+                            ? str_replace(['(opt-in)', 'opt-in'], ['(autorização prévia)', 'autorização prévia'], $log->error_message)
+                            : null;
+                    @endphp
                     <div class="border-bottom py-1">
-                        <div class="d-flex justify-content-between">
-                            <strong>{{ $log->type }}</strong>
-                            <span class="badge badge-{{ $log->status === 'sent' ? 'success' : ($log->status === 'skipped' ? 'secondary' : 'danger') }}">{{ $log->status }}</span>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ $typeLabel }}</strong>
+                            <span class="badge badge-{{ $log->status === 'sent' ? 'success' : ($log->status === 'skipped' ? 'secondary' : 'danger') }}">{{ $statusLabel }}</span>
                         </div>
-                        <div class="text-muted">{{ $log->created_at?->format('d/m H:i') }} • {{ $log->provider }}</div>
-                        @if($log->error_message)
-                            <div class="text-danger">{{ $log->error_message }}</div>
+                        <div class="text-muted">{{ $log->created_at?->format('d/m H:i') }} • {{ $providerLabel }}</div>
+                        @if($errorMsgPt)
+                            <div class="text-danger">{{ $errorMsgPt }}</div>
                         @endif
                     </div>
                 @empty
