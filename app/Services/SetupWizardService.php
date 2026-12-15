@@ -176,7 +176,7 @@ class SetupWizardService
 
         $logs = [];
 
-        // 1) Tarefa principal a cada 1 minuto em modo 100% silencioso (via wscript.exe + VBS modo 0 -> zero tela preta!)
+        // 1) Tarefa principal a cada 1 minuto em modo 100% silencioso (via wscript.exe + php-win.exe + scheduler:run-silent in-process -> ZERO tela preta!)
         if (is_file($schedulerVbs)) {
             $cmdScheduler = sprintf(
                 'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" //B //Nologo \"%s\"" 2>&1',
@@ -190,7 +190,7 @@ class SetupWizardService
             }
             $phpBin = is_file($phpWin) ? $phpWin : PHP_BINARY;
             $cmdScheduler = sprintf(
-                'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" -d memory_limit=512M \"%s\" schedule:run" 2>&1',
+                'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" -d memory_limit=512M \"%s\" scheduler:run-silent" 2>&1',
                 $phpBin,
                 $basePath . DIRECTORY_SEPARATOR . 'artisan'
             );

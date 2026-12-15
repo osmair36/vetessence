@@ -94,8 +94,18 @@
         @endif
 
         <div>
-            <label class="ab-label" for="catalogSearch">Buscar no catálogo</label>
-            <input type="search" id="catalogSearch" class="ab-input" placeholder="Ex.: Simparic, ração, banho..." oninput="filterCatalog()">
+            <label class="ab-label" for="catalogSearch">Buscar no catálogo (clique para ver todos)</label>
+            <div style="position:relative;">
+                <input type="search" id="catalogSearch" class="ab-input" style="padding-right:38px; cursor:pointer;"
+                       placeholder="Clique para listar ou busque produtos e serviços..."
+                       onclick="openCatalogPicker()"
+                       onfocus="openCatalogPicker()"
+                       oninput="syncPickerFromMainSearch(this.value)">
+                <button type="button" onclick="openCatalogPicker()" title="Abrir lista completa do catálogo"
+                        style="position:absolute; right:8px; top:50%; transform:translateY(-50%); border:none; background:transparent; color:var(--ab-primary); cursor:pointer; font-size:1rem;">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -155,6 +165,45 @@
         <button type="button" class="ab-btn ab-btn-primary" onclick="openCartModal()">
             <i class="fas fa-shopping-bag"></i> Revisar Pedido
         </button>
+    </div>
+</div>
+
+{{-- Modal de Seleção Completa do Catálogo (Produtos e Serviços) --}}
+<div id="catalogPickerBackdrop" class="ab-modal-backdrop" onclick="if(event.target===this) closeCatalogPicker()">
+    <div class="ab-modal" style="max-width: 720px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0; font-size:1.08rem;">
+                <i class="fas fa-store" style="color:var(--ab-primary);"></i> Catálogo Completo — Produtos e Serviços
+            </h3>
+            <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="closeCatalogPicker()">Fechar</button>
+        </div>
+
+        <div style="margin-bottom:10px;">
+            <input type="search" id="pickerSearchInput" class="ab-input"
+                   placeholder="Digite parte do nome do produto, serviço ou categoria..."
+                   oninput="renderCatalogPicker()">
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" id="pickerFilterAll" class="ab-btn ab-btn-primary ab-btn-sm" onclick="setPickerFilter('all')">
+                Todos (<span id="pickerCountAll">0</span>)
+            </button>
+            <button type="button" id="pickerFilterProducts" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="setPickerFilter('products')">
+                <i class="fas fa-box-open"></i> Produtos (<span id="pickerCountProducts">0</span>)
+            </button>
+            <button type="button" id="pickerFilterServices" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="setPickerFilter('services')">
+                <i class="fas fa-calendar-check"></i> Serviços (<span id="pickerCountServices">0</span>)
+            </button>
+        </div>
+
+        <div id="catalogPickerList" style="max-height: 55vh; overflow-y: auto; border-top: 1px solid var(--ab-border);"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--ab-border);">
+            <span class="ab-muted" id="pickerCartHint">Selecione os itens desejados acima.</span>
+            <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="closeCatalogPicker(); openCartModal();">
+                <i class="fas fa-shopping-bag"></i> Revisar Carrinho (<span id="pickerCartCount">0</span>)
+            </button>
+        </div>
     </div>
 </div>
 
@@ -619,6 +668,134 @@
 
     function escapeHtml(str) {
         return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    // ===== Seletor Completo do Catálogo (Produtos + Serviços ao clicar em "Buscar no catálogo") =====
+    let PICKER_FILTER = 'all';
+
+    function openCatalogPicker() {
+        const backdrop = document.getElementById('catalogPickerBackdrop');
+        if (!backdrop) return;
+        const mainInput = document.getElementById('catalogSearch');
+        const pickerInput = document.getElementById('pickerSearchInput');
+        if (mainInput && pickerInput && mainInput.value && !pickerInput.value) {
+            pickerInput.value = mainInput.value;
+        }
+        backdrop.classList.add('open');
+        renderCatalogPicker();
+        setTimeout(() => {
+            if (pickerInput) pickerInput.focus();
+        }, 60);
+    }
+
+    function closeCatalogPicker() {
+        const backdrop = document.getElementById('catalogPickerBackdrop');
+        if (backdrop) backdrop.classList.remove('open');
+        const mainInput = document.getElementById('catalogSearch');
+        const pickerInput = document.getElementById('pickerSearchInput');
+        if (mainInput && pickerInput) {
+            mainInput.value = pickerInput.value;
+            filterCatalog();
+        }
+    }
+
+    function syncPickerFromMainSearch(val) {
+        const pickerInput = document.getElementById('pickerSearchInput');
+        if (pickerInput) pickerInput.value = val;
+        filterCatalog();
+        if (document.getElementById('catalogPickerBackdrop')?.classList.contains('open')) {
+            renderCatalogPicker();
+        }
+    }
+
+    function setPickerFilter(mode) {
+        PICKER_FILTER = mode;
+        ['all', 'products', 'services'].forEach(key => {
+            const btn = document.getElementById(
+                key === 'all' ? 'pickerFilterAll' : (key === 'products' ? 'pickerFilterProducts' : 'pickerFilterServices')
+            );
+            if (!btn) return;
+            btn.className = 'ab-btn ab-btn-sm ' + (mode === key ? 'ab-btn-primary' : 'ab-btn-secondary');
+        });
+        renderCatalogPicker();
+    }
+
+    function pickerAddProduct(productId) {
+        addProductToCart(productId);
+        renderCatalogPicker();
+    }
+
+    function pickerScheduleService(serviceId) {
+        closeCatalogPicker();
+        openServiceModal(serviceId);
+    }
+
+    function renderCatalogPicker() {
+        const q = (document.getElementById('pickerSearchInput')?.value || '').trim().toLowerCase();
+        const matchedProducts = PRODUCTS.filter(p => !q || (p.name + ' ' + (p.description || '') + ' ' + (p.category_name || '')).toLowerCase().includes(q));
+        const matchedServices = SERVICES.filter(s => !q || (s.name + ' ' + (s.description || '') + ' ' + (s.category_name || '')).toLowerCase().includes(q));
+
+        document.getElementById('pickerCountProducts').textContent = matchedProducts.length;
+        document.getElementById('pickerCountServices').textContent = matchedServices.length;
+        document.getElementById('pickerCountAll').textContent = matchedProducts.length + matchedServices.length;
+
+        const cartCount = CART.reduce((acc, i) => acc + (i.item_type === 'product' ? i.quantity : 1), 0);
+        document.getElementById('pickerCartCount').textContent = cartCount;
+        document.getElementById('pickerCartHint').textContent = cartCount > 0
+            ? `${cartCount} item(ns) selecionado(s) — Subtotal ${fmtBRL(getCartSubtotal())}`
+            : 'Clique em Adicionar ou Agendar para incluir no pedido.';
+
+        const rows = [];
+        if (PICKER_FILTER === 'all' || PICKER_FILTER === 'products') {
+            matchedProducts.forEach(p => {
+                const inCart = CART.find(i => i.item_type === 'product' && i.product_id === p.id);
+                rows.push(`
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--ab-border);">
+                        <div style="flex:1; min-width:0;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <span class="ab-badge ab-badge-success">Produto</span>
+                                <span class="ab-muted" style="font-size:0.78rem;">${escapeHtml(p.category_name)}</span>
+                            </div>
+                            <div style="font-weight:700; margin-top:2px;">${escapeHtml(p.name)}</div>
+                            <div class="ab-muted" style="font-size:0.8rem;">
+                                ${fmtBRL(p.unit_price)} • Disponível: ${p.available_stock} ${escapeHtml(p.unit)}
+                                ${inCart ? ` • <strong style="color:var(--ab-primary);">No carrinho: ${inCart.quantity}</strong>` : ''}
+                            </div>
+                        </div>
+                        <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="pickerAddProduct(${p.id})">
+                            <i class="fas fa-plus"></i> ${inCart ? 'Mais 1' : 'Adicionar'}
+                        </button>
+                    </div>
+                `);
+            });
+        }
+
+        if (PICKER_FILTER === 'all' || PICKER_FILTER === 'services') {
+            matchedServices.forEach(s => {
+                rows.push(`
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--ab-border);">
+                        <div style="flex:1; min-width:0;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <span class="ab-badge ab-badge-info">Serviço</span>
+                                <span class="ab-muted" style="font-size:0.78rem;">${escapeHtml(s.category_name)} • ${s.duration_minutes} min</span>
+                            </div>
+                            <div style="font-weight:700; margin-top:2px;">${escapeHtml(s.name)}</div>
+                            <div class="ab-muted" style="font-size:0.8rem;">${fmtBRL(s.unit_price)}</div>
+                        </div>
+                        <button type="button" class="ab-btn ab-btn-outline ab-btn-sm" onclick="pickerScheduleService(${s.id})" ${PETS.length === 0 ? 'disabled' : ''}>
+                            <i class="fas fa-clock"></i> Agendar
+                        </button>
+                    </div>
+                `);
+            });
+        }
+
+        const listEl = document.getElementById('catalogPickerList');
+        if (!rows.length) {
+            listEl.innerHTML = '<div class="ab-muted" style="text-align:center; padding:24px 8px;">Nenhum produto ou serviço encontrado com esse filtro.</div>';
+        } else {
+            listEl.innerHTML = rows.join('');
+        }
     }
 
     renderProducts();

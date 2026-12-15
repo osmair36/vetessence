@@ -357,4 +357,25 @@ class EnhancementsAndSetupWizardTest extends TestCase
         $this->assertEquals(100, $termDone['percent']);
         $this->assertEquals('badge-success', $termDone['badge_class']);
     }
+
+    public function test_catalog_search_picker_modal_and_silent_in_process_scheduler_command(): void
+    {
+        Product::create(['name' => 'Ração Teste 10kg', 'sale_price' => 145.00, 'stock' => 4, 'is_active' => true, 'available_online' => true]);
+        Service::create(['name' => 'Consulta Geral', 'price' => 120.00, 'duration' => 30, 'is_active' => true, 'available_online' => true]);
+
+        $token = OnlineAccessToken::generateForTutor($this->tutor, $this->pet, $this->branch->id);
+
+        $this->get(route('online-store.show', ['token' => $token->token]))
+            ->assertOk()
+            ->assertSee('catalogPickerBackdrop')
+            ->assertSee('openCatalogPicker()')
+            ->assertSee('Catálogo Completo — Produtos e Serviços')
+            ->assertSee('Teste 10kg')
+            ->assertSee('Consulta Geral');
+
+        // Comando in-process executa sem erro e sem disparar sub-processos cmd.exe/php.exe
+        $this->assertSame(0, Artisan::call('scheduler:run-silent'));
+        $this->assertFileExists(base_path('executar_scheduler_silencioso.vbs'));
+        $this->assertStringContainsString('scheduler:run-silent', file_get_contents(base_path('executar_scheduler_silencioso.vbs')));
+    }
 }
