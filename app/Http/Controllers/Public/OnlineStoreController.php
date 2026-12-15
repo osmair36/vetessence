@@ -193,17 +193,39 @@ class OnlineStoreController extends Controller
             return response()->json(['success' => false, 'message' => 'Token inválido ou expirado.'], 401);
         }
 
-        $validated = $request->validate([
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'service_id' => 'required|integer|exists:services,id',
             'branch_id' => 'required|integer|exists:branches,id',
-            'date' => 'required|date|after_or_equal:today',
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
+        ], [
+            'date.required' => 'Informe uma data para consultar os horários.',
+            'date.date_format' => 'Informe uma data completa e válida.',
+            'date.after_or_equal' => 'Escolha uma data igual ou posterior a hoje.',
         ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first() ?: 'Data inválida para consulta de horários.',
+                'slots' => [],
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+        $year = (int) substr($validated['date'], 0, 4);
+        if ($year < 2000 || $year > 2100) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Informe um ano válido com 4 dígitos.',
+                'slots' => [],
+            ], 422);
+        }
 
         $this->reservationService->expireStaleOrders($this->notifier);
 
         $service = Service::with('category')->where('id', $validated['service_id'])->availableOnline()->first();
         if (!$service) {
-            return response()->json(['success' => false, 'message' => 'Serviço indisponível para agendamento online.'], 404);
+            return response()->json(['success' => false, 'message' => 'Serviço indisponível para agendamento online.', 'slots' => []], 404);
         }
 
         $slots = $this->scheduleService->getAvailableSlots(

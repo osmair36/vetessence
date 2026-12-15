@@ -240,7 +240,7 @@
 
         <div style="margin-bottom:12px;">
             <label class="ab-label" for="svcDate">Data desejada *</label>
-            <input type="date" id="svcDate" class="ab-input" min="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" onchange="loadServiceSlots()">
+            <input type="date" id="svcDate" class="ab-input" min="{{ now()->toDateString() }}" max="2100-12-31" value="{{ now()->toDateString() }}" oninput="scheduleLoadServiceSlots(false)" onchange="scheduleLoadServiceSlots(true)" onblur="scheduleLoadServiceSlots(true)">
         </div>
 
         <div style="margin-bottom:14px;">
@@ -417,7 +417,9 @@
     async function onPetChanged() {
         const petId = document.getElementById('selectedPetId').value;
         try {
-            const resp = await fetch(`${URL_CATALOG}?pet_id=${encodeURIComponent(petId)}`);
+            const resp = await fetch(`${URL_CATALOG}?pet_id=${encodeURIComponent(petId)}`, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
             const data = await resp.json();
             if (data.success) {
                 PRODUCTS = data.products || [];
@@ -471,29 +473,98 @@
         document.getElementById('serviceModalBackdrop').classList.remove('open');
     }
 
+    let SLOTS_DEBOUNCE_TIMER = null;
+    let SLOTS_ABORT_CTRL = null;
+    let SLOTS_REQ_SEQ = 0;
+
+    function scheduleLoadServiceSlots(immediate = false) {
+        if (SLOTS_DEBOUNCE_TIMER) {
+            clearTimeout(SLOTS_DEBOUNCE_TIMER);
+            SLOTS_DEBOUNCE_TIMER = null;
+        }
+        const delay = immediate ? 120 : 380;
+        SLOTS_DEBOUNCE_TIMER = setTimeout(() => {
+            loadServiceSlots();
+        }, delay);
+    }
+
     async function loadServiceSlots() {
         if (!ACTIVE_SERVICE) return;
         const container = document.getElementById('svcSlotsContainer');
-        const date = document.getElementById('svcDate').value;
+        const dateEl = document.getElementById('svcDate');
+        const date = (dateEl.value || '').trim();
+        const minDate = dateEl.getAttribute('min') || '';
         const branchId = document.getElementById('selectedBranchId').value;
+
         SELECTED_SLOT = null;
         document.getElementById('svcConfirmBtn').disabled = true;
+
+        // Enquanto o usuário ainda digita a data pelo teclado (ex.: ano incompleto 0002-12-15), aguarda sem exibir erro
+        const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+        if (!dateMatch) {
+            container.innerHTML = '<div class="ab-muted">Digite a data completa (dd/mm/aaaa) para consultar os horários disponíveis.</div>';
+            return;
+        }
+
+        const yearNum = parseInt(dateMatch[1], 10);
+        if (yearNum < 2000 || yearNum > 2100) {
+            container.innerHTML = '<div class="ab-muted">Complete o ano com 4 dígitos (ex.: ' + (minDate ? minDate.slice(0, 4) : '2026') + ') para consultar os horários.</div>';
+            return;
+        }
+
+        if (minDate && date < minDate) {
+            container.innerHTML = '<div class="ab-alert ab-alert-warning" style="margin:0;">Escolha uma data igual ou posterior a hoje.</div>';
+            return;
+        }
+
+        if (SLOTS_ABORT_CTRL) {
+            try { SLOTS_ABORT_CTRL.abort(); } catch (e) {}
+        }
+        SLOTS_ABORT_CTRL = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const reqSeq = ++SLOTS_REQ_SEQ;
+
         container.innerHTML = 'Consultando agenda da clínica...';
 
         try {
-            const resp = await fetch(`${URL_SLOTS}?service_id=${ACTIVE_SERVICE.id}&branch_id=${branchId}&date=${encodeURIComponent(date)}`);
-            const data = await resp.json();
-            if (!data.success || !data.slots.length) {
+            const resp = await fetch(`${URL_SLOTS}?service_id=${ACTIVE_SERVICE.id}&branch_id=${branchId}&date=${encodeURIComponent(date)}`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                signal: SLOTS_ABORT_CTRL ? SLOTS_ABORT_CTRL.signal : undefined
+            });
+
+            if (reqSeq !== SLOTS_REQ_SEQ) return;
+
+            let data = null;
+            try {
+                data = await resp.json();
+            } catch (parseErr) {
+                container.innerHTML = '<div class="ab-alert ab-alert-danger" style="margin:0;">Erro ao consultar horários. Tente novamente.</div>';
+                return;
+            }
+
+            if (!resp.ok || !data || !data.success) {
+                const msg = (data && data.message) ? escapeHtml(data.message) : 'Nenhum horário disponível nesta data. Escolha outro dia.';
+                container.innerHTML = `<div class="ab-alert ab-alert-warning" style="margin:0;">${msg}</div>`;
+                return;
+            }
+
+            const slots = Array.isArray(data.slots) ? data.slots : [];
+            if (!slots.length) {
                 container.innerHTML = '<div class="ab-alert ab-alert-warning" style="margin:0;">Nenhum horário disponível nesta data. Escolha outro dia.</div>';
                 return;
             }
-            container.innerHTML = '<div class="ab-slot-grid">' + data.slots.map((s, idx) => `
+
+            container.innerHTML = '<div class="ab-slot-grid">' + slots.map((s, idx) => `
                 <button type="button" class="ab-slot-btn" data-slot-idx="${idx}" onclick='selectSlot(${JSON.stringify(s)}, this)'>
                     ${s.time}
                 </button>
             `).join('') + '</div>';
         } catch (e) {
-            container.innerHTML = '<div class="ab-alert ab-alert-danger">Erro ao consultar horários. Tente novamente.</div>';
+            if (e && e.name === 'AbortError') return;
+            if (reqSeq !== SLOTS_REQ_SEQ) return;
+            container.innerHTML = '<div class="ab-alert ab-alert-danger" style="margin:0;">Erro ao consultar horários. Tente novamente.</div>';
         }
     }
 

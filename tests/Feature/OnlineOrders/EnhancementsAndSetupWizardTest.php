@@ -377,5 +377,33 @@ class EnhancementsAndSetupWizardTest extends TestCase
         $this->assertSame(0, Artisan::call('scheduler:run-silent'));
         $this->assertFileExists(base_path('executar_scheduler_silencioso.vbs'));
         $this->assertStringContainsString('scheduler:run-silent', file_get_contents(base_path('executar_scheduler_silencioso.vbs')));
+
+        // Endpoint de horários SEMPRE retorna JSON limpo (nunca 302 HTML) mesmo sem Accept: application/json
+        // quando o usuário digita uma data intermediária pelo teclado (ex.: ano 0002 ou data passada)
+        $svc = Service::where('name', 'Consulta Geral')->firstOrFail();
+
+        $this->get(route('online-store.slots', [
+            'token' => $token->token,
+            'service_id' => $svc->id,
+            'branch_id' => $this->branch->id,
+            'date' => '0002-12-15',
+        ]))->assertStatus(422)
+            ->assertJson(['success' => false, 'slots' => []]);
+
+        $this->get(route('online-store.slots', [
+            'token' => $token->token,
+            'service_id' => $svc->id,
+            'branch_id' => $this->branch->id,
+            'date' => now()->subDay()->format('Y-m-d'),
+        ]))->assertStatus(422)
+            ->assertJson(['success' => false, 'slots' => []]);
+
+        $this->get(route('online-store.slots', [
+            'token' => $token->token,
+            'service_id' => $svc->id,
+            'branch_id' => $this->branch->id,
+            'date' => now()->addDays(2)->format('Y-m-d'),
+        ]))->assertOk()
+            ->assertJson(['success' => true]);
     }
 }
