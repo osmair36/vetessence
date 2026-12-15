@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Services\Portal;
+
+use App\Models\Tutor;
+use App\Models\TutorLoginCode;
+use App\Services\Notification\NotificationChannel;
+use App\Services\Notification\NotificationService;
+use App\Services\Notification\WhatsApp\WhatsAppPhoneNormalizer;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+
+class TutorOtpService
+{
+    public function request(string $rawPhone, string $ip): void
+    {
+        $normalized = WhatsAppPhoneNormalizer::normalize($rawPhone);
+        $key = 'tutor-otp-request:'.hash('sha256', ($normalized ?? $rawPhone).'|'.$ip);
+        if (RateLimiter::tooManyAttempts($key, 3)) {
+            return;
+        }
+        RateLimiter::hit($key, 60);
+
+        if (!$normalized) {
+            return;
+        }
+
+        $matches = Tutor::query()->get()->filter(function (Tutor $tutor) use ($normalized) {
+            return in_array($normalized, array_filter([
+                WhatsAppPhoneNormalizer::normalize($tutor->phone),
+                WhatsAppPhoneNormalizer::normalize($tutor->phone_secondary),
+            ]), true);
+        });
+
+        // Nunca escolher arbitrariamente quando um telefone estiver associado a mais de um tutor.
+        if ($matches->count() !== 1) {
+            return;
+        }
+
+        /** @var Tutor $tutor */
+        $tutor = $matches->first();
+        $now = now();
+        $phoneHash = hash('sha256', $normalized);
+
+        $recent = TutorLoginCode::where('tutor_id', $tutor->id)
+            ->where('created_at', '>=', $now->copy()->subSeconds(60))
+            ->exists();
+        if ($recent) {
+            return;
+        }
+
+        TutorLoginCode::where('tutor_id', $tutor->id)
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => $now]);
+
+        $code = (string) random_int(100000, 999999);
+        TutorLoginCode::create([
+            'tutor_id' => $tutor->id,
+            'phone_hash' => $phoneHash,
+            'code_hash' => Hash::make($code),
+            'expires_at' => $now->copy()->addMinutes(5),
+        ]);
+
+        $result = app(NotificationService::class)->send(
+            NotificationChannel::WhatsApp,
+            $normalized,
+            'Seu código de acesso ao Portal Amigo Bicho é '.$code.'. Ele expira em 5 minutos. Se você não solicitou, ignore esta mensagem.'
+        );
+
+        if (!$result->success) {
+            TutorLoginCode::where('tutor_id', $tutor->id)
+                ->whereNull('consumed_at')
+                ->update(['consumed_at' => now()]);
+            report(new \RuntimeException('Falha ao enviar código de acesso do Portal do Tutor pelo provedor WhatsApp: '.$result->error));
+        }
+    }
+
+    public function verify(string $rawPhone, string $code, string $ip): ?Tutor
+    {
+        $normalized = WhatsAppPhoneNormalizer::normalize($rawPhone);
+        if (!$normalized) {
+            return null;
+        }
+
+        $key = 'tutor-otp-verify:'.hash('sha256', $normalized.'|'.$ip);
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return null;
+        }
+        RateLimiter::hit($key, 300);
+
+        $phoneHash = hash('sha256', $normalized);
+        $candidates = TutorLoginCode::with('tutor')
+            ->where('phone_hash', $phoneHash)
+            ->whereNull('consumed_at')
+            ->where('expires_at', '>', now())
+            ->latest('id')
+            ->limit(3)
+            ->get();
+
+        foreach ($candidates as $candidate) {
+            if ($candidate->attempts >= 5) {
+                continue;
+            }
+            $candidate->increment('attempts');
+            if (!Hash::check($code, $candidate->code_hash)) {
+                continue;
+            }
+
+            $candidate->forceFill(['consumed_at' => now()])->save();
+            RateLimiter::clear($key);
+            return $candidate->tutor;
+        }
+
+        return null;
+    }
+}
