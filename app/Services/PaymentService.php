@@ -235,11 +235,38 @@ class PaymentService
                 return ['success' => false, 'unauthorized' => true, 'message' => 'Webhook PIX inválido ou assinatura não autorizada.'];
             }
         } else {
-            if (trim((string) ($gateway->webhook_secret ?? '')) !== '' && method_exists($provider, 'verifyWebhookSignature')) {
-                if (!$request || !$provider->verifyWebhookSignature($request, $gateway)) {
-                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura do webhook inválida ou ausente.'];
+            // Comportamento FAIL-CLOSED: nenhum webhook pode ser aceito sem requisição HTTP e segredo de autenticação configurado
+            if (!$request) {
+                return ['success' => false, 'unauthorized' => true, 'message' => 'Requisição HTTP obrigatória para autenticar webhook de pagamento.'];
+            }
+
+            $secret = trim((string) ($gateway->webhook_secret ?? ''));
+            if ($secret === '') {
+                \Illuminate\Support\Facades\Log::warning('PaymentService: webhook rejeitado (fail-closed) por ausência de webhook_secret no gateway.', [
+                    'gateway_id' => $gateway->id,
+                    'provider' => $gateway->provider,
+                ]);
+
+                return ['success' => false, 'unauthorized' => true, 'message' => 'Webhook rejeitado: segredo de assinatura (webhook_secret) não configurado no gateway.'];
+            }
+
+            if (method_exists($provider, 'verifyWebhookSignature')) {
+                if (!$provider->verifyWebhookSignature($request, $gateway)) {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura ou janela anti-replay do webhook inválida.'];
+                }
+            } else {
+                // Fallback criptográfico fail-closed para provedores sem método específico
+                $sigHeader = trim((string) ($request->header('X-Webhook-Signature') ?: $request->header('X-Signature') ?: ''));
+                if ($sigHeader === '') {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura do webhook ausente.'];
+                }
+                $cleanSig = preg_replace('/^sha256=/i', '', $sigHeader) ?? $sigHeader;
+                $expectedSig = hash_hmac('sha256', (string) $request->getContent(), $secret);
+                if (!hash_equals($expectedSig, $cleanSig)) {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura HMAC do webhook inválida.'];
                 }
             }
+
             $data = $provider->verifyWebhook($payload, $gateway);
         }
 
@@ -254,7 +281,7 @@ class PaymentService
         if (!$invoice) {
             $invoiceId = $data['reference'] ?? null;
 
-            if ($gateway->is_sandbox && !$invoiceId && ctype_digit($data['transaction_id'])) {
+            if ($gateway->is_sandbox && !$invoiceId && ctype_digit((string) $data['transaction_id'])) {
                 $invoiceId = $data['transaction_id'];
             }
 
@@ -268,6 +295,27 @@ class PaymentService
             if (!$invoice) {
                 return ['success' => false, 'message' => 'Nenhuma fatura encontrada para esta transação.'];
             }
+        }
+
+        // Valida correspondência estrita de gateway e transação (impede spoofing entre gateways/faturas)
+        if ($invoice->gateway_id !== null && (int) $invoice->gateway_id !== (int) $gateway->id) {
+            \Illuminate\Support\Facades\Log::warning('PaymentService: webhook rejeitado por divergência de gateway_id na fatura.', [
+                'invoice_id' => $invoice->id,
+                'expected_gateway_id' => $invoice->gateway_id,
+                'received_gateway_id' => $gateway->id,
+            ]);
+
+            return ['success' => false, 'unauthorized' => true, 'message' => 'Gateway do webhook não corresponde à fatura vinculada.'];
+        }
+
+        if ($invoice->gateway_transaction_id !== null && (string) $invoice->gateway_transaction_id !== (string) $data['transaction_id']) {
+            \Illuminate\Support\Facades\Log::warning('PaymentService: webhook rejeitado por divergência de transaction_id na fatura.', [
+                'invoice_id' => $invoice->id,
+                'expected_transaction_id' => $invoice->gateway_transaction_id,
+                'received_transaction_id' => $data['transaction_id'],
+            ]);
+
+            return ['success' => false, 'message' => 'Identificador da transação diverge do registrado na fatura.'];
         }
 
         // Valida divergência de valor quando informado pelo PSP (tolerância de R$ 0,01)

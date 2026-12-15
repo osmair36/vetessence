@@ -1,0 +1,674 @@
+<?php
+
+namespace Tests\Feature\Portal;
+
+use App\Jobs\DispatchPortalExternalNotificationJob;
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Exam;
+use App\Models\Invoice;
+use App\Models\MedicalRecord;
+use App\Models\NotificationLog;
+use App\Models\OnlineOrder;
+use App\Models\OnlineOrderItem;
+use App\Models\OnlineSlotReservation;
+use App\Models\PaymentGateway;
+use App\Models\Pet;
+use App\Models\PetExamResult;
+use App\Models\Prescription;
+use App\Models\Service;
+use App\Models\StaffSchedule;
+use App\Models\Tutor;
+use App\Models\TutorNotification;
+use App\Models\User;
+use App\Services\Notification\NotificationChannel;
+use App\Services\Notification\NotificationResult;
+use App\Services\Notification\NotificationService;
+use App\Services\OnlineOrders\OnlineReservationService;
+use App\Services\Portal\PortalAppointmentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Mockery;
+use RuntimeException;
+use Spatie\Permission\Models\Permission as SpatiePermission;
+use Spatie\Permission\Models\Role as SpatieRole;
+use Tests\TestCase;
+
+class PortalSecurityDeepVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Branch $branchA;
+    protected Branch $branchB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->branchA = Branch::create([
+            'name' => 'Unidade A',
+            'slug' => 'unidade-a',
+            'is_active' => true,
+        ]);
+
+        $this->branchB = Branch::create([
+            'name' => 'Unidade B',
+            'slug' => 'unidade-b',
+            'is_active' => true,
+        ]);
+
+        foreach (['super-admin', 'admin', 'veterinario', 'recepcao'] as $roleName) {
+            if (!SpatieRole::where('name', $roleName)->where('guard_name', 'web')->exists()) {
+                SpatieRole::create(['name' => $roleName, 'guard_name' => 'web', 'slug' => $roleName]);
+            }
+        }
+
+        foreach (['medical-records.edit', 'prescriptions.edit', 'health-certificates.edit', 'exams.edit', 'exam-results.edit', 'branches.manage'] as $permName) {
+            if (!SpatiePermission::where('name', $permName)->where('guard_name', 'web')->exists()) {
+                SpatiePermission::create(['name' => $permName, 'guard_name' => 'web']);
+            }
+        }
+    }
+
+    /**
+     * Prova real de disputa concorrente usando 2 processos PHP paralelos (proc_open)
+     * compartilhando o mesmo arquivo SQLite e o driver de cache `file` (driver padrão de produção):
+     * 1) Mesmo horário (10:00 vs 10:00)
+     * 2) Sobreposição parcial (10:00 vs 10:15 com duração de 30 min)
+     * 3) Reagendamento concorrente para o mesmo slot livre (11:00)
+     */
+    public function test_real_parallel_processes_prevent_same_slot_partial_overlap_and_concurrent_reschedule(): void
+    {
+        $tmpDir = storage_path('framework/testing/concurrency_' . bin2hex(random_bytes(4)));
+        @mkdir($tmpDir, 0777, true);
+        $dbFile = $tmpDir . DIRECTORY_SEPARATOR . 'shared.sqlite';
+        $cacheDir = $tmpDir . DIRECTORY_SEPARATOR . 'cache';
+        @mkdir($cacheDir, 0777, true);
+        touch($dbFile);
+
+        $phpBin = PHP_BINARY;
+        $basePath = base_path();
+
+        try {
+            // 1. Prepara schema e massa inicial no SQLite físico compartilhado
+            $this->runChildPhp($phpBin, $basePath, $dbFile, $cacheDir, 'migrate');
+            $setupOut = $this->runChildPhp($phpBin, $basePath, $dbFile, $cacheDir, 'setup');
+            $meta = json_decode($setupOut, true);
+            $this->assertIsArray($meta, 'Setup falhou: ' . $setupOut);
+
+            // Cenário A: 2 processos simultâneos tentando agendar 10:00
+            $sameSlotResults = $this->runTwoParallelChildPhp($phpBin, $basePath, $dbFile, $cacheDir, [
+                ['book', (string) $meta['tutorA'], (string) $meta['petA'], (string) $meta['vet'], (string) $meta['branch'], $meta['date'], '10:00'],
+                ['book', (string) $meta['tutorB'], (string) $meta['petB'], (string) $meta['vet'], (string) $meta['branch'], $meta['date'], '10:00'],
+            ]);
+
+            $sameSlotOk = count(array_filter($sameSlotResults, fn ($r) => str_starts_with($r, 'OK:')));
+            $sameSlotFail = count(array_filter($sameSlotResults, fn ($r) => str_starts_with($r, 'CONFLICT:')));
+            $this->assertSame(1, $sameSlotOk, 'Exatamente 1 processo deve vencer em 10:00 vs 10:00. Saídas: ' . json_encode($sameSlotResults));
+            $this->assertSame(1, $sameSlotFail, 'Exatamente 1 processo deve receber conflito em 10:00 vs 10:00. Saídas: ' . json_encode($sameSlotResults));
+
+            // Cenário B: 2 processos simultâneos com sobreposição parcial (14:00 vs 14:15, duração 30min)
+            $overlapResults = $this->runTwoParallelChildPhp($phpBin, $basePath, $dbFile, $cacheDir, [
+                ['book', (string) $meta['tutorA'], (string) $meta['petA'], (string) $meta['vet'], (string) $meta['branch'], $meta['date'], '14:00'],
+                ['book', (string) $meta['tutorB'], (string) $meta['petB'], (string) $meta['vet'], (string) $meta['branch'], $meta['date'], '14:15'],
+            ]);
+
+            $overlapOk = count(array_filter($overlapResults, fn ($r) => str_starts_with($r, 'OK:')));
+            $overlapFail = count(array_filter($overlapResults, fn ($r) => str_starts_with($r, 'CONFLICT:')));
+            $this->assertSame(1, $overlapOk, 'Exatamente 1 processo deve vencer na sobreposição parcial 14:00 vs 14:15. Saídas: ' . json_encode($overlapResults));
+            $this->assertSame(1, $overlapFail, 'Exatamente 1 processo deve falhar na sobreposição parcial 14:00 vs 14:15. Saídas: ' . json_encode($overlapResults));
+
+            // Cenário C: 2 reagendamentos simultâneos disputando o mesmo horário livre 16:00
+            $reschedSetup = json_decode($this->runChildPhp($phpBin, $basePath, $dbFile, $cacheDir, 'setup_reschedule', [
+                (string) $meta['tutorA'], (string) $meta['petA'], (string) $meta['tutorB'], (string) $meta['petB'],
+                (string) $meta['vet'], (string) $meta['branch'], $meta['date'],
+            ]), true);
+            $this->assertIsArray($reschedSetup);
+
+            $reschedResults = $this->runTwoParallelChildPhp($phpBin, $basePath, $dbFile, $cacheDir, [
+                ['reschedule', (string) $meta['tutorA'], (string) $reschedSetup['apptA'], (string) $meta['vet'], (string) $meta['branch'], $meta['date'], '16:00'],
+                ['reschedule', (string) $meta['tutorB'], (string) $reschedSetup['apptB'], (string) $meta['vet'], (string) $meta['branch'], $meta['date'], '16:00'],
+            ]);
+
+            $reschedOk = count(array_filter($reschedResults, fn ($r) => str_starts_with($r, 'OK:')));
+            $reschedFail = count(array_filter($reschedResults, fn ($r) => str_starts_with($r, 'CONFLICT:')));
+            $this->assertSame(1, $reschedOk, 'Exatamente 1 reagendamento concorrente deve vencer. Saídas: ' . json_encode($reschedResults));
+            $this->assertSame(1, $reschedFail, 'Exatamente 1 reagendamento concorrente deve falhar. Saídas: ' . json_encode($reschedResults));
+        } finally {
+            $this->deleteDirectory($tmpDir);
+        }
+    }
+
+    public function test_portal_booking_and_online_service_reservation_mutually_block_same_and_overlapping_slots(): void
+    {
+        $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true, 'branch_id' => $this->branchA->id]);
+        $date = today()->addDays(4)->toDateString();
+
+        StaffSchedule::create([
+            'user_id' => $vet->id,
+            'branch_id' => $this->branchA->id,
+            'work_date' => $date,
+            'start_time' => '08:00:00',
+            'end_time' => '18:00:00',
+            'is_vet_shift' => true,
+        ]);
+
+        $tutor = Tutor::create(['name' => 'Tutor Concorrência Online', 'phone' => '(44) 99911-4401']);
+        $pet = Pet::create(['name' => 'Bob', 'species' => 'dog', 'gender' => 'male', 'is_active' => true]);
+        $tutor->pets()->attach($pet->id, ['is_primary' => true, 'relationship' => 'owner', 'can_edit' => true]);
+
+        $service = Service::create([
+            'name' => 'Consulta Clínica Online',
+            'price' => 120.00,
+            'duration' => 30,
+            'is_active' => true,
+            'available_online' => true,
+        ]);
+
+        $order = OnlineOrder::create([
+            'order_number' => 'PED-CONC-ONLINE-1',
+            'public_token' => bin2hex(random_bytes(16)),
+            'tutor_id' => $tutor->id,
+            'pet_id' => $pet->id,
+            'branch_id' => $this->branchA->id,
+            'origin' => 'portal',
+            'status' => OnlineOrder::STATUS_AWAITING_PAYMENT,
+            'fulfillment_type' => OnlineOrder::FULFILLMENT_PICKUP,
+            'subtotal' => 120,
+            'delivery_fee' => 0,
+            'total' => 120,
+        ]);
+
+        OnlineOrderItem::create([
+            'online_order_id' => $order->id,
+            'item_type' => 'service',
+            'service_id' => $service->id,
+            'pet_id' => $pet->id,
+            'description' => $service->name,
+            'quantity' => 1,
+            'unit_price' => 120,
+            'subtotal' => 120,
+            'scheduled_date' => $date,
+            'scheduled_time' => '10:00',
+            'duration_minutes' => 30,
+            'professional_id' => $vet->id,
+        ]);
+
+        // 1. Reserva de serviço online em 10:00-10:30
+        app(OnlineReservationService::class)->reserveForOrder($order, 30);
+
+        // 2. Agendamento no portal em 10:00 e em sobreposição parcial 10:15 devem ser bloqueados
+        $portalApptService = app(PortalAppointmentService::class);
+        foreach (['10:00', '10:15'] as $blockedTime) {
+            try {
+                $portalApptService->book($tutor, [
+                    'pet_id' => $pet->id,
+                    'vet_id' => $vet->id,
+                    'branch_id' => $this->branchA->id,
+                    'date' => $date,
+                    'time' => $blockedTime,
+                    'type' => 'consulta',
+                ]);
+                $this->fail("Agendamento do portal às {$blockedTime} deveria ter sido bloqueado pela reserva online em 10:00.");
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('time', $e->errors());
+            }
+        }
+
+        // 3. Agendamento no portal em 11:00 bloqueia reserva de serviço online no mesmo horário 11:00
+        $portalApptService->book($tutor, [
+            'pet_id' => $pet->id,
+            'vet_id' => $vet->id,
+            'branch_id' => $this->branchA->id,
+            'date' => $date,
+            'time' => '11:00',
+            'type' => 'consulta',
+        ]);
+
+        $order2 = OnlineOrder::create([
+            'order_number' => 'PED-CONC-ONLINE-2',
+            'public_token' => bin2hex(random_bytes(16)),
+            'tutor_id' => $tutor->id,
+            'pet_id' => $pet->id,
+            'branch_id' => $this->branchA->id,
+            'origin' => 'portal',
+            'status' => OnlineOrder::STATUS_AWAITING_PAYMENT,
+            'fulfillment_type' => OnlineOrder::FULFILLMENT_PICKUP,
+            'subtotal' => 120,
+            'delivery_fee' => 0,
+            'total' => 120,
+        ]);
+
+        OnlineOrderItem::create([
+            'online_order_id' => $order2->id,
+            'item_type' => 'service',
+            'service_id' => $service->id,
+            'pet_id' => $pet->id,
+            'description' => $service->name,
+            'quantity' => 1,
+            'unit_price' => 120,
+            'subtotal' => 120,
+            'scheduled_date' => $date,
+            'scheduled_time' => '11:00',
+            'duration_minutes' => 30,
+            'professional_id' => $vet->id,
+        ]);
+
+        $this->expectException(RuntimeException::class);
+        app(OnlineReservationService::class)->reserveForOrder($order2, 30);
+    }
+
+    public function test_webhooks_fail_closed_without_secret_reject_replays_and_block_cross_gateway_spoofing(): void
+    {
+        $tutor = Tutor::create(['name' => 'Tutor Webhook', 'phone' => '(44) 99922-0001']);
+
+        // 1. Mercado Pago SEM webhook_secret -> FAIL-CLOSED (401)
+        $mpNoSecret = PaymentGateway::create([
+            'name' => 'MP Sem Secret',
+            'provider' => 'mercadopago',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'APP_USR-fake-token',
+            'webhook_secret' => null,
+            'branch_id' => $this->branchA->id,
+        ]);
+
+        $this->postJson(route('api.payments.webhook', ['gateway' => $mpNoSecret->id]), [
+            'action' => 'payment.updated',
+            'type' => 'payment',
+            'data' => ['id' => '123456'],
+        ])->assertStatus(401);
+
+        // 2. Mercado Pago COM webhook_secret mas timestamp expirado (replay > 5 min) -> 401
+        $mpWithSecret = PaymentGateway::create([
+            'name' => 'MP Com Secret',
+            'provider' => 'mercadopago',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'APP_USR-fake-token',
+            'webhook_secret' => 'mp-secret-123',
+            'branch_id' => $this->branchA->id,
+        ]);
+
+        $staleTs = (string) (time() - 600);
+        $reqId = 'req-replay-1';
+        $manifest = "id:123456;request-id:{$reqId};ts:{$staleTs};";
+        $v1Stale = hash_hmac('sha256', $manifest, 'mp-secret-123');
+
+        $this->postJson(route('api.payments.webhook', ['gateway' => $mpWithSecret->id]), [
+            'action' => 'payment.updated',
+            'type' => 'payment',
+            'data' => ['id' => '123456'],
+        ], [
+            'x-signature' => "ts={$staleTs},v1={$v1Stale}",
+            'x-request-id' => $reqId,
+        ])->assertStatus(401);
+
+        // 3. PIX PSP com X-Webhook-Timestamp antigo (replay > 5 min) -> 401
+        $pixGatewayA = PaymentGateway::create([
+            'name' => 'PIX Gateway A',
+            'provider' => 'pix_psp',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'api-key-a',
+            'webhook_secret' => 'pix-secret-a',
+            'config' => ['api_base_url' => 'https://api.pspa.example'],
+            'branch_id' => $this->branchA->id,
+        ]);
+
+        $pixGatewayB = PaymentGateway::create([
+            'name' => 'PIX Gateway B',
+            'provider' => 'pix_psp',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'api-key-b',
+            'webhook_secret' => 'pix-secret-b',
+            'config' => ['api_base_url' => 'https://api.pspb.example'],
+            'branch_id' => $this->branchB->id,
+        ]);
+
+        $invoiceB = Invoice::create([
+            'tutor_id' => $tutor->id,
+            'branch_id' => $this->branchB->id,
+            'gateway_id' => $pixGatewayB->id,
+            'gateway_transaction_id' => 'TX-CROSS-GW-1',
+            'invoice_number' => 'FAT-CROSS-GW-1',
+            'date' => today()->toDateString(),
+            'due_date' => today()->toDateString(),
+            'subtotal' => 200.00,
+            'total' => 200.00,
+            'status' => 'pending',
+        ]);
+
+        $body = json_encode([
+            'transaction_id' => 'TX-CROSS-GW-1',
+            'status' => 'paid',
+            'amount' => 200.00,
+            'reference' => (string) $invoiceB->id,
+        ], JSON_THROW_ON_ERROR);
+
+        $sigA = hash_hmac('sha256', $body, 'pix-secret-a');
+
+        // Replay com timestamp vencido
+        $this->call('POST', route('api.payments.webhook', ['gateway' => $pixGatewayA->id]), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigA,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $staleTs,
+        ], $body)->assertStatus(401);
+
+        // Cross-gateway spoofing: Gateway A tentando dar baixa em fatura do Gateway B -> 401
+        $this->call('POST', route('api.payments.webhook', ['gateway' => $pixGatewayA->id]), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigA,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => (string) time(),
+        ], $body)->assertStatus(401);
+
+        $this->assertSame('pending', $invoiceB->fresh()->status);
+
+        // Divergência de valor no gateway correto -> rejeitado (fatura permanece pending)
+        $badAmountBody = json_encode([
+            'transaction_id' => 'TX-CROSS-GW-1',
+            'status' => 'paid',
+            'amount' => 1.00,
+            'reference' => (string) $invoiceB->id,
+        ], JSON_THROW_ON_ERROR);
+        $sigB = hash_hmac('sha256', $badAmountBody, 'pix-secret-b');
+
+        $this->call('POST', route('api.payments.webhook', ['gateway' => $pixGatewayB->id]), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigB,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => (string) time(),
+        ], $badAmountBody)->assertOk()->assertJson(['success' => false]);
+
+        $this->assertSame('pending', $invoiceB->fresh()->status);
+    }
+
+    public function test_notification_job_retries_on_partial_failure_without_duplicating_already_sent_channel(): void
+    {
+        $tutor = Tutor::create([
+            'name' => 'Tutor Retry',
+            'phone' => '(44) 99933-0001',
+            'email' => 'retry@example.com',
+            'whatsapp_opt_in' => true,
+            'notify_whatsapp' => true,
+            'notify_email' => true,
+        ]);
+
+        $notification = TutorNotification::create([
+            'tutor_id' => $tutor->id,
+            'category' => TutorNotification::CATEGORY_ORDER,
+            'title' => 'Pedido pronto',
+            'body' => 'Seu pedido já pode ser retirado.',
+            'channel_summary' => 'portal',
+            'idempotency_key' => 'retry-partial-test-1',
+        ]);
+
+        $job = new DispatchPortalExternalNotificationJob($notification->id, true, true, $this->branchA->id);
+        $this->assertSame(3, $job->tries);
+        $this->assertSame([15, 60, 180], $job->backoff());
+
+        // Tentativa 1: WhatsApp OK, E-mail FALHA -> Job DEVE lançar exceção para disparar retry/backoff
+        $mockAttempt1 = Mockery::mock(NotificationService::class);
+        $mockAttempt1->shouldReceive('send')
+            ->once()
+            ->with(NotificationChannel::WhatsApp, '5544999330001', Mockery::type('string'))
+            ->andReturn(NotificationResult::success('cloudapi', 'wamid.OK1'));
+        $mockAttempt1->shouldReceive('send')
+            ->once()
+            ->with(NotificationChannel::Email, 'retry@example.com', Mockery::type('string'), 'Pedido pronto')
+            ->andReturn(NotificationResult::failed('smtp', 'SMTP timeout'));
+
+        $thrown = false;
+        try {
+            $job->handle($mockAttempt1);
+        } catch (RuntimeException $e) {
+            $thrown = true;
+            $this->assertStringContainsString('email', $e->getMessage());
+        }
+        $this->assertTrue($thrown, 'Falha no provedor de e-mail deve lançar RuntimeException para acionar retentativa com backoff.');
+
+        $this->assertSame('portal,whatsapp', $notification->fresh()->channel_summary);
+        $this->assertSame(1, NotificationLog::where('idempotency_key', 'retry-partial-test-1:wa')->where('status', 'sent')->count());
+        $this->assertSame(1, NotificationLog::where('idempotency_key', 'retry-partial-test-1:email')->where('status', 'failed')->count());
+
+        // Tentativa 2 (retry): WhatsApp NÃO pode ser chamado de novo; E-mail agora tem sucesso
+        $mockAttempt2 = Mockery::mock(NotificationService::class);
+        $mockAttempt2->shouldNotReceive('send')
+            ->with(NotificationChannel::WhatsApp, Mockery::any(), Mockery::any());
+        $mockAttempt2->shouldReceive('send')
+            ->once()
+            ->with(NotificationChannel::Email, 'retry@example.com', Mockery::type('string'), 'Pedido pronto')
+            ->andReturn(NotificationResult::success('smtp', 'mail.OK2'));
+
+        $job->handle($mockAttempt2);
+
+        $this->assertSame('portal,whatsapp,email', $notification->fresh()->channel_summary);
+        $this->assertSame(1, NotificationLog::where('idempotency_key', 'retry-partial-test-1:wa')->where('status', 'sent')->count());
+        $this->assertSame(1, NotificationLog::where('idempotency_key', 'retry-partial-test-1:email')->where('status', 'sent')->count());
+    }
+
+    public function test_clinical_publication_enforces_strict_branch_isolation_and_granular_permissions(): void
+    {
+        $pet = Pet::create(['name' => 'Mel', 'species' => 'dog', 'gender' => 'female', 'is_active' => true]);
+
+        // Papel com permissões granulares explícitas (compatível com role_has_permissions do projeto)
+        $vetPublisherRole = SpatieRole::create(['name' => 'vet-publicador', 'guard_name' => 'web', 'slug' => 'vet-publicador']);
+        $vetPublisherRole->givePermissionTo(['medical-records.edit', 'prescriptions.edit', 'exam-results.edit']);
+
+        // Vet da Unidade A COM permissão granular medical-records.edit
+        $vetBranchA = User::factory()->create([
+            'is_veterinarian' => true,
+            'is_active' => true,
+            'can_login' => true,
+            'branch_id' => $this->branchA->id,
+        ]);
+        $vetBranchA->assignRole($vetPublisherRole);
+
+        // Vet da Unidade A SEM permissão granular medical-records.edit
+        $vetNoPerm = User::factory()->create([
+            'is_veterinarian' => true,
+            'is_active' => true,
+            'can_login' => true,
+            'branch_id' => $this->branchA->id,
+        ]);
+        $vetNoPerm->assignRole('veterinario');
+
+        // Super-admin global
+        $superAdmin = User::factory()->create([
+            'is_active' => true,
+            'can_login' => true,
+            'branch_id' => $this->branchA->id,
+        ]);
+        $superAdmin->assignRole('super-admin');
+
+        $recordBranchA = MedicalRecord::create([
+            'pet_id' => $pet->id,
+            'user_id' => $vetBranchA->id,
+            'branch_id' => $this->branchA->id,
+            'type' => 'consulta',
+            'date' => today()->toDateString(),
+            'diagnosis' => 'Registro Unidade A',
+        ]);
+
+        $recordBranchB = MedicalRecord::create([
+            'pet_id' => $pet->id,
+            'user_id' => $vetBranchA->id,
+            'branch_id' => $this->branchB->id,
+            'type' => 'consulta',
+            'date' => today()->toDateString(),
+            'diagnosis' => 'Registro Unidade B',
+        ]);
+
+        $examResultBranchB = PetExamResult::withoutBranch()->create([
+            'pet_id' => $pet->id,
+            'branch_id' => $this->branchB->id,
+            'origin' => PetExamResult::ORIGIN_EXTERNAL,
+            'exam_name' => 'Exame Unidade B',
+            'category' => PetExamResult::CATEGORY_LABORATORY,
+            'exam_date' => today()->toDateString(),
+            'shared_with_tutor' => false,
+        ]);
+
+        // 1. Vet da Unidade A SEM permissão granular NÃO pode publicar nem na própria unidade (403)
+        $this->actingAs($vetNoPerm, 'web')
+            ->post(route('portal-publication.toggle', ['type' => 'medical_record', 'id' => $recordBranchA->id]), ['shared_with_tutor' => true])
+            ->assertForbidden();
+        $this->assertFalse((bool) $recordBranchA->fresh()->shared_with_tutor);
+
+        // 2. Vet da Unidade A COM permissão granular NÃO pode publicar registro da Unidade B (403)
+        $this->actingAs($vetBranchA, 'web')
+            ->post(route('portal-publication.toggle', ['type' => 'medical_record', 'id' => $recordBranchB->id]), ['shared_with_tutor' => true])
+            ->assertForbidden();
+        $this->assertFalse((bool) $recordBranchB->fresh()->shared_with_tutor);
+
+        // 3. Vet da Unidade A COM exam-results.edit NÃO pode alterar visibilidade de PetExamResult da Unidade B (403/404 via BranchScope + guard)
+        $crossExamResp = $this->actingAs($vetBranchA, 'web')
+            ->post(route('pets.exam-results.toggle-portal-share', ['pet' => $pet->id, 'examResult' => $examResultBranchB->id]), ['shared_with_tutor' => true]);
+        $this->assertTrue(in_array($crossExamResp->status(), [403, 404], true), 'Esperava 403 ou 404 para exame de outra unidade, recebeu ' . $crossExamResp->status());
+        $this->assertFalse((bool) $examResultBranchB->fresh()->shared_with_tutor);
+
+        // 4. Vet da Unidade A COM permissão granular PODE publicar registro da Unidade A
+        $this->actingAs($vetBranchA, 'web')
+            ->post(route('portal-publication.toggle', ['type' => 'medical_record', 'id' => $recordBranchA->id]), ['shared_with_tutor' => true])
+            ->assertRedirect();
+        $this->assertTrue((bool) $recordBranchA->fresh()->shared_with_tutor);
+
+        // 5. Super-admin (acesso multi-unidade) PODE publicar registro da Unidade B
+        $this->actingAs($superAdmin, 'web')
+            ->post(route('portal-publication.toggle', ['type' => 'medical_record', 'id' => $recordBranchB->id]), ['shared_with_tutor' => true])
+            ->assertRedirect();
+        $this->assertTrue((bool) $recordBranchB->fresh()->shared_with_tutor);
+    }
+
+    /**
+     * Executa script auxiliar em processo filho PHP isolado conectado ao SQLite compartilhado + cache `file`.
+     *
+     * @param  array<int, string>  $extraArgs
+     */
+    protected function runChildPhp(string $phpBin, string $basePath, string $dbFile, string $cacheDir, string $action, array $extraArgs = []): string
+    {
+        $script = $this->workerScriptPath();
+        $cmd = array_merge([$phpBin, $script, $action], $extraArgs);
+        $env = $this->childEnv($dbFile, $cacheDir);
+
+        $proc = proc_open($cmd, [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ], $pipes, $basePath, $env);
+
+        $this->assertIsResource($proc);
+        fclose($pipes[0]);
+        $stdout = trim((string) stream_get_contents($pipes[1]));
+        $stderr = trim((string) stream_get_contents($pipes[2]));
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+
+        if ($code !== 0 && !str_starts_with($stdout, 'CONFLICT:')) {
+            $this->fail("Child PHP ({$action}) exited with {$code}. STDOUT: {$stdout} | STDERR: {$stderr}");
+        }
+
+        return $stdout;
+    }
+
+    /**
+     * Dispara 2 processos PHP verdadeiramente simultâneos usando proc_open.
+     *
+     * @param  array<int, array<int, string>>  $argSets
+     * @return array<int, string>
+     */
+    protected function runTwoParallelChildPhp(string $phpBin, string $basePath, string $dbFile, string $cacheDir, array $argSets): array
+    {
+        $script = $this->workerScriptPath();
+        $env = $this->childEnv($dbFile, $cacheDir);
+        $procs = [];
+        $pipesList = [];
+
+        foreach ($argSets as $i => $args) {
+            $cmd = array_merge([$phpBin, $script], $args);
+            $pipes = [];
+            $proc = proc_open($cmd, [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ], $pipes, $basePath, $env);
+
+            $this->assertIsResource($proc);
+            fclose($pipes[0]);
+            $procs[$i] = $proc;
+            $pipesList[$i] = $pipes;
+        }
+
+        $outputs = [];
+        foreach ($procs as $i => $proc) {
+            $stdout = trim((string) stream_get_contents($pipesList[$i][1]));
+            $stderr = trim((string) stream_get_contents($pipesList[$i][2]));
+            fclose($pipesList[$i][1]);
+            fclose($pipesList[$i][2]);
+            proc_close($proc);
+            $outputs[$i] = $stdout !== '' ? $stdout : ('ERR:' . $stderr);
+        }
+
+        return $outputs;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function childEnv(string $dbFile, string $cacheDir): array
+    {
+        $env = [];
+        foreach ($_ENV as $k => $v) {
+            if (is_string($v)) {
+                $env[$k] = $v;
+            }
+        }
+        foreach (getenv() ?: [] as $k => $v) {
+            if (is_string($v)) {
+                $env[$k] = $v;
+            }
+        }
+
+        $env['APP_ENV'] = 'testing';
+        $env['DB_CONNECTION'] = 'sqlite';
+        $env['DB_DATABASE'] = $dbFile;
+        $env['CACHE_DRIVER'] = 'file';
+        $env['CACHE_STORE'] = 'file';
+        $env['QUEUE_CONNECTION'] = 'sync';
+        $env['CONCURRENCY_CACHE_DIR'] = $cacheDir;
+
+        return $env;
+    }
+
+    protected function workerScriptPath(): string
+    {
+        return base_path('tests/Support/concurrency_worker.php');
+    }
+
+    protected function deleteDirectory(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $path = $dir . DIRECTORY_SEPARATOR . $entry;
+            if (is_dir($path)) {
+                $this->deleteDirectory($path);
+            } else {
+                @unlink($path);
+            }
+        }
+        @rmdir($dir);
+    }
+}

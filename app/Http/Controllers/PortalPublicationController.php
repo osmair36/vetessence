@@ -8,6 +8,8 @@ use App\Models\HealthCertificate;
 use App\Models\MedicalRecord;
 use App\Models\Prescription;
 use App\Models\TutorNotification;
+use App\Models\User;
+use App\Services\BranchContext;
 use App\Services\Portal\PortalNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,12 +19,14 @@ class PortalPublicationController extends Controller
 {
     /**
      * Publica ou revoga explicitamente um registro clínico no Portal do Tutor.
-     * Somente profissionais autorizados podem publicar; registra autoria (shared_by/shared_at) e AuditLog.
+     * Exige permissão granular específica do módulo E isolamento estrito por unidade (branch_id),
+     * gravando autoria (shared_by/shared_at) e trilha em AuditLog.
      */
     public function toggle(Request $request, string $type, int $id): RedirectResponse
     {
+        /** @var User|null $user */
         $user = $request->user();
-        abort_unless($user, 403);
+        abort_unless($user instanceof User, 403);
 
         $map = [
             'medical_record' => [
@@ -58,12 +62,19 @@ class PortalPublicationController extends Controller
         abort_unless(isset($map[$type]), 404);
         $meta = $map[$type];
 
-        $allowed = $user->hasRole(['super-admin', 'admin', 'veterinario'])
-            || $user->can($meta['permission']);
-        abort_unless($allowed, 403, 'Você não tem permissão para publicar ou revogar este registro clínico no Portal do Tutor.');
+        // 1. Permissão granular obrigatória (sem atalho amplo por papel genérico; apenas super-admin possui acesso global)
+        $hasGranularPermission = $user->isSuperAdmin() || $user->can($meta['permission']);
+        abort_unless(
+            $hasGranularPermission,
+            403,
+            'Você não possui permissão granular para publicar ou revogar este tipo de registro clínico no Portal do Tutor.'
+        );
 
+        // 2. Busca controlada para aplicar validação explícita (fail-closed) de isolamento entre unidades
         $modelClass = $meta['class'];
         $record = $modelClass::withoutBranch()->findOrFail($id);
+
+        $this->assertUserCanManageRecordBranch($user, $record->branch_id !== null ? (int) $record->branch_id : null);
 
         $old = (bool) ($record->shared_with_tutor === true);
         $new = $request->has('shared_with_tutor') ? $request->boolean('shared_with_tutor') : !$old;
@@ -87,6 +98,7 @@ class PortalPublicationController extends Controller
             'new_values' => [
                 'shared_with_tutor' => $new,
                 'shared_by' => $new ? $user->id : null,
+                'branch_id' => $record->branch_id,
                 'type' => $type,
             ],
             'ip_address' => $request->ip(),
@@ -105,6 +117,7 @@ class PortalPublicationController extends Controller
                         "{$meta['label']} de {$pet->name} foi liberado pela equipe veterinária para consulta no Portal do Tutor.",
                         [
                             'pet_id' => $pet->id,
+                            'branch_id' => $record->branch_id,
                             'action_url' => route('portal.documents.index', ['pet_id' => $pet->id]),
                             'action_label' => 'Visualizar no portal',
                             'idempotency_key' => "clinical_shared:{$type}:{$record->id}:tutor:{$tutor->id}",
@@ -119,5 +132,25 @@ class PortalPublicationController extends Controller
             : "Visualização de {$meta['label']} no Portal do Tutor foi revogada.";
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * Garante isolamento estrito entre unidades (fail-closed):
+     * apenas super-admin (ou usuário com autorização expressa multi-unidade `branches.manage`)
+     * pode alterar visibilidade de registros de outra unidade.
+     */
+    protected function assertUserCanManageRecordBranch(User $user, ?int $recordBranchId): void
+    {
+        if ($user->isSuperAdmin() || $user->can('branches.manage')) {
+            return;
+        }
+
+        $activeBranchId = BranchContext::hasBranch()
+            ? BranchContext::get()
+            : ($user->branch_id !== null ? (int) $user->branch_id : null);
+
+        if ($activeBranchId === null || $recordBranchId === null || $activeBranchId !== $recordBranchId) {
+            abort(403, 'Você não tem permissão para publicar ou alterar registros clínicos de outra unidade.');
+        }
     }
 }

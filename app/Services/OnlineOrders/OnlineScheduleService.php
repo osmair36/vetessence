@@ -131,7 +131,7 @@ class OnlineScheduleService
         foreach ($vets as $vet) {
             $rawSlots = $this->vetAvailability->getSlotsForVet($vet->id, $date, $duration, $branchId);
             foreach ($rawSlots as $slot) {
-                if (empty($slot['available'])) {
+                if (array_key_exists('available', $slot) && empty($slot['available'])) {
                     continue;
                 }
 

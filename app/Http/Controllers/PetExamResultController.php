@@ -457,6 +457,17 @@ class PetExamResultController extends Controller
         $this->authorize('update', $examResult);
         abort_unless((int) $examResult->pet_id === (int) $pet->id, 404);
 
+        $user = $request->user();
+        if ($user && !$user->isSuperAdmin() && !$user->can('branches.manage')) {
+            $activeBranchId = \App\Services\BranchContext::hasBranch()
+                ? \App\Services\BranchContext::get()
+                : ($user->branch_id !== null ? (int) $user->branch_id : null);
+            $recordBranchId = $examResult->branch_id !== null ? (int) $examResult->branch_id : null;
+            if ($activeBranchId !== null && $recordBranchId !== null && $activeBranchId !== $recordBranchId) {
+                abort(403, 'Você não tem permissão para alterar a visibilidade de exames de outra unidade.');
+            }
+        }
+
         $old = (bool) $examResult->shared_with_tutor;
         $new = $request->has('shared_with_tutor') ? $request->boolean('shared_with_tutor') : !$old;
 

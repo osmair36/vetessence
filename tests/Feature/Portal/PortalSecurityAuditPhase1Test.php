@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission as SpatiePermission;
 use Spatie\Permission\Models\Role as SpatieRole;
 use Tests\TestCase;
 
@@ -65,14 +66,23 @@ class PortalSecurityAuditPhase1Test extends TestCase
                 ]);
             }
         }
+
+        foreach (['medical-records.edit', 'prescriptions.edit', 'health-certificates.edit', 'exams.edit', 'exam-results.edit', 'branches.manage'] as $permName) {
+            if (!SpatiePermission::where('name', $permName)->where('guard_name', 'web')->exists()) {
+                SpatiePermission::create(['name' => $permName, 'guard_name' => 'web']);
+            }
+        }
     }
 
     public function test_clinical_records_are_private_by_default_and_null_is_never_authorized(): void
     {
-        $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true, 'can_login' => true]);
-        $vet->assignRole('veterinario');
+        $vetRole = SpatieRole::where('name', 'veterinario')->where('guard_name', 'web')->firstOrFail();
+        $vetRole->givePermissionTo(['medical-records.edit', 'prescriptions.edit', 'health-certificates.edit', 'exams.edit', 'exam-results.edit']);
 
-        $staffWithoutPerm = User::factory()->create(['is_active' => true, 'can_login' => true]);
+        $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true, 'can_login' => true, 'branch_id' => $this->branch->id]);
+        $vet->assignRole($vetRole);
+
+        $staffWithoutPerm = User::factory()->create(['is_active' => true, 'can_login' => true, 'branch_id' => $this->branch->id]);
         $staffWithoutPerm->assignRole('recepcao');
 
         $tutor = Tutor::create(['name' => 'Tutor Privado', 'phone' => '(44) 99901-0001']);
@@ -173,8 +183,11 @@ class PortalSecurityAuditPhase1Test extends TestCase
     {
         Storage::fake('private_exams');
 
-        $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true, 'can_login' => true]);
-        $vet->assignRole('veterinario');
+        $vetRole = SpatieRole::where('name', 'veterinario')->where('guard_name', 'web')->firstOrFail();
+        $vetRole->givePermissionTo(['exams.edit', 'exam-results.edit']);
+
+        $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true, 'can_login' => true, 'branch_id' => $this->branch->id]);
+        $vet->assignRole($vetRole);
 
         $tutor = Tutor::create(['name' => 'Tutor Exames', 'phone' => '(44) 99901-0002']);
         $pet = Pet::create(['name' => 'Rex', 'species' => 'dog', 'gender' => 'male', 'is_active' => true]);

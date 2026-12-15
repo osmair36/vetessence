@@ -8,6 +8,7 @@ use App\Models\Tutor;
 use App\Models\User;
 use App\Services\VetAvailabilityService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -62,12 +63,11 @@ class PortalAppointmentService
 
         $this->validateBookingWindow($date, $time);
 
-        $lockKey = "portal-slot:{$vetId}:{$date}";
+        $lockKey = "slot-booking:vet:{$vetId}:{$date}";
         try {
-            $appointment = Cache::lock($lockKey, 10)->block(5, function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
+            $appointment = Cache::lock($lockKey, 15)->block(8, function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
                 return DB::transaction(function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
-                    // Serializa leituras/escritas concorrentes para o mesmo veterinário
-                    User::whereKey($vetId)->lockForUpdate()->first();
+                    $this->acquireVetDbWriteLock($vetId);
 
                     if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes())) {
                         throw ValidationException::withMessages([
@@ -103,8 +103,12 @@ class PortalAppointmentService
                     }
 
                     return Appointment::create($attributes);
-                });
+                }, 3);
             });
+        } catch (LockTimeoutException $e) {
+            throw ValidationException::withMessages([
+                'time' => 'Outro atendimento está reservando este horário no momento. Tente novamente em instantes.',
+            ]);
         } catch (QueryException $e) {
             if ($this->isSlotUniqueViolation($e)) {
                 throw ValidationException::withMessages([
@@ -181,11 +185,11 @@ class PortalAppointmentService
         $oldDate = $appointment->date?->toDateString();
         $oldTime = $appointment->time?->format('H:i');
 
-        $lockKey = "portal-slot:{$vetId}:{$date}";
+        $lockKey = "slot-booking:vet:{$vetId}:{$date}";
         try {
-            Cache::lock($lockKey, 10)->block(5, function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
+            Cache::lock($lockKey, 15)->block(8, function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
                 DB::transaction(function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
-                    User::whereKey($vetId)->lockForUpdate()->first();
+                    $this->acquireVetDbWriteLock($vetId);
 
                     if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes(), $appointment->id)) {
                         throw ValidationException::withMessages([
@@ -214,8 +218,12 @@ class PortalAppointmentService
                     }
 
                     $appointment->forceFill($updateData)->save();
-                });
+                }, 3);
             });
+        } catch (LockTimeoutException $e) {
+            throw ValidationException::withMessages([
+                'time' => 'Outro atendimento está reservando este horário no momento. Tente novamente em instantes.',
+            ]);
         } catch (QueryException $e) {
             if ($this->isSlotUniqueViolation($e)) {
                 throw ValidationException::withMessages([
@@ -318,7 +326,9 @@ class PortalAppointmentService
 
         if (Schema::hasTable('online_slot_reservations')) {
             $reservations = OnlineSlotReservation::activeUnexpired()
-                ->where('professional_id', $vetId)
+                ->where(function ($q) use ($vetId) {
+                    $q->where('professional_id', $vetId)->orWhereNull('professional_id');
+                })
                 ->whereDate('date', $date)
                 ->get();
 
@@ -332,6 +342,22 @@ class PortalAppointmentService
         }
 
         return false;
+    }
+
+    /**
+     * Adquire trava de escrita no banco de dados para serializar agendamentos/sobreposições concorrentes
+     * tanto em SQLite (upgrade imediato para RESERVED write lock) quanto em MySQL/PostgreSQL (FOR UPDATE).
+     */
+    protected function acquireVetDbWriteLock(int $vetId): void
+    {
+        $driver = DB::connection()->getDriverName();
+        if ($driver === 'sqlite') {
+            DB::statement('PRAGMA busy_timeout = 5000');
+            DB::table('users')->where('id', $vetId)->update(['updated_at' => DB::raw('updated_at')]);
+            return;
+        }
+
+        User::whereKey($vetId)->lockForUpdate()->first();
     }
 
     protected function isSlotUniqueViolation(QueryException $e): bool

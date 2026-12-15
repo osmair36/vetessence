@@ -76,17 +76,26 @@ class MercadoPagoProvider implements PaymentGatewayProvider
     }
 
     /**
-     * Valida assinatura criptográfica HMAC-SHA256 do webhook Mercado Pago quando webhook_secret estiver configurado.
+     * Valida assinatura criptográfica HMAC-SHA256 do webhook Mercado Pago (FAIL-CLOSED)
+     * com proteção contra replay (janela máxima de 5 minutos em `ts`).
      */
     public function verifyWebhookSignature(\Illuminate\Http\Request $request, PaymentGateway $gateway): bool
     {
         $secret = trim((string) ($gateway->webhook_secret ?? ''));
         if ($secret === '') {
-            return true;
+            Log::warning('MercadoPago: webhook rejeitado (fail-closed) porque webhook_secret não está configurado.', [
+                'gateway_id' => $gateway->id,
+            ]);
+
+            return false;
         }
 
         $signatureHeader = trim((string) $request->header('x-signature', ''));
         if ($signatureHeader === '') {
+            Log::warning('MercadoPago: webhook rejeitado por ausência do cabeçalho x-signature.', [
+                'gateway_id' => $gateway->id,
+            ]);
+
             return false;
         }
 
@@ -99,20 +108,31 @@ class MercadoPagoProvider implements PaymentGatewayProvider
             }
         }
 
-        if (!empty($parts['ts']) && !empty($parts['v1'])) {
-            $dataId = (string) ($request->input('data.id') ?? $request->query('data.id', ''));
-            $requestId = (string) $request->header('x-request-id', '');
-            $manifest = "id:{$dataId};request-id:{$requestId};ts:{$parts['ts']};";
-            $expected = hash_hmac('sha256', $manifest, $secret);
+        if (empty($parts['ts']) || empty($parts['v1']) || !ctype_digit($parts['ts'])) {
+            Log::warning('MercadoPago: formato de x-signature inválido (esperado ts=...,v1=...).', [
+                'gateway_id' => $gateway->id,
+            ]);
 
-            return hash_equals($expected, $parts['v1']);
+            return false;
         }
 
-        // Fallback seguro: HMAC direto sobre o corpo bruto da requisição
-        $cleanSig = preg_replace('/^sha256=/i', '', $signatureHeader) ?? $signatureHeader;
-        $expectedRaw = hash_hmac('sha256', (string) $request->getContent(), $secret);
+        // Proteção contra replay: rejeita timestamps fora da janela de 5 minutos (300s)
+        $ts = (int) $parts['ts'];
+        if (abs(time() - $ts) > 300) {
+            Log::warning('MercadoPago: webhook rejeitado por timestamp fora da janela anti-replay.', [
+                'gateway_id' => $gateway->id,
+                'ts' => $ts,
+            ]);
 
-        return hash_equals($expectedRaw, $cleanSig);
+            return false;
+        }
+
+        $dataId = (string) ($request->input('data.id') ?? $request->query('data.id', ''));
+        $requestId = (string) $request->header('x-request-id', '');
+        $manifest = "id:{$dataId};request-id:{$requestId};ts:{$parts['ts']};";
+        $expected = hash_hmac('sha256', $manifest, $secret);
+
+        return hash_equals($expected, $parts['v1']);
     }
 
     public static function supportedChannels(): array

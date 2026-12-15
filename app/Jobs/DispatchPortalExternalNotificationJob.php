@@ -8,12 +8,15 @@ use App\Models\TutorNotification;
 use App\Services\Notification\NotificationChannel;
 use App\Services\Notification\NotificationService;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 
 class DispatchPortalExternalNotificationJob implements ShouldQueue
 {
@@ -24,6 +27,8 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
     public int $timeout = 30;
 
     /**
+     * Backoff progressivo em segundos para retentativas em caso de falha do provedor externo.
+     *
      * @return array<int, int>
      */
     public function backoff(): array
@@ -49,13 +54,15 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
         $tutor = $notification->tutor;
         $delivered = array_values(array_filter(explode(',', (string) ($notification->channel_summary ?: 'portal'))));
         $baseKey = $notification->idempotency_key ?: ('portal_notif:' . $notification->id);
+        $failures = [];
 
-        // 1. WhatsApp (revalida consentimento LGPD no momento real da execução do Job)
+        // 1. WhatsApp (revalida LGPD + trava atômica por canal para idempotência sob execuções simultâneas)
         if ($this->sendWhatsApp && $tutor->canReceiveAutoWhatsApp() && ($tutor->notify_whatsapp ?? true)) {
             $waKey = $baseKey . ':wa';
-            if (!$this->alreadySent($waKey)) {
-                $waPhone = $tutor->normalizedWhatsAppPhone();
-                if ($waPhone) {
+            $waPhone = $tutor->normalizedWhatsAppPhone();
+
+            if ($waPhone) {
+                $waOutcome = $this->executeChannelWithLock($waKey, function () use ($channels, $tutor, $notification, $waPhone, $waKey) {
                     $waMessage = "*{$notification->title}*\n\n{$notification->body}";
                     $result = $channels->send(NotificationChannel::WhatsApp, $waPhone, $waMessage);
 
@@ -72,17 +79,25 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
                         $waKey
                     );
 
-                    if ($result->success && !in_array('whatsapp', $delivered, true)) {
-                        $delivered[] = 'whatsapp';
-                    }
+                    return [
+                        'success' => $result->success,
+                        'error' => $result->error,
+                    ];
+                });
+
+                if ($waOutcome['delivered'] && !in_array('whatsapp', $delivered, true)) {
+                    $delivered[] = 'whatsapp';
+                } elseif (!$waOutcome['delivered'] && !$waOutcome['skipped_locked']) {
+                    $failures[] = 'whatsapp: ' . ($waOutcome['error'] ?: 'falha no provedor');
                 }
             }
         }
 
-        // 2. E-mail (revalida autorização no momento real da execução do Job)
+        // 2. E-mail (revalida autorização + trava atômica por canal)
         if ($this->sendEmail && ($tutor->notify_email ?? false) && !empty($tutor->email)) {
             $emailKey = $baseKey . ':email';
-            if (!$this->alreadySent($emailKey)) {
+
+            $emailOutcome = $this->executeChannelWithLock($emailKey, function () use ($channels, $tutor, $notification, $emailKey) {
                 $result = $channels->send(
                     NotificationChannel::Email,
                     $tutor->email,
@@ -103,15 +118,74 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
                     $emailKey
                 );
 
-                if ($result->success && !in_array('email', $delivered, true)) {
-                    $delivered[] = 'email';
-                }
+                return [
+                    'success' => $result->success,
+                    'error' => $result->error,
+                ];
+            });
+
+            if ($emailOutcome['delivered'] && !in_array('email', $delivered, true)) {
+                $delivered[] = 'email';
+            } elseif (!$emailOutcome['delivered'] && !$emailOutcome['skipped_locked']) {
+                $failures[] = 'email: ' . ($emailOutcome['error'] ?: 'falha no provedor');
             }
         }
 
         $newSummary = implode(',', array_unique($delivered));
         if ($newSummary !== $notification->channel_summary) {
             $notification->forceFill(['channel_summary' => $newSummary])->save();
+        }
+
+        // Se algum canal falhou, lança exceção para acionar efetivamente o mecanismo de retentativas + backoff
+        // do Laravel Queue (e registrar em failed_jobs após esgotar $this->tries). Canais já entregues não
+        // serão reenviados na próxima tentativa graças à verificação de idempotência `alreadySent()`.
+        if (!empty($failures)) {
+            throw new RuntimeException(
+                'Falha no envio externo da notificação #' . $notification->id . ': ' . implode(' | ', $failures)
+            );
+        }
+    }
+
+    /**
+     * Executa o envio de um canal protegido por lock atômico e checagem de idempotência `sent`,
+     * evitando duplicidade tanto em retentativas quanto em workers concorrentes.
+     *
+     * @param  callable(): array{success: bool, error: ?string}  $sender
+     * @return array{delivered: bool, skipped_locked: bool, error: ?string}
+     */
+    protected function executeChannelWithLock(string $channelKey, callable $sender): array
+    {
+        $lockName = 'portal-notif-channel:' . hash('sha256', $channelKey);
+
+        try {
+            return Cache::lock($lockName, 30)->block(5, function () use ($channelKey, $sender) {
+                if ($this->alreadySent($channelKey)) {
+                    return [
+                        'delivered' => true,
+                        'skipped_locked' => false,
+                        'error' => null,
+                    ];
+                }
+
+                $result = $sender();
+
+                return [
+                    'delivered' => (bool) ($result['success'] ?? false),
+                    'skipped_locked' => false,
+                    'error' => $result['error'] ?? null,
+                ];
+            });
+        } catch (LockTimeoutException $e) {
+            Log::warning('DispatchPortalExternalNotificationJob: canal em processamento concorrente; aguardando próxima tentativa.', [
+                'notification_id' => $this->tutorNotificationId,
+                'channel_key' => $channelKey,
+            ]);
+
+            return [
+                'delivered' => false,
+                'skipped_locked' => false,
+                'error' => 'Canal bloqueado por execução concorrente; reagendando retentativa.',
+            ];
         }
     }
 
@@ -121,7 +195,8 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
             return false;
         }
 
-        return NotificationLog::where('idempotency_key', $idempotencyKey)
+        return NotificationLog::withoutBranch()
+            ->where('idempotency_key', $idempotencyKey)
             ->where('status', 'sent')
             ->exists();
     }
@@ -143,7 +218,7 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
                 return;
             }
 
-            NotificationLog::create([
+            $attributes = [
                 'tutor_id' => $tutor->id,
                 'pet_id' => $petId,
                 'branch_id' => $branchId,
@@ -153,9 +228,18 @@ class DispatchPortalExternalNotificationJob implements ShouldQueue
                 'message' => mb_substr($message, 0, 1000),
                 'status' => $status,
                 'error_message' => $errorMessage ? mb_substr($errorMessage, 0, 500) : null,
-                'idempotency_key' => $idempotencyKey,
-                'sent_at' => $status === 'sent' ? now() : null,
-            ]);
+                'sent_at' => now(),
+            ];
+
+            if ($idempotencyKey !== null && Schema::hasColumn('notification_logs', 'idempotency_key')) {
+                NotificationLog::withoutBranch()->updateOrCreate(
+                    ['idempotency_key' => $idempotencyKey],
+                    $attributes
+                );
+                return;
+            }
+
+            NotificationLog::create($attributes);
         } catch (\Throwable $e) {
             Log::warning('DispatchPortalExternalNotificationJob: falha ao gravar NotificationLog', [
                 'notification_id' => $this->tutorNotificationId,

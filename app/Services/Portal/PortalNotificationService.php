@@ -87,12 +87,27 @@ class PortalNotificationService
         $wantsEmail = !empty($options['send_email']) && ($tutor->notify_email ?? false) && !empty($tutor->email);
 
         if ($wantsWhatsApp || $wantsEmail) {
-            DispatchPortalExternalNotificationJob::dispatch(
+            $dispatch = fn () => DispatchPortalExternalNotificationJob::dispatch(
                 $notification->id,
                 $wantsWhatsApp,
                 $wantsEmail,
                 $options['branch_id'] ?? $tutor->created_at_branch_id
             );
+
+            // Em driver assíncrono (database/redis), o Job enfileira e realiza retentativas/backoff automaticamente.
+            // Em driver sync, captura falha de rede externa sem quebrar a resposta HTTP principal (a falha fica em NotificationLog).
+            if (config('queue.default') === 'sync') {
+                try {
+                    $dispatch();
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('PortalNotificationService: falha no envio síncrono de notificação externa.', [
+                        'notification_id' => $notification->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            } else {
+                $dispatch();
+            }
         }
 
         return $notification->fresh();

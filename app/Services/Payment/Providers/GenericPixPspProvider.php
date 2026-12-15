@@ -267,6 +267,20 @@ class GenericPixPspProvider implements DynamicPixProvider
             return null;
         }
 
+        // Proteção anti-replay quando o PSP envia cabeçalho de timestamp (janela de 5 minutos)
+        $timestampHeader = (string) ($config['timestamp_header'] ?? 'X-Webhook-Timestamp');
+        $providedTs = trim((string) $request->header($timestampHeader, ''));
+        if ($providedTs !== '') {
+            if (!ctype_digit($providedTs) || abs(time() - (int) $providedTs) > 300) {
+                Log::warning('GenericPixPspProvider: webhook rejeitado por timestamp fora da janela anti-replay.', [
+                    'gateway_id' => $gateway->id,
+                    'timestamp_header' => $timestampHeader,
+                ]);
+
+                return null;
+            }
+        }
+
         $cleanSig = preg_replace('/^sha256=/i', '', $providedSig) ?? $providedSig;
         $expectedSig = hash_hmac('sha256', (string) $request->getContent(), $secret);
 

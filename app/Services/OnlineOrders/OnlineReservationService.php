@@ -75,9 +75,21 @@ class OnlineReservationService
 
                     $dateStr = $item->scheduled_date->format('Y-m-d');
                     $startHHMM = substr($item->scheduled_time, 0, 5);
-                    $lockScope = 'online-slot:' . ($item->professional_id ?: 'branch-' . $order->branch_id) . ':' . $dateStr;
+                    $lockScope = $item->professional_id
+                        ? "slot-booking:vet:{$item->professional_id}:{$dateStr}"
+                        : "slot-booking:branch:{$order->branch_id}:{$dateStr}";
 
-                    Cache::lock($lockScope, 10)->block(5, function () use ($service, $order, $item, $dateStr, $startHHMM, $expiresAt) {
+                    Cache::lock($lockScope, 15)->block(8, function () use ($service, $order, $item, $dateStr, $startHHMM, $expiresAt) {
+                        if ($item->professional_id) {
+                            $driver = DB::connection()->getDriverName();
+                            if ($driver === 'sqlite') {
+                                DB::statement('PRAGMA busy_timeout = 5000');
+                                DB::table('users')->where('id', $item->professional_id)->update(['updated_at' => DB::raw('updated_at')]);
+                            } else {
+                                \App\Models\User::whereKey($item->professional_id)->lockForUpdate()->first();
+                            }
+                        }
+
                         $check = $this->scheduleService->checkSlotAvailability(
                             $service,
                             $order->branch_id,

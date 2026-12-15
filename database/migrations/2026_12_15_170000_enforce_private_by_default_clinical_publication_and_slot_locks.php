@@ -5,6 +5,17 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Endurece privacidade clínica (privado por padrão) e cria travas únicas de concorrência para horários.
+ *
+ * POLÍTICA DE REVERSIBILIDADE (IMPORTANTE):
+ * - Alterações estruturais aditivas (colunas/índices `slot_lock_key`, `shared_at`, `shared_by` e
+ *   `exams.shared_with_tutor`) são removidas em `down()` sem erro SQL.
+ * - A alteração de privacidade de dados (`shared_with_tutor = false` em registros sem `shared_by`
+ *   e manutenção do default seguro `false`) é INTENCIONALMENTE IRREVERSÍVEL em `down()`:
+ *   um rollback jamais deve re-expor registros clínicos privados ou restaurar `default(true)`.
+ * - Para restaurar o estado anterior de dados (se necessário), utilize o backup pré-migração do banco.
+ */
 return new class extends Migration
 {
     public function up(): void

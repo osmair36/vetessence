@@ -1,121 +1,106 @@
-# Fase 1 — Auditoria Corretiva e Segurança
+# Fase 1 — Auditoria Corretiva e Segurança (Revisão Consolidada)
 
 **Projeto:** Amigo Bicho / VetEssence (`osmair36/vetessence`)  
 **Branch:** `feature/audit-security-corrections` (criada a partir da `main` em `905b3eb` / `v1.30.0`)  
-**Status:** `CONCLUÍDA — AGUARDANDO APROVAÇÃO HUMANA`
+**Status:** `PRONTO PARA REVISÃO — AGUARDANDO APROVAÇÃO HUMANA`
 
 ---
 
-## 1. Resumo das Correções Implementadas
+## 1. Resumo das Correções Implementadas (Incluindo Rodada de Revisão)
 
-Todas as vulnerabilidades críticas e altas diagnosticadas na Fase 0 foram corrigidas no fluxo completo (banco de dados, models, policies, controllers, services, listeners, jobs, rotas e testes automatizados), sem alterar a branch `main` e sem executar operações destrutivas em dados de produção.
+Todas as vulnerabilidades críticas e altas diagnosticadas na Fase 0 — acrescidas dos **6 pontos levantados na revisão preliminar da Fase 1** — foram corrigidas no fluxo completo (migration, models, policies, controllers, services, listeners, jobs, rotas e testes automatizados), sem alterar a branch `main` e sem executar operações destrutivas em dados de produção.
 
 ---
 
-## 2. Detalhamento por Problema Corrigido
+## 2. Detalhamento por Domínio
 
-### 2.1 Privacidade dos Registros Clínicos (`shared_with_tutor` privado por padrão + proibição de `NULL`) — CRÍTICA
-- **Arquivos afetados:**
+### 2.1 Privacidade Clínica e Política Honesta de Reversibilidade da Migration
+- **Arquivos:**
   - `database/migrations/2026_12_15_170000_enforce_private_by_default_clinical_publication_and_slot_locks.php`
-  - `app/Models/MedicalRecord.php`, `app/Models/Prescription.php`, `app/Models/HealthCertificate.php`, `app/Models/PetExamResult.php`
-  - `app/Policies/MedicalRecordPolicy.php`, `app/Policies/PrescriptionPolicy.php`, `app/Policies/HealthCertificatePolicy.php`
+  - `app/Models/{MedicalRecord,Prescription,HealthCertificate,Exam,PetExamResult}.php`
+  - `app/Policies/{MedicalRecordPolicy,PrescriptionPolicy,HealthCertificatePolicy,ExamPolicy,PetExamResultPolicy,PetExamAttachmentPolicy}.php`
   - `app/Services/Portal/PortalHealthService.php`
-  - `app/Http/Controllers/Portal/MedicalRecordController.php`
+  - `app/Http/Controllers/Portal/{ExamController,MedicalRecordController,PrescriptionController,DocumentController}.php`
+- **Correções aplicadas:**
+  - `shared_with_tutor` alterado para `default(false)` (NOT NULL) em `medical_records`, `prescriptions` e `health_certificates`, com adição de `shared_at` e `shared_by`; registros sem `shared_by` revertidos para `false`.
+  - Tabela legada `exams` recebeu `shared_with_tutor` (`default(false)`), `shared_at`, `shared_by` e `ExamPolicy`.
+  - Todas as Policies exigem estritamente `$model->shared_with_tutor === true` (`false` e `null` sempre negados).
+  - Todas as chamadas ativas de `withoutGlobalScopes()` no Portal, Policies e `VetAvailabilityService` foram substituídas por `withoutBranch()`, preservando `SoftDeletingScope` em `PetExamResult` e `PetExamAttachment`.
+- **Esclarecimento explícito sobre reversibilidade da migration:**
+  - **Estrutura aditiva:** `down()` remove com segurança `slot_lock_key`, `shared_at`, `shared_by` e `exams.shared_with_tutor` sem erro SQL.
+  - **Dados de visibilidade clínica (INTENCIONALMENTE IRREVERSÍVEL):** `down()` **NÃO** restaura `default(true)` nem re-expõe registros que foram convertidos para `shared_with_tutor = false`. Reverter privacidade em rollback violaria proteção de dados clínicos/LGPD. Para retornar ao estado anterior de dados, é obrigatório restaurar o backup pré-migração do banco.
+
+---
+
+### 2.2 Publicação Clínica com Isolamento entre Unidades e Permissões Granulares
+- **Arquivos:**
+  - `app/Http/Controllers/PortalPublicationController.php`
   - `app/Http/Controllers/PetExamResultController.php`
-  - `app/Http/Controllers/PortalPublicationController.php` e `routes/web.php`
-- **Problema original:** a migration `2026_12_15_130000` definia `default(true)` em `medical_records`, `prescriptions` e `health_certificates`; queries usavam `orWhereNull('shared_with_tutor')` e Policies verificavam apenas `=== false`, expondo registros clínicos antigos e novos sem autorização explícita.
-- **Correção realizada:**
-  - Nova migration aditiva e reversível altera o valor padrão de `shared_with_tutor` para `false`, adiciona `shared_at` e `shared_by` para rastreabilidade de autoria e reverte registros sem `shared_by` para `shared_with_tutor = false`.
-  - Models definem `$attributes = ['shared_with_tutor' => false]`.
-  - Policies exigem estritamente `$model->shared_with_tutor === true` (rejeitando `false` e `null`).
-  - Queries de timeline, listagem e documentos exigem estritamente `where('shared_with_tutor', true)`.
-  - Criado endpoint autenticado e autorizado `POST /portal-publication/{type}/{id}/toggle` (`PortalPublicationController`), restrito a profissionais autorizados, gravando `shared_by`, `shared_at` e `AuditLog`.
-- **Teste associado:** `PortalSecurityAuditPhase1Test::test_clinical_records_are_private_by_default_and_null_is_never_authorized`.
+  - `routes/web.php`
+- **Correções aplicadas (revisão):**
+  - Removido atalho amplo por papel (`veterinario`/`admin`): `PortalPublicationController::toggle()` exige estritamente permissão granular específica (`medical-records.edit`, `prescriptions.edit`, `health-certificates.edit` ou `exams.edit`), além de `super-admin`.
+  - Adicionada trava **fail-closed de isolamento entre unidades** (`assertUserCanManageRecordBranch()`): usuários comuns (incluindo veterinários e administradores locais) **não podem** publicar ou revogar registros de outra unidade (`403 Forbidden`). Acesso multi-unidade é permitido somente para `super-admin` ou usuários com permissão expressa `branches.manage`.
+  - Mesma verificação de isolamento de unidade aplicada em `PetExamResultController::togglePortalShare()` (somada ao `BranchScope` nativo do route-model binding).
+- **Testes associados:** `PortalSecurityDeepVerificationTest::test_clinical_publication_enforces_strict_branch_isolation_and_granular_permissions` e `PortalSecurityAuditPhase1Test::test_clinical_records_are_private_by_default_and_null_is_never_authorized`.
 
 ---
 
-### 2.2 Exames Legados e Preservação de `SoftDeletes` (`withoutBranch()` vs `withoutGlobalScopes()`) — CRÍTICA
-- **Arquivos afetados:**
-  - `database/migrations/2026_12_15_170000_enforce_private_by_default_clinical_publication_and_slot_locks.php`
-  - `app/Models/Exam.php`
-  - `app/Policies/ExamPolicy.php` (criada e registrada em `app/Providers/AuthServiceProvider.php`)
-  - `app/Policies/PetExamResultPolicy.php` e `app/Policies/PetExamAttachmentPolicy.php`
-  - `app/Http/Controllers/Portal/ExamController.php`, `PortalHealthService.php`, `PrescriptionController.php`, `DocumentController.php`, `AppointmentController.php`, `InvoiceController.php`
-- **Problema original:**
-  1. Exames legados (`exams`) eram listados incondicionalmente para o tutor sem qualquer controle de publicação.
-  2. Consultas no Portal e na `PetExamAttachmentPolicy` usavam `withoutGlobalScopes()`, desabilitando também `SoftDeletingScope` em `PetExamResult` e permitindo que exames arquivados/excluídos logicamente continuassem visíveis e com PDFs baixáveis.
-- **Correção realizada:**
-  - Adicionados `shared_with_tutor` (default `false`), `shared_at` e `shared_by` em `exams`; criada `ExamPolicy`.
-  - Substituídas **todas** as ocorrências de `withoutGlobalScopes()` no Portal e nas Policies por `withoutBranch()`, preservando `SoftDeletes`.
-  - `PetExamResultPolicy` e `PetExamAttachmentPolicy` verificam explicitamente `!$model->trashed()` e `$result->shared_with_tutor === true`.
-- **Teste associado:** `PortalSecurityAuditPhase1Test::test_legacy_exams_are_private_by_default_and_soft_deleted_exam_pdfs_are_blocked`.
-
----
-
-### 2.3 Hardening de Pagamentos e Webhooks — CRÍTICA
-- **Arquivos afetados:**
-  - `app/Http/Controllers/Portal/InvoiceController.php`
-  - `app/Services/Payment/Providers/MercadoPagoProvider.php`
-  - `app/Services/PaymentService.php`
-  - `routes/api.php`
-- **Problema original:**
-  1. `GET /portal/invoices/{id}?payment_id=...` invocava `$paymentService->processWebhook()` diretamente em uma requisição GET de visualização.
-  2. `MercadoPagoProvider::verifyWebhook()` caía em `simulatedVerifyWebhook()` quando sem credenciais, retornando `'status' => 'paid'` sem pagamento real.
-  3. Faltava validação de assinatura HMAC (`x-signature`) quando `webhook_secret` estava configurado, e a baixa de faturas comuns não usava `DB::transaction()` + `lockForUpdate()`.
-- **Correção realizada:**
-  - Removido completamente o disparo de `processWebhook()` na rota GET `Portal\InvoiceController::show()`.
-  - Bloqueado o fallback simulado em `MercadoPagoProvider::verifyWebhook()` (sem credenciais válidas, retorna `null` e registra warning).
-  - Adicionada verificação HMAC-SHA256 em `MercadoPagoProvider::verifyWebhookSignature()` acionada automaticamente por `PaymentService::processWebhook()` quando `webhook_secret` está definido (retornando HTTP 401 em falha).
-  - Envolvida a baixa de faturas comuns em `DB::transaction()` com `Invoice::withoutBranch()->lockForUpdate()` para garantir idempotência real.
-  - Adicionado rate limiting (`throttle:60,1`) na rota de webhook de pagamentos.
-- **Testes associados:** `PortalSecurityAuditPhase1Test::test_payment_bypass_via_get_and_simulated_mercadopago_webhook_are_blocked` e `PaymentServiceTest::test_process_webhook_rejects_unauthenticated_mercadopago_and_accepts_signed_pix_psp`.
-
----
-
-### 2.4 Concorrência em Agendamentos e Reservas de Horário — ALTA
-- **Arquivos afetados:**
-  - `database/migrations/2026_12_15_170000_enforce_private_by_default_clinical_publication_and_slot_locks.php`
-  - `app/Models/Appointment.php` e `app/Models/OnlineSlotReservation.php`
+### 2.3 Concorrência Real em Agendamentos, Sobreposições Parciais e Reservas Online
+- **Arquivos:**
   - `app/Services/Portal/PortalAppointmentService.php`
   - `app/Services/OnlineOrders/OnlineReservationService.php`
-- **Problema original:** validação de disponibilidade baseada apenas em `SELECT` prévio antes do `INSERT`, sujeita a race condition sob requisições concorrentes.
-- **Correção realizada:**
-  - Adicionada coluna `slot_lock_key` com índice `UNIQUE` (compatível com SQLite e MySQL, permitindo múltiplos `NULL` para slots cancelados/expirados/concluídos) em `appointments` e `online_slot_reservations`.
-  - Serialização em 3 camadas no `PortalAppointmentService` (`book`/`reschedule`) e `OnlineReservationService` (`reserveForOrder`): `Cache::lock` por profissional/data + `DB::transaction()` com `lockForUpdate()` + `slot_lock_key` único no banco, com conversão limpa de `QueryException` em erro de validação amigável e liberação automática de `slot_lock_key = null` em cancelamento/expiração/confirmação.
-- **Teste associado:** `PortalSecurityAuditPhase1Test::test_concurrent_appointment_and_online_slot_reservations_are_enforced_by_database_lock_key`.
+  - `app/Services/OnlineOrders/OnlineScheduleService.php`
+  - `app/Services/VetAvailabilityService.php`
+  - `app/Models/{Appointment,OnlineSlotReservation}.php`
+- **Correções aplicadas (revisão):**
+  - Unificado o escopo de lock `slot-booking:vet:{$vetId}:{$date}` entre `PortalAppointmentService` e `OnlineReservationService` (mesmo mutex sob driver `file` / `database` / `redis`).
+  - Adquirida trava real de escrita no banco dentro de `DB::transaction()`: em SQLite (`PRAGMA busy_timeout = 5000` + upgrade imediato para `RESERVED` write lock no registro do profissional) e em MySQL/PostgreSQL (`lockForUpdate()`), além do índice `UNIQUE` em `slot_lock_key`.
+  - **Bug real corrigido em `OnlineScheduleService::getVetServiceSlots()` (linha 134):** a condição `if (empty($slot['available']))` descartava todos os horários veterinários retornados por `VetAvailabilityService::getSlotsForVet()` (que não inclui a chave `available`), fazendo o serviço online cair em reserva sem `professional_id`. Corrigido para `array_key_exists('available', $slot) && empty($slot['available'])`.
+  - **Reforço em `VetAvailabilityService::isSlotAvailable()`:** valida diretamente janela do turno, antecedência mínima, ausência de folga e **sobreposição parcial ou total** contra `Appointment` e `OnlineSlotReservation` (incluindo reservas por capacidade da unidade sem profissional atribuído).
+- **Testes reais de concorrência criados:**
+  - `PortalSecurityDeepVerificationTest::test_real_parallel_processes_prevent_same_slot_partial_overlap_and_concurrent_reschedule` (usa 2 processos PHP paralelos via `proc_open` + `tests/Support/concurrency_worker.php` sobre SQLite físico em modo WAL e driver de cache `file`, testando `10:00 vs 10:00`, sobreposição parcial `14:00 vs 14:15` e reagendamento concorrente `16:00 vs 16:00`).
+  - `PortalSecurityDeepVerificationTest::test_portal_booking_and_online_service_reservation_mutually_block_same_and_overlapping_slots`.
 
 ---
 
-### 2.5 Concorrência e Idempotência na Baixa de Estoque — ALTA
-- **Arquivos afetados:**
-  - `app/Listeners/DeductStockOnPaid.php`
-- **Problema original:** para produtos não-fracionados, a validação de saldo ocorria fora de `DB::transaction()`, sem `lockForUpdate()` e sem chave de idempotência.
-- **Correção realizada:**
-  - Envolvida toda a operação em `DB::transaction()` com checagem de idempotência por `stock_movements.idempotency_key` (`invoice-paid:{invoice_id}:item:{item_id}`), `Product::lockForUpdate()` e proteção estrita contra estoque negativo com log de alerta operacional.
+### 2.4 Webhooks Fail-Closed, Anti-Replay e Validação de Transação
+- **Arquivos:**
+  - `app/Services/PaymentService.php`
+  - `app/Services/Payment/Providers/MercadoPagoProvider.php`
+  - `app/Services/Payment/Providers/GenericPixPspProvider.php`
+  - `app/Http/Controllers/Portal/InvoiceController.php`
+  - `routes/api.php`
+- **Correções aplicadas (revisão):**
+  - Removido disparo de webhook via `GET /portal/invoices/{id}?payment_id=`.
+  - Removido fallback simulado em `MercadoPagoProvider::verifyWebhook()`.
+  - **Fail-closed absoluto:** `PaymentService::processWebhook()` e `MercadoPagoProvider::verifyWebhookSignature()` agora **rejeitam com HTTP 401 (`unauthorized: true`)** qualquer webhook quando `webhook_secret` estiver ausente/vazio, sem exceção silenciosa.
+  - **Anti-replay:** janela máxima de 5 minutos (`300s`) validada no parâmetro `ts` do `x-signature` do Mercado Pago e no cabeçalho `X-Webhook-Timestamp` do `GenericPixPspProvider`.
+  - **Validação de integridade da transação:** rejeita divergência de `gateway_id` entre webhook e fatura (cross-gateway spoofing → HTTP 401), divergência de `gateway_transaction_id` e divergência de `amount` (> R$ 0,01), com baixa transacional `lockForUpdate()`.
+- **Testes associados:** `PortalSecurityDeepVerificationTest::test_webhooks_fail_closed_without_secret_reject_replays_and_block_cross_gateway_spoofing`, `PortalSecurityAuditPhase1Test::test_payment_bypass_via_get_and_simulated_mercadopago_webhook_are_blocked` e `PaymentServiceTest`.
+
+---
+
+### 2.5 Estoque e Idempotência (`DeductStockOnPaid`)
+- **Arquivo:** `app/Listeners/DeductStockOnPaid.php`
+- **Correções aplicadas:** transação com `Product::lockForUpdate()`, verificação de idempotência por `stock_movements.idempotency_key` (`invoice-paid:{invoice_id}:item:{item_id}`) e bloqueio de saldo negativo com log de alerta.
 - **Teste associado:** `PortalSecurityAuditPhase1Test::test_stock_deduction_is_idempotent_and_never_goes_negative`.
 
 ---
 
-### 2.6 Pipeline de Notificações e Configuração de Filas — ALTA
-- **Arquivos afetados:**
-  - `app/Jobs/DispatchPortalExternalNotificationJob.php` (novo)
+### 2.6 Notificações com Retentativas Efetivas, Backoff e Idempotência Concorrente
+- **Arquivos:**
+  - `app/Jobs/DispatchPortalExternalNotificationJob.php`
   - `app/Services/Portal/PortalNotificationService.php`
   - `config/queue.php`
-- **Problema original:** envios externos de WhatsApp/E-mail rodavam síncronos dentro da requisição HTTP sem retentativas/backoff; `config/queue.php` usava fallback `'mysql'` em `failed.database`.
-- **Correção realizada:**
-  - Criado `DispatchPortalExternalNotificationJob` (`ShouldQueue`, 3 tentativas, backoff `[15, 60, 180]`, revalidação LGPD no momento da execução e idempotência em `notification_logs`).
-  - `PortalNotificationService::notify()` persiste o aviso no portal com segurança contra `idempotency_key` concorrente e delega o disparo externo ao Job.
-  - Corrigido `config/queue.php` para usar `env('DB_CONNECTION', 'sqlite')` em `failed.database`.
-- **Teste associado:** `PortalSecurityAuditPhase1Test::test_portal_notifications_dispatch_external_channels_via_queue_job`.
+- **Correções aplicadas (revisão):**
+  - **Retentativa efetiva:** quando qualquer provedor externo falha (`$result->success === false`), `handle()` agora registra a falha em `NotificationLog` e **lança `RuntimeException`** para acionar o ciclo real de retentativas do Laravel Queue (`$tries = 3`, `$backoff = [15, 60, 180]`, encaminhando para `failed_jobs` após esgotamento).
+  - **Idempotência sob execuções simultâneas e parciais:** cada canal executa sob `Cache::lock('portal-notif-channel:' . hash(...))` verificando `alreadySent()` antes de chamar o provedor; se WhatsApp foi entregue na tentativa 1 e E-mail falhou, a tentativa 2 reenvia **somente** o E-mail e nunca duplica o WhatsApp.
+  - **Bug real corrigido no log de tentativas:** `notification_logs.sent_at` é `NOT NULL` e `notification_logs.idempotency_key` é `UNIQUE`; `logAttempt()` agora usa `NotificationLog::withoutBranch()->updateOrCreate(['idempotency_key' => ...], [... 'sent_at' => now()])`, evitando perda silenciosa de registros de falha e conflitos de chave única nas retentativas.
+  - Em modo `sync`, `PortalNotificationService` encapsula o `dispatch()` em `try/catch` para não derrubar a resposta HTTP do tutor quando um provedor externo oscilar.
+- **Testes associados:** `PortalSecurityDeepVerificationTest::test_notification_job_retries_on_partial_failure_without_duplicating_already_sent_channel` e `PortalSecurityAuditPhase1Test::test_portal_notifications_dispatch_external_channels_via_queue_job`.
 
 ---
 
-### 2.7 Isolamento Cross-Tutor e Separação da API `/api/v1/login` — MÉDIA-ALTA
-- **Arquivos afetados:**
-  - `app/Http/Controllers/Api/AuthController.php`
-  - `routes/api.php`
-- **Problema original:** `/api/v1/login` aceitava senha para contas exclusivamente `tutor` e não tinha `throttle` explícito.
-- **Correção realizada:**
-  - Bloqueio explícito (HTTP 403) para usuários cujo perfil exclusivo seja `tutor` na API de senha (reforçando acesso exclusivo via WhatsApp OTP no Portal).
-  - Adicionado `throttle:10,1` em `POST /api/v1/login`.
-- **Testes associados:** `PortalSecurityAuditPhase1Test::test_api_v1_login_blocks_tutor_only_password_authentication_and_allows_staff` e `PortalSecurityAuditPhase1Test::test_cross_tutor_idor_is_blocked_across_all_portal_resources`.
+### 2.7 Separação de Autenticação na API (`/api/v1/login`)
+- **Arquivos:** `app/Http/Controllers/Api/AuthController.php`, `routes/api.php`
+- **Correções aplicadas:** bloqueio HTTP 403 para contas exclusivamente `tutor` em `/api/v1/login` + `throttle:10,1` em `/api/v1/login` e `throttle:60,1` em `/api/payments/webhook/{gateway}`.
