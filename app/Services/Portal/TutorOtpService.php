@@ -74,8 +74,20 @@ class TutorOtpService
             'expires_at' => $now->copy()->addMinutes(5),
         ]);
 
+        $notifications = app(NotificationService::class);
+        $provider = $notifications->resolveWhatsAppProvider();
+
+        // A Cloud API exige template aprovado quando a empresa inicia a conversa.
+        if ($provider instanceof CloudApiProvider && !$provider->usesTemplates()) {
+            TutorLoginCode::where('tutor_id', $tutor->id)
+                ->whereNull('consumed_at')
+                ->update(['consumed_at' => now()]);
+            report(new \\RuntimeException('Ative os templates da WhatsApp Cloud API e configure o template de autenticação aprovado em whatsapp_otp_template.'));
+            return;
+        }
+
         $message = 'Seu código de acesso ao Portal Amigo Bicho é '.$code.'. Ele expira em 5 minutos. Se você não solicitou, ignore esta mensagem.';
-        $result = app(NotificationService::class)->sendWhatsAppTemplate(
+        $result = $notifications->sendWhatsAppTemplate(
             $normalized,
             (string) notification_config('whatsapp_otp_template', 'tutor_login_otp'),
             [$code],
