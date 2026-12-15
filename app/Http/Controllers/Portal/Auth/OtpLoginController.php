@@ -59,7 +59,7 @@ class OtpLoginController extends Controller
         ]);
 
         return redirect()->intended(route('portal.dashboard'))->withCookie(
-            cookie('tutor_portal_session', $plainToken, 60 * 24 * 30, '/', null, $request->isSecure(), true, false, 'lax')
+            cookie('tutor_portal_session', $plainToken, 60 * 24 * 30, '/', null, (bool) (config('session.secure') ?? $request->isSecure()), true, false, 'lax')
         );
     }
 
