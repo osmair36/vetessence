@@ -9,6 +9,8 @@ use App\Http\Controllers\Portal\MedicalRecordController;
 use App\Http\Controllers\Portal\ExamController;
 use App\Http\Controllers\Portal\PrescriptionController;
 use App\Http\Controllers\Portal\DocumentController;
+use App\Http\Controllers\Portal\StoreController;
+use App\Http\Controllers\Portal\OrderController;
 use App\Http\Controllers\Portal\DocController;
 use App\Http\Middleware\RestoreTutorPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +83,19 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
 
     Route::get('documentos', [DocumentController::class, 'index'])->name('portal.documents.index');
     Route::get('documentos/certificados/{id}/pdf', [DocumentController::class, 'downloadCertificate'])->name('portal.documents.certificate.download');
+
+    Route::get('loja', [StoreController::class, 'index'])->name('portal.store.index');
+    Route::get('loja/horarios', [StoreController::class, 'slotsJson'])->name('portal.store.slots');
+    Route::get('carrinho', [StoreController::class, 'cart'])->name('portal.cart.index');
+    Route::post('carrinho/itens', [StoreController::class, 'addToCart'])->name('portal.cart.add');
+    Route::patch('carrinho/itens/{id}', [StoreController::class, 'updateCartItem'])->name('portal.cart.update');
+    Route::delete('carrinho/itens/{id}', [StoreController::class, 'removeCartItem'])->name('portal.cart.remove');
+    Route::post('checkout', [StoreController::class, 'checkout'])->name('portal.checkout.store');
+
+    Route::get('pedidos', [OrderController::class, 'index'])->name('portal.orders.index');
+    Route::get('pedidos/{id}', [OrderController::class, 'show'])->name('portal.orders.show');
+    Route::get('pedidos/{id}/status', [OrderController::class, 'statusJson'])->name('portal.orders.status');
+    Route::post('pedidos/{id}/cancelar', [OrderController::class, 'cancel'])->name('portal.orders.cancel');
 
     Route::get('docs', [DocController::class, 'index'])->name('portal.docs.index');
     Route::get('docs/{page}', [DocController::class, 'show'])->name('portal.docs.show');
