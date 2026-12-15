@@ -44,6 +44,8 @@ class OtpLoginController extends Controller
             ]);
         }
 
+        // Não manter simultaneamente uma sessão de funcionário e de tutor no mesmo navegador.
+        Auth::guard('web')->logout();
         Auth::guard('tutor')->login($tutor);
         $request->session()->regenerate();
 
