@@ -33,13 +33,27 @@
                     @endif
                 </a>
                 @auth('tutor')
-                <div class="flex items-center gap-4">
+                @php
+                    $portalTutor = Auth::guard('tutor')->user();
+                    $portalUnreadNotifs = app(\App\Services\Portal\PortalNotificationService::class)->unreadCount($portalTutor);
+                @endphp
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <a href="{{ route('portal.notifications.index') }}"
+                       class="relative touch-target-sm inline-flex items-center justify-center w-10 h-10 rounded-full text-gray-500 hover:bg-gray-100 transition"
+                       title="Notificações">
+                        <i class="fas fa-bell text-lg"></i>
+                        @if($portalUnreadNotifs > 0)
+                            <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                                {{ $portalUnreadNotifs > 99 ? '99+' : $portalUnreadNotifs }}
+                            </span>
+                        @endif
+                    </a>
                     <a href="{{ route('portal.docs.index') }}"
                        class="touch-target-sm inline-flex items-center justify-center w-10 h-10 rounded-full text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition"
                        title="Manual do Tutor">
                         <i class="fas fa-question-circle text-xl"></i>
                     </a>
-                    <span class="text-base text-gray-500 hidden sm:block">{{ Auth::guard('tutor')->user()->name }}</span>
+                    <span class="text-base text-gray-500 hidden sm:block">{{ $portalTutor->name }}</span>
                     <form method="POST" action="{{ route('portal.logout') }}" class="m-0">
                         @csrf
                         <button class="touch-target inline-flex items-center gap-2 text-base text-gray-500 hover:text-red-600 hover:bg-red-50 px-4 py-2 rounded-xl transition">

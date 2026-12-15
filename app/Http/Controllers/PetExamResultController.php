@@ -472,6 +472,24 @@ class PetExamResultController extends Controller
             'exam_name' => $examResult->exam_name,
         ]);
 
+        if ($new && !$old) {
+            $portalNotifier = app(\App\Services\Portal\PortalNotificationService::class);
+            foreach ($pet->tutors()->get() as $tutor) {
+                $portalNotifier->notify(
+                    $tutor,
+                    \App\Models\TutorNotification::CATEGORY_EXAM,
+                    'Novo resultado de exame disponível',
+                    "O exame \"{$examResult->exam_name}\" de {$pet->name} já está disponível para consulta no Portal do Tutor.",
+                    [
+                        'pet_id' => $pet->id,
+                        'action_url' => route('portal.exams.index', ['pet_id' => $pet->id]),
+                        'action_label' => 'Ver exame',
+                        'idempotency_key' => "exam_shared:{$examResult->id}:tutor:{$tutor->id}",
+                    ]
+                );
+            }
+        }
+
         $msg = $new
             ? 'Exame liberado para visualização no Portal do Tutor.'
             : 'Visualização do exame no Portal do Tutor foi revogada.';

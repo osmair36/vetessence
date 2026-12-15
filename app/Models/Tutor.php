@@ -47,6 +47,8 @@ class Tutor extends Authenticatable
         'state_id', 'city_id',
         'notify_sms', 'notify_whatsapp', 'notify_email',
         'whatsapp_opt_in', 'whatsapp_opt_in_at', 'whatsapp_opt_out_at', 'whatsapp_opt_in_source',
+        'portal_notify_appointments', 'portal_notify_vaccines', 'portal_notify_exams',
+        'portal_notify_orders', 'portal_notify_marketing',
     ];
 
     protected $hidden = [
@@ -64,6 +66,11 @@ class Tutor extends Authenticatable
         'whatsapp_opt_in' => 'boolean',
         'whatsapp_opt_in_at' => 'datetime',
         'whatsapp_opt_out_at' => 'datetime',
+        'portal_notify_appointments' => 'boolean',
+        'portal_notify_vaccines' => 'boolean',
+        'portal_notify_exams' => 'boolean',
+        'portal_notify_orders' => 'boolean',
+        'portal_notify_marketing' => 'boolean',
     ];
 
     /**
@@ -163,5 +170,10 @@ class Tutor extends Authenticatable
     public function loginCodes(): HasMany
     {
         return $this->hasMany(TutorLoginCode::class);
+    }
+
+    public function portalNotifications(): HasMany
+    {
+        return $this->hasMany(TutorNotification::class);
     }
 }

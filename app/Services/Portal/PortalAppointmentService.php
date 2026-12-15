@@ -100,6 +100,19 @@ class PortalAppointmentService
             'type' => $appointment->type,
         ], $ip);
 
+        app(PortalNotificationService::class)->notify(
+            $tutor,
+            \App\Models\TutorNotification::CATEGORY_APPOINTMENT,
+            'Agendamento confirmado no sistema',
+            "Atendimento de {$pet->name} agendado para " . Carbon::parse($date)->format('d/m/Y') . " às {$time}.",
+            [
+                'pet_id' => $pet->id,
+                'action_url' => route('portal.appointments.show', $appointment->id),
+                'action_label' => 'Ver agendamento',
+                'idempotency_key' => "appt_booked:{$appointment->id}",
+            ]
+        );
+
         return $appointment;
     }
 

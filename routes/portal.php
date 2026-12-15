@@ -11,6 +11,7 @@ use App\Http\Controllers\Portal\PrescriptionController;
 use App\Http\Controllers\Portal\DocumentController;
 use App\Http\Controllers\Portal\StoreController;
 use App\Http\Controllers\Portal\OrderController;
+use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\DocController;
 use App\Http\Middleware\RestoreTutorPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -96,6 +97,13 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
     Route::get('pedidos/{id}', [OrderController::class, 'show'])->name('portal.orders.show');
     Route::get('pedidos/{id}/status', [OrderController::class, 'statusJson'])->name('portal.orders.status');
     Route::post('pedidos/{id}/cancelar', [OrderController::class, 'cancel'])->name('portal.orders.cancel');
+
+    Route::get('notificacoes', [NotificationController::class, 'index'])->name('portal.notifications.index');
+    Route::post('notificacoes/ler-todas', [NotificationController::class, 'markAllRead'])->name('portal.notifications.read-all');
+    Route::post('notificacoes/{id}/lida', [NotificationController::class, 'markRead'])->name('portal.notifications.read');
+
+    Route::get('preferencias', [NotificationController::class, 'preferences'])->name('portal.preferences.edit');
+    Route::put('preferencias', [NotificationController::class, 'updatePreferences'])->name('portal.preferences.update');
 
     Route::get('docs', [DocController::class, 'index'])->name('portal.docs.index');
     Route::get('docs/{page}', [DocController::class, 'show'])->name('portal.docs.show');

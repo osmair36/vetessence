@@ -335,6 +335,18 @@ class PortalCartService
             'fulfillment_type' => $order->fulfillment_type,
         ], $ip);
 
+        app(PortalNotificationService::class)->notify(
+            $tutor,
+            \App\Models\TutorNotification::CATEGORY_ORDER,
+            'Pedido #' . $order->order_number . ' recebido',
+            'Seu pedido no valor de R$ ' . number_format((float) $order->total, 2, ',', '.') . ' foi registrado (' . $order->statusLabel() . ').',
+            [
+                'action_url' => route('portal.orders.show', $order->id),
+                'action_label' => 'Acompanhar pedido',
+                'idempotency_key' => "order_created:{$order->id}",
+            ]
+        );
+
         return $order;
     }
 }
