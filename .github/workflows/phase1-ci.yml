@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'feature/**']
+    branches: [feature/audit-security-corrections]
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -47,10 +47,14 @@ jobs:
       - name: Validate composer.json
         run: composer validate --no-check-publish
 
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
-          path: ~/.composer/cache/files
+          path: ${{ steps.composer-cache.outputs.dir }}
           key: composer-php84-${{ hashFiles('composer.lock') }}
           restore-keys: composer-php84-
 
@@ -65,7 +69,7 @@ jobs:
 
       - name: Run Phase 1 consolidated PHPUnit suite (15 files / 90 tests)
         run: |
-          vendor/bin/phpunit --display-deprecations --testdox \
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Portal/PortalSecurityDeepVerificationTest.php \
             tests/Feature/Portal/PortalSecurityAuditPhase1Test.php \
             tests/Feature/Portal/PortalConsolidationTest.php \
