@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Portal\Auth\LoginController;
+use App\Http\Controllers\Portal\Auth\OtpLoginController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\PetController;
 use App\Http\Controllers\Portal\AppointmentController;
@@ -9,18 +9,17 @@ use App\Http\Controllers\Portal\MedicalRecordController;
 use App\Http\Controllers\Portal\ExamController;
 use App\Http\Controllers\Portal\PrescriptionController;
 use App\Http\Controllers\Portal\DocController;
+use App\Http\Middleware\RestoreTutorPortalSession;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', 'login')->name('portal.home');
+Route::redirect('/', '/portal/login')->name('portal.home');
 
-// Login único: o acesso de todos os perfis (inclusive Tutor) é feito por /login.
-// As rotas de autenticação do portal foram desativadas para manter uma única
-// tela de login. Mantém-se o redirect (caminho relativo ao prefixo 'portal') para
-// não quebrar links/bookmarks antigos.
-Route::redirect('login', '/login')->name('portal.login.redirect');
-Route::redirect('register', '/login')->name('portal.register.redirect');
-Route::redirect('forgot-password', '/login')->name('portal.password.request.redirect');
-Route::redirect('reset-password', '/login')->name('portal.password.reset.redirect');
+Route::get('login', [OtpLoginController::class, 'create'])->name('portal.login');
+Route::post('login/code', [OtpLoginController::class, 'requestCode'])->middleware('throttle:5,1')->name('portal.login.code');
+Route::post('login/verify', [OtpLoginController::class, 'verify'])->middleware('throttle:10,1')->name('portal.login.verify');
+Route::redirect('register', '/portal/login')->name('portal.register');
+Route::redirect('forgot-password', '/portal/login')->name('portal.password.request');
+Route::redirect('reset-password', '/portal/login')->name('portal.password.reset');
 
 // Documentation diagrams — slug sem extensão para nginx não interceptar
 Route::get('docs/imagem/{slug}', function (string $slug) {
@@ -32,8 +31,8 @@ Route::get('docs/imagem/{slug}', function (string $slug) {
     return response()->file($path, ['Content-Type' => 'image/svg+xml']);
 })->name('portal.docs.diagrams');
 
-Route::middleware('auth:tutor')->group(function () {
-    Route::post('logout', [LoginController::class, 'destroy'])->name('portal.logout');
+Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(function () {
+    Route::post('logout', [OtpLoginController::class, 'destroy'])->name('portal.logout');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('portal.dashboard');
 
@@ -58,11 +57,8 @@ Route::middleware('auth:tutor')->group(function () {
     Route::get('medical-records/{id}', [MedicalRecordController::class, 'show'])->name('portal.medical-records.show');
 
     Route::get('exams', [ExamController::class, 'index'])->name('portal.exams.index');
-
     Route::get('prescriptions', [PrescriptionController::class, 'index'])->name('portal.prescriptions.index');
-
     Route::get('vaccinations', [\App\Http\Controllers\Portal\VaccinationController::class, 'index'])->name('portal.vaccinations.index');
-
     Route::get('docs', [DocController::class, 'index'])->name('portal.docs.index');
     Route::get('docs/{page}', [DocController::class, 'show'])->name('portal.docs.show');
 });
