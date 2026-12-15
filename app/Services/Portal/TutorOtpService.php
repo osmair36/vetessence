@@ -34,6 +34,10 @@ class TutorOtpService
             ->limit(100)
             ->get();
 
+        if ($candidates->count() >= 100) {
+            return;
+        }
+
         $matches = $candidates->filter(function (Tutor $tutor) use ($normalized) {
             return in_array($normalized, array_filter([
                 WhatsAppPhoneNormalizer::normalize($tutor->phone),
@@ -70,10 +74,12 @@ class TutorOtpService
             'expires_at' => $now->copy()->addMinutes(5),
         ]);
 
-        $result = app(NotificationService::class)->send(
-            NotificationChannel::WhatsApp,
+        $message = 'Seu código de acesso ao Portal Amigo Bicho é '.$code.'. Ele expira em 5 minutos. Se você não solicitou, ignore esta mensagem.';
+        $result = app(NotificationService::class)->sendWhatsAppTemplate(
             $normalized,
-            'Seu código de acesso ao Portal Amigo Bicho é '.$code.'. Ele expira em 5 minutos. Se você não solicitou, ignore esta mensagem.'
+            (string) notification_config('whatsapp_otp_template', 'tutor_login_otp'),
+            [$code],
+            $message
         );
 
         if (!$result->success) {
