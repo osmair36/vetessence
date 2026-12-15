@@ -105,6 +105,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('pets.exam-results.attachments.replace');
     Route::delete('pets/{pet}/exam-results/attachments/{attachment}', [\App\Http\Controllers\PetExamResultController::class, 'archiveAttachment'])
         ->name('pets.exam-results.attachments.archive');
+    Route::post('pets/{pet}/exam-results/{examResult}/toggle-portal-share', [\App\Http\Controllers\PetExamResultController::class, 'togglePortalShare'])
+        ->name('pets.exam-results.toggle-portal-share');
 
     // Patient Flow Board (must be before appointments resource)
     Route::get('appointments/flow-data', 'App\Http\Controllers\AppointmentController@flowData')->name('appointments.flow-data');

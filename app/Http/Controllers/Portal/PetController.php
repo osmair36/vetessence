@@ -160,4 +160,20 @@ class PetController extends Controller
 
         return $this->photoService->streamResponse($pet);
     }
+
+    public function health(Request $request, $id, \App\Services\Portal\PortalHealthService $healthService)
+    {
+        $tutor = Auth::guard('tutor')->user();
+        $pet = Pet::with([
+            'weightRecords' => fn ($q) => $q->orderByDesc('measurement_date')->orderByDesc('id'),
+        ])->findOrFail($id);
+
+        abort_unless(Gate::forUser($tutor)->allows('view', $pet), 404);
+
+        $selectedCategory = $request->filled('tipo') ? (string) $request->input('tipo') : null;
+        $timeline = $healthService->timelineForPet($pet, $selectedCategory);
+        $vacSummary = $healthService->vaccinationSummary($tutor, $pet->id);
+
+        return view('portal.pets.health', compact('pet', 'timeline', 'selectedCategory', 'vacSummary'));
+    }
 }

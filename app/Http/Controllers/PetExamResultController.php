@@ -448,4 +448,34 @@ class PetExamResultController extends Controller
             ])->values(),
         ]);
     }
+
+    /**
+     * Libera ou revoga explicitamente a visualização de um exame e seus PDFs no Portal do Tutor.
+     */
+    public function togglePortalShare(Request $request, Pet $pet, PetExamResult $examResult): RedirectResponse
+    {
+        $this->authorize('update', $examResult);
+        abort_unless((int) $examResult->pet_id === (int) $pet->id, 404);
+
+        $old = (bool) $examResult->shared_with_tutor;
+        $new = $request->has('shared_with_tutor') ? $request->boolean('shared_with_tutor') : !$old;
+
+        $examResult->forceFill([
+            'shared_with_tutor' => $new,
+            'updated_by' => auth()->id(),
+        ])->save();
+
+        $this->service->safeAuditLog($examResult, 'exam_result_portal_share_toggled', [
+            'shared_with_tutor' => $old,
+        ], [
+            'shared_with_tutor' => $new,
+            'exam_name' => $examResult->exam_name,
+        ]);
+
+        $msg = $new
+            ? 'Exame liberado para visualização no Portal do Tutor.'
+            : 'Visualização do exame no Portal do Tutor foi revogada.';
+
+        return back()->with('success', $msg);
+    }
 }

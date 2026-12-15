@@ -18,7 +18,7 @@ class HealthCertificate extends Model
         'pdf_generated_at', 'notes',
         'cvi_number', 'destination_country', 'transport_mode',
         'embarkation_date', 'crmv_emitter', 'requirements_checklist',
-        'is_cvi', 'approved_by', 'branch_id',
+        'is_cvi', 'approved_by', 'branch_id', 'shared_with_tutor',
     ];
 
     protected $casts = [
@@ -29,6 +29,7 @@ class HealthCertificate extends Model
         'pdf_generated_at' => 'datetime',
         'requirements_checklist' => 'array',
         'embarkation_date' => 'date',
+        'shared_with_tutor' => 'boolean',
     ];
 
     public const DEFAULT_VALIDITY_DAYS = 10;

@@ -8,6 +8,7 @@ use App\Http\Controllers\Portal\InvoiceController;
 use App\Http\Controllers\Portal\MedicalRecordController;
 use App\Http\Controllers\Portal\ExamController;
 use App\Http\Controllers\Portal\PrescriptionController;
+use App\Http\Controllers\Portal\DocumentController;
 use App\Http\Controllers\Portal\DocController;
 use App\Http\Middleware\RestoreTutorPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,7 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
     Route::post('pets/{id}/deactivate', [PetController::class, 'deactivate'])->name('portal.pets.deactivate');
     Route::post('pets/{id}/reactivate', [PetController::class, 'reactivate'])->name('portal.pets.reactivate');
     Route::get('pets/{id}/photo', [PetController::class, 'photo'])->name('portal.pets.photo');
+    Route::get('pets/{id}/saude', [PetController::class, 'health'])->name('portal.pets.health');
 
     Route::get('appointments', [AppointmentController::class, 'index'])->name('portal.appointments.index');
     Route::get('appointments/create', [AppointmentController::class, 'create'])->name('portal.appointments.create');
@@ -66,8 +68,17 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
     Route::get('medical-records/{id}', [MedicalRecordController::class, 'show'])->name('portal.medical-records.show');
 
     Route::get('exams', [ExamController::class, 'index'])->name('portal.exams.index');
+    Route::get('exams/anexos/{attachmentId}/visualizar', [ExamController::class, 'viewAttachment'])->name('portal.exams.attachments.view');
+    Route::get('exams/anexos/{attachmentId}/baixar', [ExamController::class, 'downloadAttachment'])->name('portal.exams.attachments.download');
+
     Route::get('prescriptions', [PrescriptionController::class, 'index'])->name('portal.prescriptions.index');
+    Route::get('prescriptions/{id}/pdf', [PrescriptionController::class, 'download'])->name('portal.prescriptions.download');
+
     Route::get('vaccinations', [\App\Http\Controllers\Portal\VaccinationController::class, 'index'])->name('portal.vaccinations.index');
+
+    Route::get('documentos', [DocumentController::class, 'index'])->name('portal.documents.index');
+    Route::get('documentos/certificados/{id}/pdf', [DocumentController::class, 'downloadCertificate'])->name('portal.documents.certificate.download');
+
     Route::get('docs', [DocController::class, 'index'])->name('portal.docs.index');
     Route::get('docs/{page}', [DocController::class, 'show'])->name('portal.docs.show');
 });

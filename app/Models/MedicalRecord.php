@@ -19,7 +19,8 @@ class MedicalRecord extends Model
         'date', 'time', 'type', 'chief_complaint', 'anamnesis',
         'physical_exam', 'vital_signs', 'diagnosis', 'treatment',
         'prognosis', 'attachments', 'notes', 'content_hash',
-        'digital_signature', 'signed_at', 'branch_id'
+        'digital_signature', 'signed_at', 'branch_id',
+        'shared_with_tutor', 'portal_summary', 'return_date',
     ];
 
     protected $casts = [
@@ -28,6 +29,8 @@ class MedicalRecord extends Model
         'vital_signs' => 'array',
         'attachments' => 'array',
         'signed_at' => 'datetime',
+        'shared_with_tutor' => 'boolean',
+        'return_date' => 'date',
     ];
 
     public function pet(): BelongsTo

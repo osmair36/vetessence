@@ -3,23 +3,41 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Models\Vaccination;
+use App\Services\Portal\PortalHealthService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class VaccinationController extends Controller
 {
-    public function index()
+    public function __construct(
+        protected PortalHealthService $health
+    ) {}
+
+    public function index(Request $request)
     {
         $tutor = Auth::guard('tutor')->user();
-        $petIds = $tutor->pets()->pluck('pets.id');
+        $pets = $tutor->pets()->orderBy('pets.name')->get();
 
-        $vaccinations = Vaccination::with('pet')
-            ->whereIn('pet_id', $petIds)
-            ->whereNotNull('next_date')
-            ->where('next_date', '>=', today())
-            ->orderBy('next_date')
-            ->get();
+        $selectedPetId = $request->filled('pet_id') ? (int) $request->input('pet_id') : null;
+        $selectedTab = (string) $request->input('filtro', 'todas');
 
-        return view('portal.vaccinations.index', compact('vaccinations'));
+        $summary = $this->health->vaccinationSummary($tutor, $selectedPetId);
+
+        $vaccinations = match ($selectedTab) {
+            'atrasadas' => $summary['overdue'],
+            'proximas' => $summary['upcoming'],
+            'em_dia' => $summary['up_to_date'],
+            default => $summary['all'],
+        };
+
+        $counts = $summary['counts'];
+
+        return view('portal.vaccinations.index', compact(
+            'vaccinations',
+            'pets',
+            'selectedPetId',
+            'selectedTab',
+            'counts'
+        ));
     }
 }

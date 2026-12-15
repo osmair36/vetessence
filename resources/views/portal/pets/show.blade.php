@@ -9,6 +9,14 @@
     </a>
 
     <div class="flex items-center gap-2.5 flex-wrap">
+        <a href="{{ route('portal.pets.health', $pet->id) }}"
+           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition">
+            <i class="fas fa-heartbeat" style="color: {{ $primary }}"></i> Histórico de Saúde
+        </a>
+        <a href="{{ route('portal.documents.index', ['pet_id' => $pet->id]) }}"
+           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition">
+            <i class="fas fa-folder-open" style="color: {{ $primary }}"></i> Documentos
+        </a>
         @if($canEdit)
             <a href="{{ route('portal.pets.edit', $pet->id) }}"
                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-95 transition"

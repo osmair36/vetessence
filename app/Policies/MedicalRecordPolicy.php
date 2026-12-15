@@ -21,6 +21,10 @@ class MedicalRecordPolicy
             return false;
         }
 
+        if ($record->shared_with_tutor === false) {
+            return false;
+        }
+
         return $actor->pets()->where('pets.id', $record->pet_id)->exists();
     }
 }
