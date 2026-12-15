@@ -22,6 +22,8 @@ class RestoreTutorPortalSession
                     ->first();
 
                 if ($session && $session->tutor) {
+                    // Um cookie do Portal não pode coexistir com uma sessão administrativa.
+                    Auth::guard('web')->logout();
                     Auth::guard('tutor')->login($session->tutor);
                     $request->session()->regenerate();
                     $session->forceFill(['last_used_at' => now()])->save();
