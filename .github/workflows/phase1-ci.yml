@@ -1,0 +1,83 @@
+name: Fase 1 — CI Segurança e Portal do Tutor
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feature/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase1-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase1-sqlite:
+    name: Fase 1 — Testes (PHP 8.4 + SQLite)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'true'
+      BCRYPT_ROUNDS: '4'
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
+      MAIL_MAILER: array
+      TELESCOPE_ENABLED: 'false'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo, pdo_sqlite, sqlite3, mbstring, gd, bcmath, intl, xml, zip, ctype, fileinfo, openssl
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-php84-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-php84-
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Prepare testing environment
+        run: |
+          mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache
+          cp .env.example .env
+          echo "APP_KEY=$(php artisan key:generate --show --no-interaction)" >> "$GITHUB_ENV"
+
+      - name: Run Phase 1 consolidated PHPUnit suite (15 files / 90 tests)
+        run: |
+          vendor/bin/phpunit --display-deprecations --testdox \
+            tests/Feature/Portal/PortalSecurityDeepVerificationTest.php \
+            tests/Feature/Portal/PortalSecurityAuditPhase1Test.php \
+            tests/Feature/Portal/PortalConsolidationTest.php \
+            tests/Feature/Portal/PortalNotificationsTest.php \
+            tests/Feature/Portal/PortalStoreOrdersTest.php \
+            tests/Feature/Portal/PortalAppointmentsTest.php \
+            tests/Feature/Portal/PortalHealthTest.php \
+            tests/Feature/Portal/PortalPetsTest.php \
+            tests/Feature/Portal/PortalExamsTest.php \
+            tests/Feature/Portal/PortalMedicalRecordsTest.php \
+            tests/Feature/Portal/PortalPrescriptionsTest.php \
+            tests/Feature/Modules/PortalAuthTest.php \
+            tests/Feature/OnlineOrders/OnlineOrdersEndToEndTest.php \
+            tests/Feature/PetExamResultsPdfTest.php \
+            tests/Feature/Services/PaymentServiceTest.php
