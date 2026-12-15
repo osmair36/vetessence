@@ -6,6 +6,7 @@ use App\Jobs\DispatchPortalExternalNotificationJob;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Exam;
+use App\Models\HealthCertificate;
 use App\Models\Invoice;
 use App\Models\MedicalRecord;
 use App\Models\NotificationLog;
@@ -26,6 +27,7 @@ use App\Services\Notification\NotificationResult;
 use App\Services\Notification\NotificationService;
 use App\Services\OnlineOrders\OnlineReservationService;
 use App\Services\Portal\PortalAppointmentService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -354,20 +356,22 @@ class PortalSecurityDeepVerificationTest extends TestCase
             'reference' => (string) $invoiceB->id,
         ], JSON_THROW_ON_ERROR);
 
-        $sigA = hash_hmac('sha256', $body, 'pix-secret-a');
+        $freshTs = (string) time();
+        $sigAStale = hash_hmac('sha256', "{$staleTs}.{$body}", 'pix-secret-a');
+        $sigAFresh = hash_hmac('sha256', "{$freshTs}.{$body}", 'pix-secret-a');
 
         // Replay com timestamp vencido
         $this->call('POST', route('api.payments.webhook', ['gateway' => $pixGatewayA->id]), [], [], [], [
             'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigA,
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigAStale,
             'HTTP_X_WEBHOOK_TIMESTAMP' => $staleTs,
         ], $body)->assertStatus(401);
 
         // Cross-gateway spoofing: Gateway A tentando dar baixa em fatura do Gateway B -> 401
         $this->call('POST', route('api.payments.webhook', ['gateway' => $pixGatewayA->id]), [], [], [], [
             'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigA,
-            'HTTP_X_WEBHOOK_TIMESTAMP' => (string) time(),
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigAFresh,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $freshTs,
         ], $body)->assertStatus(401);
 
         $this->assertSame('pending', $invoiceB->fresh()->status);
@@ -379,15 +383,303 @@ class PortalSecurityDeepVerificationTest extends TestCase
             'amount' => 1.00,
             'reference' => (string) $invoiceB->id,
         ], JSON_THROW_ON_ERROR);
-        $sigB = hash_hmac('sha256', $badAmountBody, 'pix-secret-b');
+        $sigB = hash_hmac('sha256', "{$freshTs}.{$badAmountBody}", 'pix-secret-b');
 
         $this->call('POST', route('api.payments.webhook', ['gateway' => $pixGatewayB->id]), [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigB,
-            'HTTP_X_WEBHOOK_TIMESTAMP' => (string) time(),
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $freshTs,
         ], $badAmountBody)->assertOk()->assertJson(['success' => false]);
 
         $this->assertSame('pending', $invoiceB->fresh()->status);
+    }
+
+    public function test_generic_pix_psp_webhook_enforces_cryptographic_replay_protection_and_atomic_event_dedup(): void
+    {
+        $tutor = Tutor::create([
+            'name' => 'Tutor Anti-Replay',
+            'phone' => '(44) 99944-0001',
+            'whatsapp_opt_in' => true,
+        ]);
+
+        $secret = 'super-strong-psp-secret-2026';
+        $gateway = PaymentGateway::create([
+            'name' => 'PSP PIX Anti-Replay',
+            'provider' => 'pix_psp',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'api-key-replay',
+            'webhook_secret' => $secret,
+            'config' => [
+                'api_base_url' => 'https://api.psp-replay.example',
+                'signature_header' => 'X-Webhook-Signature',
+                'timestamp_header' => 'X-Webhook-Timestamp',
+                'event_id_header' => 'X-Webhook-Event-Id',
+                'signature_scheme' => 'timestamp_dot_body',
+                'replay_window_seconds' => 300,
+            ],
+            'branch_id' => $this->branchA->id,
+        ]);
+
+        $invoice = Invoice::create([
+            'tutor_id' => $tutor->id,
+            'branch_id' => $this->branchA->id,
+            'gateway_id' => $gateway->id,
+            'gateway_transaction_id' => 'TX-REPLAY-001',
+            'invoice_number' => 'FAT-REPLAY-001',
+            'date' => today()->toDateString(),
+            'due_date' => today()->toDateString(),
+            'subtotal' => 150.00,
+            'total' => 150.00,
+            'status' => 'pending',
+        ]);
+
+        $body = json_encode([
+            'transaction_id' => 'TX-REPLAY-001',
+            'status' => 'paid',
+            'amount' => 150.00,
+            'reference' => (string) $invoice->id,
+        ], JSON_THROW_ON_ERROR);
+
+        $url = route('api.payments.webhook', ['gateway' => $gateway->id]);
+        $nowTs = (string) time();
+
+        // 1. Timestamp AUSENTE (mesmo com HMAC sobre o body) -> rejeitado (401)
+        $bodyOnlySig = hash_hmac('sha256', $body, $secret);
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $bodyOnlySig,
+        ], $body)->assertStatus(401);
+        $this->assertSame('pending', $invoice->fresh()->status);
+
+        // 2. Timestamp EXPIRADO (> 300s) mesmo com HMAC válido para o timestamp antigo -> rejeitado (401)
+        $expiredTs = (string) (time() - 600);
+        $expiredSig = hash_hmac('sha256', "{$expiredTs}.{$body}", $secret);
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $expiredSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $expiredTs,
+        ], $body)->assertStatus(401);
+        $this->assertSame('pending', $invoice->fresh()->status);
+
+        // 3. Assinatura INVÁLIDA com timestamp válido -> rejeitado (401)
+        $invalidSig = hash_hmac('sha256', "{$nowTs}.{$body}", 'segredo-errado');
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $invalidSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $nowTs,
+        ], $body)->assertStatus(401);
+        $this->assertSame('pending', $invoice->fresh()->status);
+
+        // 4. Timestamp ADULTERADO (HMAC gerado com ts1, mas header substituído por ts2 dentro da janela) -> rejeitado (401)
+        $ts1 = (string) (time() - 20);
+        $ts2 = (string) time();
+        $sigForTs1 = hash_hmac('sha256', "{$ts1}.{$body}", $secret);
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sigForTs1,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $ts2,
+        ], $body)->assertStatus(401);
+        $this->assertSame('pending', $invoice->fresh()->status);
+
+        // 5. Assinatura VÁLIDA vinculada ao timestamp -> aceito (200), fatura paga e evento persistido atomicamente
+        $validSig = hash_hmac('sha256', "{$nowTs}.{$body}", $secret);
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $validSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $nowTs,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-replay-unique-001',
+        ], $body)->assertOk()->assertJson(['success' => true, 'new_status' => 'paid']);
+
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(1, DB::table('processed_payment_webhooks')->where('payment_gateway_id', $gateway->id)->count());
+
+        // 6a. REPLAY exato da mensagem anteriormente aceita (mesmos headers e corpo) -> rejeitado atomicamente (401)
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $validSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $nowTs,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-replay-unique-001',
+        ], $body)->assertStatus(401);
+
+        // 6b. REPLAY do mesmo event_id mesmo com timestamp atualizado e reassinado -> rejeitado atomicamente (401)
+        $newerTs = (string) (time() + 1);
+        $newerSig = hash_hmac('sha256', "{$newerTs}.{$body}", $secret);
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $newerSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $newerTs,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-replay-unique-001',
+        ], $body)->assertStatus(401);
+
+        // 6c. REPLAY de mensagem SEM X-Webhook-Event-Id (deduplicação pelo hash da mensagem assinada)
+        $invoice2 = Invoice::create([
+            'tutor_id' => $tutor->id,
+            'branch_id' => $this->branchA->id,
+            'gateway_id' => $gateway->id,
+            'gateway_transaction_id' => 'TX-REPLAY-002',
+            'invoice_number' => 'FAT-REPLAY-002',
+            'date' => today()->toDateString(),
+            'due_date' => today()->toDateString(),
+            'subtotal' => 90.00,
+            'total' => 90.00,
+            'status' => 'pending',
+        ]);
+        $body2 = json_encode([
+            'transaction_id' => 'TX-REPLAY-002',
+            'status' => 'paid',
+            'amount' => 90.00,
+            'reference' => (string) $invoice2->id,
+        ], JSON_THROW_ON_ERROR);
+        $sig2 = hash_hmac('sha256', "{$nowTs}.{$body2}", $secret);
+
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sig2,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $nowTs,
+        ], $body2)->assertOk()->assertJson(['success' => true, 'new_status' => 'paid']);
+
+        // Reenvio idêntico da mensagem 2 sem event_id -> rejeitado (401)
+        $this->call('POST', $url, [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sig2,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $nowTs,
+        ], $body2)->assertStatus(401);
+
+        // 7. Gateway com webhook explicitamente desabilitado (ex.: PSP sem suporte HMAC+timestamp / mTLS-only) -> fail-closed (401)
+        $disabledGateway = PaymentGateway::create([
+            'name' => 'PSP mTLS-only (Webhook Desabilitado)',
+            'provider' => 'pix_psp',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'secret_key' => 'api-key-mtls',
+            'webhook_secret' => $secret,
+            'config' => [
+                'api_base_url' => 'https://api.psp-mtls.example',
+                'webhook_enabled' => false,
+                'signature_scheme' => 'disabled',
+            ],
+            'branch_id' => $this->branchA->id,
+        ]);
+
+        $this->call('POST', route('api.payments.webhook', ['gateway' => $disabledGateway->id]), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $validSig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $nowTs,
+        ], $body)->assertStatus(401);
+    }
+
+    public function test_clinical_publication_columns_enforce_not_null_and_default_false_at_database_level(): void
+    {
+        $clinicalTables = [
+            'medical_records',
+            'prescriptions',
+            'health_certificates',
+            'exams',
+            'pet_exam_results',
+        ];
+
+        // 1. Verifica definição real de schema no SQLite (PRAGMA table_info): NOT NULL (notnull=1) e DEFAULT 0
+        foreach ($clinicalTables as $tableName) {
+            $columns = collect(DB::select("PRAGMA table_info('{$tableName}')"))->keyBy('name');
+            $this->assertTrue($columns->has('shared_with_tutor'), "Tabela {$tableName} deve possuir coluna shared_with_tutor.");
+
+            $col = $columns->get('shared_with_tutor');
+            $this->assertSame(1, (int) $col->notnull, "Tabela {$tableName}.shared_with_tutor deve possuir restrição NOT NULL no banco.");
+            $dflt = trim((string) $col->dflt_value, "'\"");
+            $this->assertSame('0', $dflt, "Tabela {$tableName}.shared_with_tutor deve possuir DEFAULT 0 (false) no banco.");
+        }
+
+        // 2. Insere registros sem informar shared_with_tutor e valida: default = 0 no banco + rejeição de NULL (QueryException)
+        $vet = User::factory()->create(['is_veterinarian' => true, 'branch_id' => $this->branchA->id]);
+        $pet = Pet::create(['name' => 'Thor Schema', 'species' => 'dog', 'gender' => 'male', 'is_active' => true]);
+
+        $mr = MedicalRecord::create([
+            'pet_id' => $pet->id,
+            'user_id' => $vet->id,
+            'branch_id' => $this->branchA->id,
+            'type' => 'consulta',
+            'date' => today()->toDateString(),
+            'diagnosis' => 'Checkup NOT NULL',
+        ]);
+
+        $rx = Prescription::create([
+            'medical_record_id' => $mr->id,
+            'pet_id' => $pet->id,
+            'vet_id' => $vet->id,
+            'branch_id' => $this->branchA->id,
+            'prescription_date' => today()->toDateString(),
+            'medication' => 'Amoxicilina NOT NULL',
+            'dosage' => '250mg',
+            'frequency' => '12/12h',
+            'duration' => '7 dias',
+        ]);
+
+        $hc = HealthCertificate::create([
+            'pet_id' => $pet->id,
+            'issuer_vet_id' => $vet->id,
+            'branch_id' => $this->branchA->id,
+            'certificate_number' => 'CERT-NOTNULL-001',
+            'type' => 'domestic',
+            'issue_date' => today()->toDateString(),
+            'expiration_date' => today()->addDays(10)->toDateString(),
+            'status' => 'issued',
+        ]);
+
+        $exam = Exam::create([
+            'pet_id' => $pet->id,
+            'branch_id' => $this->branchA->id,
+            'type' => 'Hemograma NOT NULL',
+            'requested_date' => today()->toDateString(),
+            'status' => 'completed',
+        ]);
+
+        $per = PetExamResult::withoutBranch()->create([
+            'pet_id' => $pet->id,
+            'branch_id' => $this->branchA->id,
+            'origin' => PetExamResult::ORIGIN_EXTERNAL,
+            'exam_name' => 'Bioquímico NOT NULL',
+            'category' => PetExamResult::CATEGORY_LABORATORY,
+            'exam_date' => today()->toDateString(),
+        ]);
+
+        // 2b. Verifica também INSERT SQL direto SEM coluna shared_with_tutor (prova DEFAULT 0 no nível do SGBD)
+        $rawMrId = DB::table('medical_records')->insertGetId([
+            'pet_id' => $pet->id,
+            'user_id' => $vet->id,
+            'branch_id' => $this->branchA->id,
+            'type' => 'consulta',
+            'date' => today()->toDateString(),
+            'diagnosis' => 'Raw SQL Default Test',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->assertSame(0, (int) DB::table('medical_records')->where('id', $rawMrId)->value('shared_with_tutor'));
+
+        $createdIds = [
+            'medical_records' => $mr->id,
+            'prescriptions' => $rx->id,
+            'health_certificates' => $hc->id,
+            'exams' => $exam->id,
+            'pet_exam_results' => $per->id,
+        ];
+
+        foreach ($createdIds as $tableName => $id) {
+            $rawValue = DB::table($tableName)->where('id', $id)->value('shared_with_tutor');
+            $this->assertSame(0, (int) $rawValue, "Novo registro em {$tableName} deve persistir shared_with_tutor = 0 por padrão.");
+
+            $rejectedNull = false;
+            try {
+                DB::table($tableName)->where('id', $id)->update(['shared_with_tutor' => null]);
+            } catch (QueryException $e) {
+                $rejectedNull = true;
+                $this->assertStringContainsStringIgnoringCase('NOT NULL', $e->getMessage());
+            }
+
+            $this->assertTrue($rejectedNull, "Banco de dados DEVE rejeitar UPDATE shared_with_tutor = NULL em {$tableName}.");
+        }
     }
 
     public function test_notification_job_retries_on_partial_failure_without_duplicating_already_sent_channel(): void

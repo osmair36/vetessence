@@ -6,31 +6,56 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Endurece privacidade clínica (privado por padrão) e cria travas únicas de concorrência para horários.
+ * Endurece privacidade clínica (privado por padrão com NOT NULL DEFAULT 0 em todas as tabelas
+ * clínicas publicáveis) e cria travas únicas de concorrência para horários.
  *
- * POLÍTICA DE REVERSIBILIDADE (IMPORTANTE):
- * - Alterações estruturais aditivas (colunas/índices `slot_lock_key`, `shared_at`, `shared_by` e
- *   `exams.shared_with_tutor`) são removidas em `down()` sem erro SQL.
- * - A alteração de privacidade de dados (`shared_with_tutor = false` em registros sem `shared_by`
- *   e manutenção do default seguro `false`) é INTENCIONALMENTE IRREVERSÍVEL em `down()`:
- *   um rollback jamais deve re-expor registros clínicos privados ou restaurar `default(true)`.
- * - Para restaurar o estado anterior de dados (se necessário), utilize o backup pré-migração do banco.
+ * POLÍTICA DE INTEGRIDADE E REVERSIBILIDADE (IMPORTANTE):
+ * - Em `medical_records`, `prescriptions`, `health_certificates`, `exams` e `pet_exam_results`:
+ *   1. Eventuais registros com `shared_with_tutor IS NULL` são normalizados para `false` (0)
+ *      ANTES da alteração de schema.
+ *   2. A coluna `shared_with_tutor` é explicitamente definida como `BOOLEAN NOT NULL DEFAULT 0`
+ *      (`->default(false)->nullable(false)`), via `change()` quando já existente ou na criação.
+ *   3. Em `medical_records`, `prescriptions` e `health_certificates` (que antes possuíam
+ *      `default(true)`), registros legados sem autoria explícita (`shared_by IS NULL`) são
+ *      revertidos para `shared_with_tutor = false`.
+ *   4. Em `pet_exam_results` (criada originalmente com `default(false)`), eventuais valores
+ *      `NULL` são normalizados para `false`, preservando compartilhamentos explícitos anteriores.
+ * - Compatibilidade de bancos:
+ *   - SQLite (banco padrão do projeto): o Schema Builder do Laravel 13 reconstrói a tabela de
+ *     forma segura para aplicar `NOT NULL DEFAULT 0` (verificado por teste automatizado com
+ *     `PRAGMA table_info` e tentativa direta de `UPDATE ... SET shared_with_tutor = NULL`).
+ *   - MySQL/MariaDB: gera `MODIFY shared_with_tutor TINYINT(1) NOT NULL DEFAULT '0'` após
+ *     normalização prévia de `NULL -> 0`. (Validação em ambiente MySQL de homologação recomendada
+ *     antes de produção, pois a suíte local executa em SQLite.)
+ * - Reversibilidade em `down()`:
+ *   - Colunas/índices aditivos (`slot_lock_key`, `shared_at`, `shared_by` e `exams.shared_with_tutor`)
+ *     são removidos de forma limpa.
+ *   - A política de privacidade (`shared_with_tutor NOT NULL DEFAULT 0` e a reversão de registros
+ *     legados para privado) é INTENCIONALMENTE IRREVERSÍVEL em `down()`: um rollback jamais deve
+ *     re-expor registros clínicos privados nem restaurar `default(true)`.
+ *   - Para restaurar dados anteriores a esta migração, utilize exclusivamente o backup pré-migração.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Prontuários, Receitas e Certificados Sanitários: privado por padrão (false) + auditoria de publicação
+        // 1. Prontuários, Receitas e Certificados Sanitários: NOT NULL DEFAULT 0 + auditoria de publicação
         foreach (['medical_records', 'prescriptions', 'health_certificates'] as $tableName) {
             if (!Schema::hasTable($tableName)) {
                 continue;
             }
 
+            if (Schema::hasColumn($tableName, 'shared_with_tutor')) {
+                DB::table($tableName)
+                    ->whereNull('shared_with_tutor')
+                    ->update(['shared_with_tutor' => false]);
+            }
+
             Schema::table($tableName, function (Blueprint $table) use ($tableName) {
                 if (Schema::hasColumn($tableName, 'shared_with_tutor')) {
-                    $table->boolean('shared_with_tutor')->default(false)->change();
+                    $table->boolean('shared_with_tutor')->default(false)->nullable(false)->change();
                 } else {
-                    $table->boolean('shared_with_tutor')->default(false)->index("{$tableName}_shared_tutor_idx");
+                    $table->boolean('shared_with_tutor')->default(false)->nullable(false)->index("{$tableName}_shared_tutor_idx");
                 }
 
                 if (!Schema::hasColumn($tableName, 'shared_at')) {
@@ -47,11 +72,19 @@ return new class extends Migration
                 ->update(['shared_with_tutor' => false]);
         }
 
-        // 2. Exames legados (exams): exigir publicação explícita (privado por padrão)
+        // 2. Exames legados (exams): exigir publicação explícita (NOT NULL DEFAULT 0)
         if (Schema::hasTable('exams')) {
+            if (Schema::hasColumn('exams', 'shared_with_tutor')) {
+                DB::table('exams')
+                    ->whereNull('shared_with_tutor')
+                    ->update(['shared_with_tutor' => false]);
+            }
+
             Schema::table('exams', function (Blueprint $table) {
-                if (!Schema::hasColumn('exams', 'shared_with_tutor')) {
-                    $table->boolean('shared_with_tutor')->default(false)->index('exams_shared_tutor_idx');
+                if (Schema::hasColumn('exams', 'shared_with_tutor')) {
+                    $table->boolean('shared_with_tutor')->default(false)->nullable(false)->change();
+                } else {
+                    $table->boolean('shared_with_tutor')->default(false)->nullable(false)->index('exams_shared_tutor_idx');
                 }
                 if (!Schema::hasColumn('exams', 'shared_at')) {
                     $table->timestamp('shared_at')->nullable();
@@ -60,11 +93,26 @@ return new class extends Migration
                     $table->unsignedBigInteger('shared_by')->nullable()->index('exams_shared_by_idx');
                 }
             });
+
+            DB::table('exams')
+                ->whereNull('shared_by')
+                ->update(['shared_with_tutor' => false]);
         }
 
-        // 3. Resultados de exames novos (pet_exam_results): completar auditoria de publicação
+        // 3. Resultados de exames novos (pet_exam_results): garantir NOT NULL DEFAULT 0 + auditoria de publicação
         if (Schema::hasTable('pet_exam_results')) {
+            if (Schema::hasColumn('pet_exam_results', 'shared_with_tutor')) {
+                DB::table('pet_exam_results')
+                    ->whereNull('shared_with_tutor')
+                    ->update(['shared_with_tutor' => false]);
+            }
+
             Schema::table('pet_exam_results', function (Blueprint $table) {
+                if (Schema::hasColumn('pet_exam_results', 'shared_with_tutor')) {
+                    $table->boolean('shared_with_tutor')->default(false)->nullable(false)->change();
+                } else {
+                    $table->boolean('shared_with_tutor')->default(false)->nullable(false)->index('pet_exam_results_shared_tutor_idx');
+                }
                 if (!Schema::hasColumn('pet_exam_results', 'shared_at')) {
                     $table->timestamp('shared_at')->nullable();
                 }

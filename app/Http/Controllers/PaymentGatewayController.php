@@ -56,6 +56,11 @@ class PaymentGatewayController extends Controller
             'config.api_key_header' => 'nullable|string|max:80',
             'config.pix_key' => 'nullable|string|max:255',
             'config.signature_header' => 'nullable|string|max:80',
+            'config.timestamp_header' => 'nullable|string|max:80',
+            'config.event_id_header' => 'nullable|string|max:80',
+            'config.signature_scheme' => 'nullable|in:timestamp_dot_body,timestamp_colon_body,body_dot_timestamp,disabled',
+            'config.replay_window_seconds' => 'nullable|integer|min:30|max:900',
+            'config.webhook_enabled' => 'nullable|boolean',
             'notes' => 'nullable|string',
             'branch_id' => 'nullable|exists:branches,id',
         ]);
@@ -140,6 +145,11 @@ class PaymentGatewayController extends Controller
             'config.api_key_header' => 'nullable|string|max:80',
             'config.pix_key' => 'nullable|string|max:255',
             'config.signature_header' => 'nullable|string|max:80',
+            'config.timestamp_header' => 'nullable|string|max:80',
+            'config.event_id_header' => 'nullable|string|max:80',
+            'config.signature_scheme' => 'nullable|in:timestamp_dot_body,timestamp_colon_body,body_dot_timestamp,disabled',
+            'config.replay_window_seconds' => 'nullable|integer|min:30|max:900',
+            'config.webhook_enabled' => 'nullable|boolean',
             'notes' => 'nullable|string',
             'branch_id' => 'nullable|exists:branches,id',
         ]);
@@ -275,7 +285,7 @@ class PaymentGatewayController extends Controller
         ], fn ($v) => $v !== '' && $v !== null);
 
         if ($provider === 'pix_psp') {
-            return array_filter([
+            $filtered = array_filter([
                 'psp_name' => $config['psp_name'] ?? '',
                 'api_base_url' => $config['api_base_url'] ?? '',
                 'charge_endpoint' => $config['charge_endpoint'] ?? '/pix/charges',
@@ -286,7 +296,19 @@ class PaymentGatewayController extends Controller
                 'client_id' => $config['client_id'] ?? '',
                 'pix_key' => $config['pix_key'] ?? '',
                 'signature_header' => $config['signature_header'] ?? 'X-Webhook-Signature',
+                'timestamp_header' => $config['timestamp_header'] ?? 'X-Webhook-Timestamp',
+                'event_id_header' => $config['event_id_header'] ?? 'X-Webhook-Event-Id',
+                'signature_scheme' => $config['signature_scheme'] ?? 'timestamp_dot_body',
+                'replay_window_seconds' => isset($config['replay_window_seconds']) && $config['replay_window_seconds'] !== ''
+                    ? (int) $config['replay_window_seconds']
+                    : 300,
             ], fn ($v) => $v !== '' && $v !== null);
+
+            if (array_key_exists('webhook_enabled', $config)) {
+                $filtered['webhook_enabled'] = filter_var($config['webhook_enabled'], FILTER_VALIDATE_BOOLEAN);
+            }
+
+            return $filtered;
         }
 
         if ($provider === 'payer') {

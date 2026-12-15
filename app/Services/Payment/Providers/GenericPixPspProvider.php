@@ -9,9 +9,12 @@ use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh;
 use Endroid\QrCode\Writer\PngWriter;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Provider plugável de PIX Dinâmico para PSP externo (Efí, Sicredi, Sicoob, Cora, Asaas, Banco do Brasil, etc.).
@@ -24,8 +27,15 @@ use Illuminate\Support\Facades\Log;
  * - refund_endpoint: caminho relativo p/ estorno (padrão "/pix/charges/{id}/refund")
  * - auth_type: "bearer" | "api_key" | "basic" (padrão "bearer")
  * - api_key / client_id / client_secret / pix_key
+ * - webhook_enabled: bool (padrão true; defina false para desabilitar webhooks caso o PSP não suporte HMAC+timestamp)
  * - signature_header: nome do header HMAC-SHA256 no webhook (padrão "X-Webhook-Signature")
+ * - timestamp_header: nome do header de timestamp Unix obrigatório (padrão "X-Webhook-Timestamp")
+ * - event_id_header: nome do header opcional de ID único do evento (padrão "X-Webhook-Event-Id")
+ * - signature_scheme: "timestamp_dot_body" (padrão: "{ts}.{rawBody}") | "timestamp_colon_body" | "body_dot_timestamp" | "disabled"
+ * - replay_window_seconds: janela máxima em segundos p/ anti-replay (padrão 300, faixa 30..900)
  *
+ * LIMITAÇÃO DOCUMENTADA: caso o PSP escolhido em produção utilize apenas mTLS (padrão Bacen sem HMAC+timestamp),
+ * mantenha `webhook_enabled = false` / `signature_scheme = 'disabled'` até implementar um adapter dedicado para o PSP.
  * Nunca gera cobrança fictícia nem aprova pagamento sem confirmação autenticada pelo PSP.
  */
 class GenericPixPspProvider implements DynamicPixProvider
@@ -245,6 +255,18 @@ class GenericPixPspProvider implements DynamicPixProvider
 
     public function verifyDynamicPixWebhook(Request $request, PaymentGateway $gateway): ?array
     {
+        $config = $gateway->config ?? [];
+
+        // Permite desabilitar webhooks explicitamente (ex.: PSP sem autenticação HMAC+timestamp, como mTLS-only)
+        $webhookEnabled = $config['webhook_enabled'] ?? true;
+        if ($webhookEnabled === false || $webhookEnabled === 0 || $webhookEnabled === '0' || $webhookEnabled === 'false') {
+            Log::warning('GenericPixPspProvider: webhook desabilitado na configuração do gateway.', [
+                'gateway_id' => $gateway->id,
+            ]);
+
+            return null;
+        }
+
         $secret = trim((string) ($gateway->webhook_secret ?? ''));
         if ($secret === '') {
             Log::warning('GenericPixPspProvider: webhook rejeitado porque webhook_secret não está configurado.', [
@@ -254,7 +276,18 @@ class GenericPixPspProvider implements DynamicPixProvider
             return null;
         }
 
-        $config = $gateway->config ?? [];
+        // Esquema explícito vinculando timestamp + corpo bruto no HMAC (fail-closed para esquemas não suportados)
+        $scheme = strtolower(trim((string) ($config['signature_scheme'] ?? 'timestamp_dot_body')));
+        $supportedSchemes = ['timestamp_dot_body', 'timestamp_colon_body', 'body_dot_timestamp'];
+        if (!in_array($scheme, $supportedSchemes, true)) {
+            Log::warning('GenericPixPspProvider: webhook rejeitado por signature_scheme desabilitado ou não suportado.', [
+                'gateway_id' => $gateway->id,
+                'signature_scheme' => $scheme,
+            ]);
+
+            return null;
+        }
+
         $headerName = (string) ($config['signature_header'] ?? 'X-Webhook-Signature');
         $providedSig = trim((string) $request->header($headerName, ''));
 
@@ -267,26 +300,41 @@ class GenericPixPspProvider implements DynamicPixProvider
             return null;
         }
 
-        // Proteção anti-replay quando o PSP envia cabeçalho de timestamp (janela de 5 minutos)
+        // Timestamp obrigatório e validado dentro da janela anti-replay configurável (padrão: 300s)
         $timestampHeader = (string) ($config['timestamp_header'] ?? 'X-Webhook-Timestamp');
         $providedTs = trim((string) $request->header($timestampHeader, ''));
-        if ($providedTs !== '') {
-            if (!ctype_digit($providedTs) || abs(time() - (int) $providedTs) > 300) {
-                Log::warning('GenericPixPspProvider: webhook rejeitado por timestamp fora da janela anti-replay.', [
-                    'gateway_id' => $gateway->id,
-                    'timestamp_header' => $timestampHeader,
-                ]);
+        $replayWindow = max(30, min(900, (int) ($config['replay_window_seconds'] ?? 300)));
 
-                return null;
-            }
+        if ($providedTs === '' || !ctype_digit($providedTs)) {
+            Log::warning('GenericPixPspProvider: webhook rejeitado por ausência ou formato inválido de timestamp.', [
+                'gateway_id' => $gateway->id,
+                'timestamp_header' => $timestampHeader,
+            ]);
+
+            return null;
         }
 
-        $cleanSig = preg_replace('/^sha256=/i', '', $providedSig) ?? $providedSig;
-        $expectedSig = hash_hmac('sha256', (string) $request->getContent(), $secret);
-
-        if (!hash_equals($expectedSig, $cleanSig)) {
-            Log::warning('GenericPixPspProvider: assinatura HMAC do webhook inválida.', [
+        $tsInt = (int) $providedTs;
+        if ($tsInt <= 0 || abs(time() - $tsInt) > $replayWindow) {
+            Log::warning('GenericPixPspProvider: webhook rejeitado por timestamp fora da janela anti-replay.', [
                 'gateway_id' => $gateway->id,
+                'timestamp_header' => $timestampHeader,
+                'replay_window_seconds' => $replayWindow,
+            ]);
+
+            return null;
+        }
+
+        $rawBody = (string) $request->getContent();
+        $signedContent = $this->buildSignedPayload($scheme, $providedTs, $rawBody);
+
+        $cleanSig = strtolower(trim(preg_replace('/^sha256=/i', '', $providedSig) ?? $providedSig));
+        $expectedSig = hash_hmac('sha256', $signedContent, $secret);
+
+        if ($cleanSig === '' || !hash_equals($expectedSig, $cleanSig)) {
+            Log::warning('GenericPixPspProvider: assinatura HMAC do webhook inválida (ou timestamp/corpo adulterado).', [
+                'gateway_id' => $gateway->id,
+                'signature_scheme' => $scheme,
             ]);
 
             return null;
@@ -295,6 +343,23 @@ class GenericPixPspProvider implements DynamicPixProvider
         $payload = $request->all();
         $transactionId = (string) ($payload['transaction_id'] ?? $payload['id'] ?? $payload['txid'] ?? '');
         if ($transactionId === '') {
+            return null;
+        }
+
+        // Controle persistente e atômico de eventos/mensagens já processadas (anti-replay real)
+        $eventIdHeader = (string) ($config['event_id_header'] ?? 'X-Webhook-Event-Id');
+        $explicitEventId = trim((string) ($request->header($eventIdHeader, '') ?: ($payload['event_id'] ?? $payload['webhook_id'] ?? '')));
+        $eventKey = $explicitEventId !== ''
+            ? 'evt:' . hash('sha256', $explicitEventId)
+            : 'msg:' . hash('sha256', "{$providedTs}.{$rawBody}.{$cleanSig}");
+
+        if (!$this->claimWebhookEventAtomically($gateway->id, $eventKey, $transactionId, $tsInt)) {
+            Log::warning('GenericPixPspProvider: replay de webhook detectado e rejeitado atomicamente.', [
+                'gateway_id' => $gateway->id,
+                'transaction_id' => $transactionId,
+                'event_key' => $eventKey,
+            ]);
+
             return null;
         }
 
@@ -311,7 +376,59 @@ class GenericPixPspProvider implements DynamicPixProvider
             'end_to_end_id' => $payload['end_to_end_id'] ?? $payload['endToEndId'] ?? null,
             'payment_method' => 'pix',
             'reference' => isset($payload['reference']) ? (string) $payload['reference'] : null,
+            'event_key' => $eventKey,
         ];
+    }
+
+    /**
+     * Constrói o conteúdo autenticado pelo HMAC vinculando criptograficamente timestamp e payload bruto.
+     */
+    protected function buildSignedPayload(string $scheme, string $timestamp, string $rawBody): string
+    {
+        return match ($scheme) {
+            'timestamp_colon_body' => "{$timestamp}:{$rawBody}",
+            'body_dot_timestamp' => "{$rawBody}.{$timestamp}",
+            default => "{$timestamp}.{$rawBody}",
+        };
+    }
+
+    /**
+     * Registra o evento na tabela `processed_payment_webhooks` de forma atômica (UNIQUE payment_gateway_id + event_key).
+     * Retorna false em caso de replay (violação de unicidade) ou fail-closed se a tabela não existir.
+     */
+    protected function claimWebhookEventAtomically(int $gatewayId, string $eventKey, string $transactionId, int $webhookTimestamp): bool
+    {
+        if (!Schema::hasTable('processed_payment_webhooks')) {
+            Log::error('GenericPixPspProvider: tabela processed_payment_webhooks ausente; webhook rejeitado (fail-closed).', [
+                'gateway_id' => $gatewayId,
+            ]);
+
+            return false;
+        }
+
+        try {
+            DB::table('processed_payment_webhooks')->insert([
+                'payment_gateway_id' => $gatewayId,
+                'event_key' => $eventKey,
+                'transaction_id' => $transactionId,
+                'webhook_timestamp' => $webhookTimestamp,
+                'processed_at' => now(),
+            ]);
+
+            return true;
+        } catch (QueryException $e) {
+            $sqlState = (string) ($e->errorInfo[0] ?? '');
+            $msg = $e->getMessage();
+            if (
+                in_array($sqlState, ['23000', '23505'], true)
+                || str_contains($msg, 'UNIQUE constraint failed')
+                || str_contains($msg, 'Duplicate entry')
+            ) {
+                return false;
+            }
+
+            throw $e;
+        }
     }
 
     public function refundDynamicPixCharge(string $transactionId, ?float $amount = null, ?string $reason = null): array

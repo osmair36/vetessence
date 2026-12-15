@@ -132,10 +132,13 @@ class PaymentServiceTest extends TestCase
             'reference' => (string) $pixInvoice->id,
         ], JSON_THROW_ON_ERROR);
 
-        $sig = hash_hmac('sha256', $body, 'psp-hmac-secret');
+        $ts = (string) time();
+        $sig = hash_hmac('sha256', "{$ts}.{$body}", 'psp-hmac-secret');
         $req = Request::create('/api/payments/webhook/' . $pixGateway->id, 'POST', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $ts,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-svc-001',
         ], $body);
 
         $pixResult = $this->service->processWebhook($pixGateway, json_decode($body, true), $req);
@@ -143,8 +146,19 @@ class PaymentServiceTest extends TestCase
         $this->assertEquals($pixInvoice->id, $pixResult['invoice_id']);
         $this->assertEquals('paid', $pixResult['new_status']);
 
-        // Reenvio duplicado é idempotente
-        $dupResult = $this->service->processWebhook($pixGateway, json_decode($body, true), $req);
+        // Replay exato da mesma mensagem/evento -> rejeitado atomicamente (unauthorized)
+        $replayResult = $this->service->processWebhook($pixGateway, json_decode($body, true), $req);
+        $this->assertFalse($replayResult['success']);
+        $this->assertTrue((bool) ($replayResult['unauthorized'] ?? false));
+
+        // Novo evento autenticado distinto para a mesma transação já paga -> idempotente na fatura
+        $reqNewEvent = Request::create('/api/payments/webhook/' . $pixGateway->id, 'POST', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_WEBHOOK_SIGNATURE' => 'sha256=' . $sig,
+            'HTTP_X_WEBHOOK_TIMESTAMP' => $ts,
+            'HTTP_X_WEBHOOK_EVENT_ID' => 'evt-svc-002',
+        ], $body);
+        $dupResult = $this->service->processWebhook($pixGateway, json_decode($body, true), $reqNewEvent);
         $this->assertTrue($dupResult['success']);
         $this->assertTrue((bool) ($dupResult['idempotent'] ?? false));
     }
