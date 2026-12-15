@@ -125,9 +125,20 @@ class TutorOtpService
             ->get();
 
         foreach ($candidates as $candidate) {
-            if ($candidate->attempts >= 5) {
+            if ($candidate->attempts >= 5 || !$candidate->tutor) {
                 continue;
             }
+
+            // O telefone precisa continuar vinculado ao tutor no momento da validação.
+            $currentPhones = [
+                WhatsAppPhoneNormalizer::normalize($candidate->tutor->phone),
+                WhatsAppPhoneNormalizer::normalize($candidate->tutor->phone_secondary),
+            ];
+            if (!in_array($normalized, $currentPhones, true)) {
+                $candidate->forceFill(['consumed_at' => now()])->save();
+                continue;
+            }
+
             $candidate->increment('attempts');
             if (!Hash::check($code, $candidate->code_hash)) {
                 continue;
