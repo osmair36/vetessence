@@ -25,7 +25,16 @@ class TutorOtpService
             return;
         }
 
-        $matches = Tutor::query()->get()->filter(function (Tutor $tutor) use ($normalized) {
+        // Busca candidatos pelo sufixo do número e valida a normalização em PHP.
+        // Isso evita carregar a tabela inteira de tutores em cada solicitação.
+        $suffix = substr($normalized, -8);
+        $candidates = Tutor::query()
+            ->where('phone', 'like', '%'.$suffix)
+            ->orWhere('phone_secondary', 'like', '%'.$suffix)
+            ->limit(100)
+            ->get();
+
+        $matches = $candidates->filter(function (Tutor $tutor) use ($normalized) {
             return in_array($normalized, array_filter([
                 WhatsAppPhoneNormalizer::normalize($tutor->phone),
                 WhatsAppPhoneNormalizer::normalize($tutor->phone_secondary),
