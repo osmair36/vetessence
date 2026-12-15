@@ -74,7 +74,7 @@
                 @endif
             </td>
             <td style="text-align: center;" class="font-bold">
-                {{ $p->stock ?? 0 }} {{ $p->stock_unit ?? $p->unit ?? 'un' }}
+                {{ $p->formatted_stock }} {{ $p->stock_unit ?? $p->unit ?? 'un' }}
             </td>
             <td style="text-align: right;">
                 R$ {{ number_format((float) ($p->stock ?? 0) * (float) ($p->cost_price ?? 0), 2, ',', '.') }}

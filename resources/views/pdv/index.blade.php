@@ -67,7 +67,7 @@
                                         <p class="mb-0 mt-1 small font-weight-bold">{{ $prod->name }}</p>
                                         <span class="badge badge-warning">R$ {{ number_format($prod->sale_price ?? $prod->cost_price ?? 0, 2, ',', '.') }}</span>
                                         @if($prod->stock !== null)
-                                        <br><small class="text-muted">Estoque: {{ (float) $prod->stock }}</small>
+                                        <br><small class="text-muted">Estoque: {{ $prod->formatted_stock }}</small>
                                         @endif
                                     </div>
                                 </div>

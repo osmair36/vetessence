@@ -202,5 +202,18 @@ class Stage2CatalogAvailabilityTest extends TestCase
         $this->assertCount(1, $visible);
         $this->assertEquals($product->id, $visible->first()['id']);
         $this->assertEquals(15, $visible->first()['available_stock']);
+
+        // Na tela principal de produtos e no detalhe, exibe '15' (e jamais '15.0000' ou '150000')
+        $this->assertSame('15', $product->formatted_stock);
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertDontSee('15.0000')
+            ->assertSee('Bravecto 10-20kg');
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertDontSee('15.0000');
+
+        $decimalProd = Product::create(['name' => 'Xarope Fracionado', 'stock' => 2.5, 'is_active' => true]);
+        $this->assertSame('2,5', $decimalProd->formatted_stock);
     }
 }

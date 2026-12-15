@@ -70,7 +70,7 @@
                         @endif
                     </td>
                     <td>{{ $prod->batch_number ?? $prod->lot_number ?? '-' }}</td>
-                    <td class="{{ $prod->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $prod->stock ?? 0 }}</td>
+                    <td class="{{ $prod->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $prod->formatted_stock }}</td>
                     <td>{{ $prod->sale_price !== null ? 'R$ ' . number_format((float) $prod->sale_price, 2, ',', '.') : '-' }}</td>
                     <td data-order="{{ $prod->expiration_date?->format('Y-m-d') }}">
                         @if($prod->expiration_date)

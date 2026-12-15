@@ -214,6 +214,16 @@ class Product extends Model
             ->where('is_active', true);
     }
 
+    public function getFormattedStockAttribute(): string
+    {
+        $value = (float) ($this->stock ?? 0);
+        if (abs($value - round($value)) < 0.00005) {
+            return number_format(round($value), 0, ',', '.');
+        }
+
+        return rtrim(rtrim(number_format($value, 4, ',', '.'), '0'), ',');
+    }
+
     public function getMarginAttribute(): float
     {
         $cost = (float) ($this->cost_price ?? 0);

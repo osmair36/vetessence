@@ -556,7 +556,7 @@
                                 <label class="custom-control-label" for="wiz_prod_{{ $prod->id }}">
                                     <strong>{{ $prod->name }}</strong>
                                     <span class="text-muted small">
-                                        — R$ {{ number_format((float)($prod->sale_price ?? 0), 2, ',', '.') }} • Estoque: {{ $prod->stock ?? 0 }}
+                                        — R$ {{ number_format((float)($prod->sale_price ?? 0), 2, ',', '.') }} • Estoque: {{ $prod->formatted_stock }}
                                     </span>
                                     @if((float)($prod->stock ?? 0) <= 0 || (float)($prod->sale_price ?? 0) <= 0)
                                         <span class="badge badge-warning ml-1" title="Para aparecer no catálogo do WhatsApp, informe preço e estoque > 0 no cadastro do produto">

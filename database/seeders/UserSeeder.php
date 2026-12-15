@@ -54,7 +54,7 @@ class UserSeeder extends Seeder
             $name = $account['name']
                 ?? ($namesByEmail[$email] ?? ucfirst(explode('@', $email)[0]));
 
-            $isVeterinarian = in_array($account['role'], ['veterinario', 'veterinarian']) || $account['role'] === 'super-admin';
+            $isVeterinarian = in_array($account['role'], ['veterinario', 'veterinarian']);
             $crmv = ($email === 'vet@vet.com') ? 'CRMV-PR 08147' : null;
 
             $u = User::updateOrCreate(

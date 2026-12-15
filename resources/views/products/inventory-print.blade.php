@@ -57,7 +57,7 @@
             <td>{{ $p->supplier->name ?? '-' }}</td>
             <td style="text-align: center;">{{ $p->min_stock ?? 0 }}</td>
             <td style="text-align: center;" class="font-bold {{ ($p->min_stock && $p->stock <= $p->min_stock) ? 'text-danger' : '' }}">
-                {{ $p->stock ?? 0 }}
+                {{ $p->formatted_stock }}
             </td>
             <td style="text-align: right;">R$ {{ number_format($p->cost_price ?? 0, 2, ',', '.') }}</td>
             <td style="text-align: right;" class="font-bold">R$ {{ number_format($p->price ?? 0, 2, ',', '.') }}</td>

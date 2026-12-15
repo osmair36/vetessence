@@ -52,6 +52,7 @@ class ApplyClinicMasterSetupCommand extends Command
             );
             $superUser->is_active = true;
             $superUser->can_login = true;
+            $superUser->is_veterinarian = false;
             if (!$superUser->role_id) {
                 $superUser->role_id = $superRole->id;
             }

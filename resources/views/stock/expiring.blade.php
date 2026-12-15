@@ -78,7 +78,7 @@
                             <td>{{ $ep->batch_number ?: ($ep->lot_number ?: '-') }}</td>
                             <td class="font-weight-bold text-danger">{{ $ep->expiration_date->format('d/m/Y') }}</td>
                             <td><span class="badge badge-danger">Vencido há {{ abs($ep->days_to_expiry ?? 0) }} dia(s)</span></td>
-                            <td>{{ $ep->stock ?? 0 }}</td>
+                            <td>{{ $ep->formatted_stock }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -134,7 +134,7 @@
                                 {{ $item->days_to_expiry === 0 ? 'Vence hoje' : $item->days_to_expiry . ' dia(s)' }}
                             </span>
                         </td>
-                        <td>{{ $item->product->stock ?? 0 }}</td>
+                        <td>{{ $item->product->formatted_stock }}</td>
                         <td>R$ {{ number_format((float) $item->total_value, 2, ',', '.') }}</td>
                     </tr>
                     @endforeach

@@ -12,7 +12,7 @@
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Estoque</small>
-                        <p class="{{ $product->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $product->stock ?? 0 }}</p>
+                        <p class="{{ $product->isLowStock ? 'text-danger font-weight-bold' : '' }}">{{ $product->formatted_stock }}</p>
                     </div>
                     <div class="col-6">
                         <small class="text-muted text-uppercase">Preço Custo</small>
