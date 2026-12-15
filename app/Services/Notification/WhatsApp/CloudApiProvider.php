@@ -221,6 +221,26 @@ class CloudApiProvider implements WhatsAppProvider
         return $result;
     }
 
+    /**
+     * Envia código OTP usando template de autenticação (AUTHENTICATION) aprovado na Meta Cloud API.
+     * Suporta templates com botão COPY_CODE (sub_type=url, index=0) com fallback automático para corpo simples.
+     * Nunca registra o código OTP em logs.
+     */
+    public function sendAuthenticationOtpTemplate(
+        string $to,
+        string $templateName,
+        string $code,
+        ?string $languageCode = null
+    ): NotificationResult {
+        return $this->sendTemplate(
+            $to,
+            $templateName,
+            $languageCode ?: $this->getDefaultLanguage(),
+            [$code],
+            $code
+        );
+    }
+
     protected function isButtonMismatchError(string $error): bool
     {
         $lower = mb_strtolower($error);

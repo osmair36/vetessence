@@ -35,16 +35,16 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         // Trocar do Portal do Tutor para uma conta de equipe revoga o acesso persistente do tutor.
-        $tutorToken = $request->cookie('tutor_portal_session');
+        $tutorSessions = app(\App\Services\Portal\TutorSessionService::class);
+        $tutorToken = $request->cookie($tutorSessions->cookieName());
         if (is_string($tutorToken) && $tutorToken !== '') {
-            TutorPortalSession::where('token_hash', hash('sha256', $tutorToken))
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
-            Cookie::queue(Cookie::forget('tutor_portal_session'));
+            $tutorSessions->revokeByPlainToken($tutorToken, 'staff_login_switch', $request->ip());
+            Cookie::queue($tutorSessions->forgetCookie($request));
         }
         if (Auth::guard('tutor')->check()) {
             Auth::guard('tutor')->logout();
         }
+        $request->session()->forget('tutor_portal_session_id');
 
         $request->session()->regenerate();
 
@@ -56,14 +56,6 @@ class AuthenticatedSessionController extends Controller
         Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));
         $request->session()->put('tab_guard_token', Str::random(40));
         $request->session()->put('tab_guard_pending_seed', true);
-
-        if (Auth::user()->hasRole('tutor')) {
-            $tutor = Tutor::where('user_id', Auth::id())->first();
-            if ($tutor) {
-                Auth::guard('tutor')->login($tutor);
-            }
-            return redirect()->intended(route('portal.dashboard'));
-        }
 
         return redirect()->intended(RouteServiceProvider::HOME);
     }
@@ -109,6 +101,13 @@ class AuthenticatedSessionController extends Controller
         Auth::guard('web')->logout();
         if (Auth::guard('tutor')->check()) {
             Auth::guard('tutor')->logout();
+        }
+
+        $tutorSessions = app(\App\Services\Portal\TutorSessionService::class);
+        $tutorToken = $request->cookie($tutorSessions->cookieName());
+        if (is_string($tutorToken) && $tutorToken !== '') {
+            $tutorSessions->revokeByPlainToken($tutorToken, 'full_logout', $request->ip());
+            Cookie::queue($tutorSessions->forgetCookie($request));
         }
 
         $request->session()->invalidate();

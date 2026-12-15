@@ -126,6 +126,13 @@ class MetaWhatsAppTemplateService
                 'group' => 'online_orders',
                 'default_text' => "Olá, {NOME_TUTOR}.\n\nO pedido #{NUMERO_PEDIDO} foi cancelado/expirado ({MOTIVO_PEDIDO}). Estamos à disposição na {CLINICA}.",
             ],
+            'tutor_login_otp' => [
+                'label' => '16. Portal do Tutor — Código de Acesso (OTP)',
+                'default_name' => 'tutor_login_otp',
+                'default_category' => 'AUTHENTICATION',
+                'group' => 'portal_auth',
+                'default_text' => "Seu código de acesso ao Portal {CLINICA} é {CODIGO_OTP}. Ele expira em 5 minutos. Por segurança, não compartilhe este código.",
+            ],
         ];
     }
 
@@ -222,7 +229,7 @@ class MetaWhatsAppTemplateService
         foreach ($registry as $slotKey => $entry) {
             $newName = $this->sanitizeTemplateName((string) ($input[$slotKey]['meta_name'] ?? $entry['meta_name']));
             $newCategory = strtoupper(trim((string) ($input[$slotKey]['category'] ?? $entry['category'])));
-            if (!in_array($newCategory, ['UTILITY', 'MARKETING'], true)) {
+            if (!in_array($newCategory, ['UTILITY', 'MARKETING', 'AUTHENTICATION'], true)) {
                 $newCategory = $entry['category'];
             }
 
@@ -317,6 +324,7 @@ class MetaWhatsAppTemplateService
             '{VALOR_PEDIDO}' => 'R$ 149,90',
             '{LINK_PEDIDO_ONLINE}' => 'https://amigobicho.com.br/loja/pedido/exemplo',
             '{MOTIVO_PEDIDO}' => 'Prazo de pagamento PIX expirado',
+            '{CODIGO_OTP}' => '123456',
             default => 'Informação',
         };
     }
@@ -413,38 +421,62 @@ class MetaWhatsAppTemplateService
         }
 
         $entry = $registry[$slotKey];
-        $bodyComponent = [
-            'type' => 'BODY',
-            'text' => $entry['meta_body_preview'],
-        ];
 
-        if (!empty($entry['example_values'])) {
-            $bodyComponent['example'] = [
-                'body_text' => [$entry['example_values']],
-            ];
-        }
-
-        $components = [$bodyComponent];
-
-        // Por padrão, todos os modelos de notificação ao tutor (vacinas, vermífugos, antiparasitários,
-        // aniversário, banho & tosa e consultas) incluem botão URL em destaque para a Loja Online.
-        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
-        $includeStoreButton = $ctaService->isEnabled()
-            && in_array($entry['group'] ?? '', ['vaccination', 'birthday', 'grooming', 'appointment'], true);
-
-        if ($includeStoreButton) {
-            $baseUrl = $ctaService->metaTemplateButtonBaseUrl();
-            $components[] = [
-                'type' => 'BUTTONS',
-                'buttons' => [
-                    [
-                        'type' => 'URL',
-                        'text' => $ctaService->buttonText(),
-                        'url' => $baseUrl . '{{1}}',
-                        'example' => [$baseUrl . 'exemplo-token-tutor'],
+        if (($entry['category'] ?? '') === 'AUTHENTICATION') {
+            $components = [
+                [
+                    'type' => 'BODY',
+                    'add_security_recommendation' => true,
+                ],
+                [
+                    'type' => 'FOOTER',
+                    'code_expiration_minutes' => max(1, (int) config('portal.otp.ttl_minutes', 5)),
+                ],
+                [
+                    'type' => 'BUTTONS',
+                    'buttons' => [
+                        [
+                            'type' => 'OTP',
+                            'otp_type' => 'COPY_CODE',
+                            'text' => 'Copiar código',
+                        ],
                     ],
                 ],
             ];
+        } else {
+            $bodyComponent = [
+                'type' => 'BODY',
+                'text' => $entry['meta_body_preview'],
+            ];
+
+            if (!empty($entry['example_values'])) {
+                $bodyComponent['example'] = [
+                    'body_text' => [$entry['example_values']],
+                ];
+            }
+
+            $components = [$bodyComponent];
+
+            // Por padrão, todos os modelos de notificação ao tutor (vacinas, vermífugos, antiparasitários,
+            // aniversário, banho & tosa e consultas) incluem botão URL em destaque para a Loja Online.
+            $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+            $includeStoreButton = $ctaService->isEnabled()
+                && in_array($entry['group'] ?? '', ['vaccination', 'birthday', 'grooming', 'appointment'], true);
+
+            if ($includeStoreButton) {
+                $baseUrl = $ctaService->metaTemplateButtonBaseUrl();
+                $components[] = [
+                    'type' => 'BUTTONS',
+                    'buttons' => [
+                        [
+                            'type' => 'URL',
+                            'text' => $ctaService->buttonText(),
+                            'url' => $baseUrl . '{{1}}',
+                            'example' => [$baseUrl . 'exemplo-token-tutor'],
+                        ],
+                    ],
+                ];
+            }
         }
 
         $payload = [

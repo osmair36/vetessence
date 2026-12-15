@@ -11,6 +11,7 @@ use App\Services\VetAvailabilityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class AppointmentController extends Controller
 {
@@ -40,11 +41,8 @@ class AppointmentController extends Controller
     public function show($id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $petIds = $tutor->pets()->pluck('pets.id');
-
-        $appointment = Appointment::with(['pet', 'vet', 'branch'])
-            ->whereIn('pet_id', $petIds)
-            ->findOrFail($id);
+        $appointment = Appointment::with(['pet', 'vet', 'branch'])->findOrFail($id);
+        abort_unless(Gate::forUser($tutor)->allows('view', $appointment), 404);
 
         return view('portal.appointments.show', compact('appointment'));
     }

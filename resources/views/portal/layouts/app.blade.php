@@ -119,52 +119,6 @@
     </nav>
     @endauth
 
-    <script src="https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js"></script>
-    <script>
-        function initTinyMCE(container) {
-            container = container || document;
-            if (typeof tinymce === 'undefined') return;
-            container.querySelectorAll('textarea.wysiwyg').forEach(function(ta) {
-                if (ta.id && tinymce.get(ta.id)) return;
-                if (!ta.id) ta.id = 'wysiwyg-' + ('xxxx' + Math.random().toString(36).substr(2, 9)).slice(-10);
-                tinymce.init({
-                    license_key: 'gpl',
-                    target: ta,
-                    height: 300,
-                    menubar: false,
-                    toolbar: 'undo redo | bold italic underline strikethrough | bullist numlist | removeformat',
-                    plugins: 'lists',
-                    setup: function(editor) {
-                        editor.on('change keyup', function() {
-                            tinymce.triggerSave();
-                            ta.dispatchEvent(new Event('input', { bubbles: true }));
-                        });
-                        editor.on('init', function() {
-                            if (!ta || !ta.id) return;
-                            var e = tinymce.get(ta.id);
-                            if (!e || !e.editorContainer) return;
-                            if (ta.classList.contains('is-invalid')) {
-                                e.editorContainer.style.border = '2px solid #dc3545';
-                                e.editorContainer.style.borderRadius = '0.25rem';
-                            } else {
-                                e.editorContainer.style.border = '';
-                                e.editorContainer.style.borderRadius = '';
-                            }
-                        });
-                    }
-                });
-            });
-        }
-        function destroyTinyMCE(container) {
-            container = container || document;
-            if (typeof tinymce === 'undefined') return;
-            container.querySelectorAll('textarea.wysiwyg').forEach(function(ta) {
-                var editorId = ta.id;
-                if (editorId && tinymce.get(editorId)) tinymce.execCommand('mceRemoveEditor', true, editorId);
-            });
-        }
-        document.addEventListener('DOMContentLoaded', function() { initTinyMCE(); });
-    </script>
     @stack('scripts')
 </body>
 </html>

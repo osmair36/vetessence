@@ -18,6 +18,15 @@ class Tutor extends Authenticatable
 
     protected static function booted(): void
     {
+        static::saving(function (Tutor $tutor) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tutors', 'phone_normalized')) {
+                $tutor->phone_normalized = \App\Services\Notification\WhatsApp\WhatsAppPhoneNormalizer::normalize($tutor->phone);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tutors', 'phone_secondary_normalized')) {
+                $tutor->phone_secondary_normalized = \App\Services\Notification\WhatsApp\WhatsAppPhoneNormalizer::normalize($tutor->phone_secondary);
+            }
+        });
+
         static::deleting(function (Tutor $tutor) {
             if ($tutor->pets()->exists()) {
                 throw new \RuntimeException(
@@ -29,7 +38,8 @@ class Tutor extends Authenticatable
     }
 
     protected $fillable = [
-        'name', 'birth_date', 'user_id', 'cpf', 'rg', 'phone', 'phone_secondary', 'email',
+        'name', 'birth_date', 'user_id', 'cpf', 'rg', 'phone', 'phone_secondary',
+        'phone_normalized', 'phone_secondary_normalized', 'email',
         'zipcode', 'address', 'number', 'complement', 'neighborhood',
         'city', 'state', 'profession', 'photo', 'notes',
         'password', 'remember_token',
@@ -143,5 +153,15 @@ class Tutor extends Authenticatable
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class);
+    }
+
+    public function portalSessions(): HasMany
+    {
+        return $this->hasMany(TutorPortalSession::class);
+    }
+
+    public function loginCodes(): HasMany
+    {
+        return $this->hasMany(TutorLoginCode::class);
     }
 }

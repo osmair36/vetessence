@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'otp' => [
+        'length' => 6,
+        'ttl_minutes' => (int) env('PORTAL_OTP_TTL_MINUTES', 5),
+        'max_attempts' => (int) env('PORTAL_OTP_MAX_ATTEMPTS', 5),
+        'resend_cooldown_seconds' => (int) env('PORTAL_OTP_RESEND_COOLDOWN', 60),
+        'lockout_seconds' => (int) env('PORTAL_OTP_LOCKOUT_SECONDS', 300),
+
+        // Rate limiters independentes (por telefone normalizado e por IP)
+        'rate_limit_phone_max' => (int) env('PORTAL_OTP_RATE_PHONE_MAX', 3),
+        'rate_limit_phone_decay' => (int) env('PORTAL_OTP_RATE_PHONE_DECAY', 60),
+        'rate_limit_ip_max' => (int) env('PORTAL_OTP_RATE_IP_MAX', 10),
+        'rate_limit_ip_decay' => (int) env('PORTAL_OTP_RATE_IP_DECAY', 60),
+
+        'verify_rate_limit_phone_max' => (int) env('PORTAL_OTP_VERIFY_PHONE_MAX', 5),
+        'verify_rate_limit_ip_max' => (int) env('PORTAL_OTP_VERIFY_IP_MAX', 20),
+    ],
+
+    'session' => [
+        'cookie_name' => env('PORTAL_SESSION_COOKIE', 'tutor_portal_session'),
+        'ttl_days' => (int) env('PORTAL_SESSION_TTL_DAYS', 30),
+        'same_site' => env('PORTAL_SESSION_SAME_SITE', 'lax'),
+        'prune_after_days' => (int) env('PORTAL_AUTH_PRUNE_AFTER_DAYS', 7),
+    ],
+
+    'whatsapp' => [
+        'otp_template_default' => env('PORTAL_WHATSAPP_OTP_TEMPLATE', 'tutor_login_otp'),
+        'allow_secondary_phone' => (bool) env('PORTAL_OTP_ALLOW_SECONDARY_PHONE', true),
+    ],
+];

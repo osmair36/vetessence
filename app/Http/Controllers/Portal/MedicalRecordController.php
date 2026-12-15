@@ -5,22 +5,30 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\Pet;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class MedicalRecordController extends Controller
 {
     public function index(Request $request)
     {
-        $tutor = auth('tutor')->user() ?? auth()->user()?->tutor;
-        $pets = $tutor ? $tutor->pets()->with('medicalRecords.vet')->get() : collect();
+        $tutor = Auth::guard('tutor')->user();
+        abort_unless($tutor, 403);
+
+        $pets = $tutor->pets()->with('medicalRecords.vet')->get();
         $records = $pets->flatMap->medicalRecords->sortByDesc('created_at');
+
         return view('portal.medical-records.index', compact('records'));
     }
 
     public function show($id)
     {
-        $tutor = auth('tutor')->user() ?? auth()->user()?->tutor;
+        $tutor = Auth::guard('tutor')->user();
         abort_unless($tutor, 403);
-        $pet = $tutor->pets()->with('medicalRecords.vet')->findOrFail($id);
+
+        $pet = Pet::with('medicalRecords.vet')->findOrFail($id);
+        abort_unless(Gate::forUser($tutor)->allows('view', $pet), 404);
+
         return view('portal.medical-records.show', compact('pet'));
     }
 }

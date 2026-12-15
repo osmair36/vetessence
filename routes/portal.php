@@ -17,8 +17,8 @@ Route::redirect('/', '/portal/login')->name('portal.home');
 Route::get('login', [OtpLoginController::class, 'create'])
     ->middleware(RestoreTutorPortalSession::class)
     ->name('portal.login');
-Route::post('login/code', [OtpLoginController::class, 'requestCode'])->middleware('throttle:5,1')->name('portal.login.code');
-Route::post('login/verify', [OtpLoginController::class, 'verify'])->middleware('throttle:10,1')->name('portal.login.verify');
+Route::post('login/code', [OtpLoginController::class, 'requestCode'])->middleware('throttle:30,1')->name('portal.login.code');
+Route::post('login/verify', [OtpLoginController::class, 'verify'])->middleware('throttle:30,1')->name('portal.login.verify');
 Route::redirect('register', '/portal/login')->name('portal.register');
 Route::redirect('forgot-password', '/portal/login')->name('portal.password.request');
 Route::redirect('reset-password', '/portal/login')->name('portal.password.reset');

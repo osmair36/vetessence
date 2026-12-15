@@ -66,6 +66,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('stock:forecast --alert-expiry')->dailyAt('06:00');
         $schedule->command('products:check-expiry-alerts')->dailyAt('06:30');
         $schedule->command('online-orders:expire')->everyMinute()->withoutOverlapping(5);
+        $schedule->command('portal:prune-auth')->dailyAt('04:00')->withoutOverlapping(15);
     }
 
     /**

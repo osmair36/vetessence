@@ -339,6 +339,13 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="form-group">
+                                        <label>Template de Autenticação OTP (Portal do Tutor)</label>
+                                        <input type="text" name="whatsapp_otp_template" class="form-control" value="{{ notification_config('whatsapp_otp_template', 'tutor_login_otp') }}" placeholder="tutor_login_otp">
+                                        <small class="form-text text-muted">
+                                            Nome exato do modelo (categoria <code>AUTHENTICATION</code>) aprovado na Meta para envio do código de 6 dígitos do Portal do Tutor.
+                                        </small>
+                                    </div>
                                     <div class="bg-light border rounded p-3 small mb-2">
                                         <i class="fas fa-info-circle text-info mr-1"></i>
                                         <strong>Regra oficial da Meta:</strong> para iniciar conversas automáticas fora da janela de 24h (lembretes de vacina, banho e tosa, consultas e aniversário), a Meta exige modelos (templates) previamente aprovados.

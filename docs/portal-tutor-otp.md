@@ -1,34 +1,44 @@
-# Autenticação OTP do Portal do Tutor
+# Autenticação OTP do Portal do Tutor (Fase 1)
 
-## Configuração antes da ativação
+## Visão geral da arquitetura
 
-1. Configure e teste um provedor WhatsApp em **Configurações > Notificações**.
-2. Para WhatsApp Cloud API, ative o envio de templates e cadastre na Meta um template de autenticação aprovado. O padrão esperado pelo código é `tutor_login_otp`, com um único parâmetro de corpo (`{{1}}`) para o código de seis dígitos.
-3. Configure a opção `whatsapp_otp_template` com o nome exato do template aprovado. O idioma é obtido da configuração de idioma do provedor Cloud API.
-4. Em produção, publique o portal exclusivamente por HTTPS e configure `SESSION_SECURE_COOKIE=true`.
-5. Faça backup do SQLite e execute `php artisan migrate --force` durante a implantação.
+O Portal do Tutor utiliza autenticação exclusiva por **código OTP de 6 dígitos enviado via WhatsApp**, sem senha para tutores, com **sessão persistente de 30 dias absolutos** totalmente isolada da autenticação administrativa da equipe (`guard: web`).
 
-Se a Cloud API estiver selecionada sem templates habilitados, o sistema não enviará o código em texto livre: o código será invalidado e o erro será registrado para diagnóstico. Isso evita tentar iniciar uma conversa empresarial fora da janela de atendimento com uma mensagem incompatível com as regras da Meta.
+### Componentes principais
 
-## Política aplicada
+- **Configuração centralizada:** `config/portal.php` (TTL do OTP, máximo de tentativas, cooldown de reenvio, rate limits independentes por telefone e IP, TTL absoluto da sessão de 30 dias, nome/flags do cookie e template padrão).
+- **Serviços:**
+  - `App\Services\Portal\TutorOtpService` — solicitação, normalização, verificação de duplicidade, envio real via provedor WhatsApp, validação atômica em transação e mascaramento seguro do número.
+  - `App\Services\Portal\TutorSessionService` — emissão de tokens criptográficos (`random_bytes(32)`), hash SHA-256 no banco, cookie `HttpOnly`/`SameSite=Lax`/`Secure` em HTTPS, revogação individual/global e limpeza periódica.
+  - `App\Services\Portal\TutorPortalAuditLogger` — registro em `audit_logs` de todos os eventos de autenticação sem gravar códigos OTP ou tokens em texto puro.
+- **Middleware:** `App\Http\Middleware\RestoreTutorPortalSession` — restaura a sessão do tutor a partir do cookie persistente respeitando a expiração absoluta de 30 dias (sem prorrogação por atividade) e revoga a sessão `web` caso haja troca de perfil.
+- **Policies base:** `PetPolicy`, `AppointmentPolicy`, `InvoicePolicy` e `MedicalRecordPolicy` registradas em `AuthServiceProvider` para proteção por propriedade do tutor.
+- **Manutenção automática:** Comando `php artisan portal:prune-auth` agendado diariamente às 04:00 em `App\Console\Kernel`.
 
-- Código numérico de seis dígitos, validade de cinco minutos e uso único.
-- Hash do código armazenado no banco; o código em texto puro não é persistido nem registrado em log.
-- Até cinco tentativas por código; limite de solicitações e verificações por IP/telefone.
-- Intervalo mínimo de 60 segundos entre emissões para o mesmo tutor.
-- Resposta pública genérica para não revelar se um telefone está cadastrado.
-- O telefone é normalizado e precisa continuar associado ao cadastro do tutor na validação.
-- Números associados a mais de um cadastro não recebem código automaticamente.
-- Sessão persistente do Portal com token aleatório, hash no SQLite, revogação no logout e expiração absoluta de 30 dias.
-- A autenticação por senha de tutores é recusada no login geral; o acesso de funcionários permanece por senha.
-- Sessões de tutor e equipe são isoladas quando ocorre troca de perfil no mesmo navegador.
+## Configuração antes da ativação em produção
 
-## Verificações de implantação
+1. Configure um provedor WhatsApp em **Configurações > Notificações (aba WhatsApp)**.
+2. Para **WhatsApp Cloud API (Meta)**:
+   - Ative **Usar Modelos Oficiais Aprovados (Templates)**;
+   - Informe o nome do template de autenticação aprovado no campo **Template de Autenticação OTP (Portal do Tutor)** (`whatsapp_otp_template`, padrão `tutor_login_otp`);
+   - O slot `tutor_login_otp` (categoria `AUTHENTICATION`) também está disponível no catálogo de exportação de modelos do `MetaWhatsAppTemplateService`.
+3. Em produção, publique o portal exclusivamente por **HTTPS** e configure `SESSION_SECURE_COOKIE=true`.
+4. Faça backup do banco SQLite e execute `php artisan migrate --force` (executa as migrations aditivas `tutor_login_codes`, `tutor_portal_sessions` e os índices `phone_normalized`/`phone_secondary_normalized` com backfill automático).
+
+> Se a Cloud API estiver selecionada sem o modo de templates habilitado, o sistema **não** tenta envio em texto livre fora da janela de 24h: invalida o código gerado, registra `portal_otp_send_failed` na auditoria e exibe uma mensagem segura ao tutor.
+
+## Política de segurança aplicada
+
+- **OTP:** 6 dígitos aleatórios (`random_int`), validade de 5 minutos, uso único com **consumo atômico em transação SQL**, hash `bcrypt` armazenado no banco e invalidação automática de códigos anteriores do mesmo tutor.
+- **Força bruta e abuso:** Rate limiting independente por **telefone normalizado** (padrão 3/60s na solicitação, 5 na validação) e por **IP** (padrão 10/60s na solicitação, 20 na validação), intervalo mínimo de reenvio de 60 segundos e invalidação/bloqueio temporário após 5 tentativas incorretas.
+- **Anti-enumeração e unicidade:** Resposta pública genérica para telefones inexistentes ou duplicados; números compartilhados por mais de um tutor nunca autenticam automaticamente.
+- **Normalização real de telefones:** Índices `phone_normalized` e `phone_secondary_normalized` mantidos automaticamente pelo `Tutor` garantem correspondência exata com números cadastrados com ou sem máscara brasileira (ex.: `(44) 99910-2641`).
+- **Sessão persistente de 30 dias absolutos:** Token de 256 bits (`bin2hex(random_bytes(32))`), somente hash SHA-256 persistido, `HttpOnly`, `SameSite=Lax`, `Secure` em HTTPS, `expires_at` nunca estendido por atividade, revogação imediata no logout e suporte a revogação global (`revokeAllForTutor`).
+- **Isolamento estrito:** Tutores não podem logar por e-mail/senha em `/login`; funcionários mantêm login por senha; sessões de `web` e `tutor` nunca coexistem no mesmo navegador.
+
+## Checklist de validação
 
 - Executar `php artisan migrate --force`.
-- Executar `php artisan test --filter=PortalAuthTest`.
-- Confirmar recebimento de template aprovado em telefone de teste.
-- Confirmar que código incorreto, expirado, reutilizado ou com telefone alterado não autentica.
-- Confirmar que o cookie `tutor_portal_session` é `HttpOnly`, `Secure` em HTTPS e expira em 30 dias.
-- Confirmar que logout revoga o token e que a sessão expirada exige novo OTP.
-- Confirmar que o login de equipe e seus controles de sessão continuam funcionando.
+- Executar `vendor/bin/phpunit tests/Feature/Modules/PortalAuthTest.php`.
+- Confirmar aprovação do template `AUTHENTICATION` (`tutor_login_otp`) na conta Meta WABA da clínica e validar o recebimento em aparelho físico.
+- Confirmar acesso via HTTPS com `SESSION_SECURE_COOKIE=true`.
