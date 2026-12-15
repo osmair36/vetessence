@@ -55,6 +55,15 @@ class LoginRequest extends FormRequest
         }
 
         $user = Auth::user();
+        // Contas de tutor não podem mais autenticar por e-mail/senha.
+        if ($user && method_exists($user, 'hasRole') && $user->hasRole('tutor')) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Tutores devem acessar o Portal usando o código enviado pelo WhatsApp.',
+            ]);
+        }
+
         if ($user && method_exists($user, 'canAuthenticate') && ! $user->canAuthenticate()) {
             Auth::logout();
             RateLimiter::hit($this->throttleKey());
