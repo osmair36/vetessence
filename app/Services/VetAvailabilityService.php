@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\Appointment;
+use App\Models\OnlineSlotReservation;
 use App\Models\Role;
 use App\Models\StaffSchedule;
 use App\Models\StaffTimeOff;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class VetAvailabilityService
 {
@@ -24,22 +26,29 @@ class VetAvailabilityService
         })->values();
     }
 
-    public function getSlotsForVet(int $vetId, string $date, int $defaultDuration = 30, ?int $branchId = null, bool $excludePast = true)
-    {
+    public function getSlotsForVet(
+        int $vetId,
+        string $date,
+        int $defaultDuration = 30,
+        ?int $branchId = null,
+        bool $excludePast = true,
+        int $minLeadMinutes = 0,
+        ?int $excludeAppointmentId = null
+    ) {
         $shifts = $this->getVetShifts($vetId, $date, $branchId);
         if ($shifts->isEmpty()) {
             return [];
         }
 
-        $appointments = $this->getVetAppointments($vetId, $date);
+        $appointments = $this->getVetAppointments($vetId, $date, $excludeAppointmentId);
+        $onlineReservations = $this->getActiveOnlineSlotReservations($vetId, $date);
         $timeOff = $this->getApprovedTimeOff($vetId, $date);
 
         if ($timeOff) {
             return [];
         }
 
-        $isToday = Carbon::parse($date)->isToday();
-        $now = now();
+        $cutoff = now()->addMinutes(max(0, $minLeadMinutes));
 
         $slots = [];
         foreach ($shifts as $shift) {
@@ -50,7 +59,7 @@ class VetAvailabilityService
                 $slotEnd = $start->copy()->addMinutes($defaultDuration);
                 $timeStr = $start->format('H:i');
 
-                if ($excludePast && $isToday && $start->lte($now)) {
+                if ($excludePast && $start->lte($cutoff)) {
                     $start->addMinutes($defaultDuration);
                     continue;
                 }
@@ -61,6 +70,14 @@ class VetAvailabilityService
                     $aptEnd = $aptStart->copy()->addMinutes($aptDuration);
                     return $start->lt($aptEnd) && $slotEnd->gt($aptStart);
                 });
+
+                if (!$hasConflict && $onlineReservations->isNotEmpty()) {
+                    $hasConflict = $onlineReservations->contains(function ($res) use ($date, $start, $slotEnd) {
+                        $resStart = Carbon::parse($date . ' ' . substr((string) $res->start_time, 0, 5));
+                        $resEnd = Carbon::parse($date . ' ' . substr((string) $res->end_time, 0, 5));
+                        return $start->lt($resEnd) && $slotEnd->gt($resStart);
+                    });
+                }
 
                 if (!$hasConflict) {
                     $slots[] = [
@@ -105,9 +122,16 @@ class VetAvailabilityService
         return !empty($this->getSlotsForVet($vetId, $date, $defaultDuration, $branchId));
     }
 
-    public function isSlotAvailable(int $vetId, string $date, string $time, int $duration = 30, ?int $branchId = null): bool
-    {
-        $slots = $this->getSlotsForVet($vetId, $date, $duration, $branchId);
+    public function isSlotAvailable(
+        int $vetId,
+        string $date,
+        string $time,
+        int $duration = 30,
+        ?int $branchId = null,
+        int $minLeadMinutes = 0,
+        ?int $excludeAppointmentId = null
+    ): bool {
+        $slots = $this->getSlotsForVet($vetId, $date, $duration, $branchId, true, $minLeadMinutes, $excludeAppointmentId);
         return collect($slots)->contains('time', $time);
     }
 
@@ -139,11 +163,25 @@ class VetAvailabilityService
         return $shifts;
     }
 
-    protected function getVetAppointments(int $vetId, string $date)
+    protected function getVetAppointments(int $vetId, string $date, ?int $excludeAppointmentId = null)
     {
-        return Appointment::where('vet_id', $vetId)
+        return Appointment::withoutGlobalScopes()
+            ->where('vet_id', $vetId)
             ->whereDate('date', $date)
             ->whereIn('status', ['scheduled', 'confirmed', 'in_progress', 'checked_in', 'waiting'])
+            ->when($excludeAppointmentId !== null, fn ($q) => $q->where('id', '!=', $excludeAppointmentId))
+            ->get();
+    }
+
+    protected function getActiveOnlineSlotReservations(int $vetId, string $date)
+    {
+        if (!Schema::hasTable('online_slot_reservations')) {
+            return collect();
+        }
+
+        return OnlineSlotReservation::activeUnexpired()
+            ->where('professional_id', $vetId)
+            ->whereDate('date', $date)
             ->get();
     }
 
@@ -151,8 +189,8 @@ class VetAvailabilityService
     {
         return StaffTimeOff::where('user_id', $vetId)
             ->where('status', 'approved')
-            ->where('start_date', '<=', $date)
-            ->where('end_date', '>=', $date)
+            ->whereDate('start_date', '<=', $date)
+            ->whereDate('end_date', '>=', $date)
             ->first();
     }
 

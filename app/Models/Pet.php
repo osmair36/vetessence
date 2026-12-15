@@ -20,10 +20,16 @@ class Pet extends Model
         });
     }
 
+    public const PORTAL_REVIEW_APPROVED = 'approved';
+    public const PORTAL_REVIEW_PENDING = 'pending_review';
+
     protected $fillable = [
         'name', 'species', 'breed', 'breed_default_id', 'gender', 'is_neutered', 'is_aggressive',
         'birth_date', 'weight', 'color', 'microchip_number', 'microchip_date', 'rg_number', 'rg_issuer',
-        'coat', 'size', 'is_active', 'notes', 'pathologies', 'surgical_history', 'photo', 'created_at_branch_id',
+        'coat', 'size', 'is_active', 'notes', 'portal_notes', 'pathologies', 'surgical_history',
+        'photo', 'created_at_branch_id',
+        'created_via_portal', 'portal_review_status', 'portal_reviewed_by', 'portal_reviewed_at',
+        'deactivated_by_tutor_at',
     ];
 
     protected $casts = [
@@ -33,12 +39,15 @@ class Pet extends Model
         'is_active' => 'boolean',
         'is_neutered' => 'boolean',
         'is_aggressive' => 'boolean',
+        'created_via_portal' => 'boolean',
+        'portal_reviewed_at' => 'datetime',
+        'deactivated_by_tutor_at' => 'datetime',
     ];
 
     public function tutors(): BelongsToMany
     {
         return $this->belongsToMany(Tutor::class, 'pet_tutor')
-            ->withPivot('is_primary', 'relationship');
+            ->withPivot('is_primary', 'relationship', 'can_edit');
     }
 
     public function tutor(): BelongsToMany
@@ -134,6 +143,51 @@ class Pet extends Model
     public function healthCertificates(): HasMany
     {
         return $this->hasMany(HealthCertificate::class);
+    }
+
+    public function portalReviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'portal_reviewed_by');
+    }
+
+    public function isPendingPortalReview(): bool
+    {
+        return ($this->portal_review_status ?? self::PORTAL_REVIEW_APPROVED) === self::PORTAL_REVIEW_PENDING;
+    }
+
+    public function getLatestWeightAttribute(): ?float
+    {
+        if ($this->relationLoaded('weightRecords') && $this->weightRecords->isNotEmpty()) {
+            $latest = $this->weightRecords->sortByDesc(fn ($r) => ($r->measurement_date?->format('Y-m-d') ?? '0000-00-00') . '-' . str_pad((string) $r->id, 10, '0', STR_PAD_LEFT))->first();
+            if ($latest && $latest->weight !== null) {
+                return (float) $latest->weight;
+            }
+        }
+
+        return $this->weight !== null ? (float) $this->weight : null;
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        if (!$this->photo) {
+            return null;
+        }
+
+        if (str_starts_with($this->photo, 'private:')) {
+            if (\Illuminate\Support\Facades\Auth::guard('tutor')->check()) {
+                return route('portal.pets.photo', $this->id);
+            }
+            if (\Illuminate\Support\Facades\Auth::guard('web')->check()) {
+                return route('pets.photo', $this->id);
+            }
+            return null;
+        }
+
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($this->photo)) {
+            return asset('storage/' . $this->photo);
+        }
+
+        return null;
     }
 
     public static function translateSpecies(?string $species): string

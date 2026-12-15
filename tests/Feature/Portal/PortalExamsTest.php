@@ -5,12 +5,12 @@ namespace Tests\Feature\Portal;
 use App\Models\Tutor;
 use App\Models\Pet;
 use App\Models\Exam;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PortalExamsTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_index_shows_tutor_exams()
     {

@@ -28,11 +28,8 @@ class RedirectIfAuthenticated
                     return redirect()->route('portal.dashboard');
                 }
                 if (Auth::guard($guard)->user()->hasRole('tutor')) {
-                    $tutor = Tutor::where('user_id', Auth::guard($guard)->id())->first();
-                    if ($tutor) {
-                        Auth::guard('tutor')->login($tutor);
-                    }
-                    return redirect()->route('portal.dashboard');
+                    Auth::guard($guard)->logout();
+                    return redirect()->route('portal.login');
                 }
                 return redirect(RouteServiceProvider::HOME);
             }

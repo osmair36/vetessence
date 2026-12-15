@@ -43,7 +43,7 @@
                     },
     "repository":  {
                        "type":  "git",
-                       "url":  "git+https://hectordufau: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@github.com/hectordufau/vetessence.git"
+                       "url":  "git+https://github.com/osmair36/vetessence.git"
                    },
     "keywords":  [
 
@@ -52,7 +52,7 @@
     "license":  "ISC",
     "type":  "commonjs",
     "bugs":  {
-                 "url":  "https://github.com/hectordufau/vetessence/issues"
+                 "url":  "https://github.com/osmair36/vetessence/issues"
              },
-    "homepage":  "https://github.com/hectordufau/vetessence#readme"
+    "homepage":  "https://github.com/osmair36/vetessence#readme"
 }

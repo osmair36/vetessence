@@ -5,12 +5,12 @@ namespace Tests\Feature\Portal;
 use App\Models\Tutor;
 use App\Models\Pet;
 use App\Models\MedicalRecord;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PortalMedicalRecordsTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     private function createPetForTutor(Tutor $tutor): Pet
     {

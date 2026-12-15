@@ -448,4 +448,52 @@ class PetExamResultController extends Controller
             ])->values(),
         ]);
     }
+
+    /**
+     * Libera ou revoga explicitamente a visualização de um exame e seus PDFs no Portal do Tutor.
+     */
+    public function togglePortalShare(Request $request, Pet $pet, PetExamResult $examResult): RedirectResponse
+    {
+        $this->authorize('update', $examResult);
+        abort_unless((int) $examResult->pet_id === (int) $pet->id, 404);
+
+        $old = (bool) $examResult->shared_with_tutor;
+        $new = $request->has('shared_with_tutor') ? $request->boolean('shared_with_tutor') : !$old;
+
+        $examResult->forceFill([
+            'shared_with_tutor' => $new,
+            'updated_by' => auth()->id(),
+        ])->save();
+
+        $this->service->safeAuditLog($examResult, 'exam_result_portal_share_toggled', [
+            'shared_with_tutor' => $old,
+        ], [
+            'shared_with_tutor' => $new,
+            'exam_name' => $examResult->exam_name,
+        ]);
+
+        if ($new && !$old) {
+            $portalNotifier = app(\App\Services\Portal\PortalNotificationService::class);
+            foreach ($pet->tutors()->get() as $tutor) {
+                $portalNotifier->notify(
+                    $tutor,
+                    \App\Models\TutorNotification::CATEGORY_EXAM,
+                    'Novo resultado de exame disponível',
+                    "O exame \"{$examResult->exam_name}\" de {$pet->name} já está disponível para consulta no Portal do Tutor.",
+                    [
+                        'pet_id' => $pet->id,
+                        'action_url' => route('portal.exams.index', ['pet_id' => $pet->id]),
+                        'action_label' => 'Ver exame',
+                        'idempotency_key' => "exam_shared:{$examResult->id}:tutor:{$tutor->id}",
+                    ]
+                );
+            }
+        }
+
+        $msg = $new
+            ? 'Exame liberado para visualização no Portal do Tutor.'
+            : 'Visualização do exame no Portal do Tutor foi revogada.';
+
+        return back()->with('success', $msg);
+    }
 }

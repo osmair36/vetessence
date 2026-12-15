@@ -29,9 +29,17 @@ class PetController extends Controller
             $query->where('species', $request->species);
         }
 
-        $pets = $query->orderBy('name')->paginate(20);
+        if ($request->portal_review_status === Pet::PORTAL_REVIEW_PENDING) {
+            $query->where('portal_review_status', Pet::PORTAL_REVIEW_PENDING);
+        }
 
-        return view('pets.index', compact('pets'));
+        $pendingPortalCount = Pet::where('portal_review_status', Pet::PORTAL_REVIEW_PENDING)->count();
+
+        $pets = $query->orderByRaw("CASE WHEN portal_review_status = 'pending_review' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->paginate(20);
+
+        return view('pets.index', compact('pets', 'pendingPortalCount'));
     }
 
     public function create()
@@ -254,5 +262,17 @@ class PetController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', 'Não foi possível excluir o pet: ' . $e->getMessage());
         }
+    }
+
+    public function photo(Pet $pet, \App\Services\Portal\PortalPetPhotoService $photoService)
+    {
+        return $photoService->streamResponse($pet);
+    }
+
+    public function approvePortal(Pet $pet, \App\Services\Portal\PortalPetService $portalPetService)
+    {
+        $portalPetService->approveByStaff($pet, auth()->user());
+
+        return back()->with('success', 'Cadastro do pet "' . $pet->name . '" validado com sucesso!');
     }
 }

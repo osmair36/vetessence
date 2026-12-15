@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers\Portal\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Services\Portal\TutorOtpService;
+use App\Services\Portal\TutorPortalAuditLogger;
+use App\Services\Portal\TutorSessionService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Validation\ValidationException;
+
+class OtpLoginController extends Controller
+{
+    public function __construct(
+        protected TutorOtpService $otp,
+        protected TutorSessionService $sessions,
+        protected TutorPortalAuditLogger $audit
+    ) {}
+
+    public function create()
+    {
+        if (Auth::guard('tutor')->check()) {
+            return redirect()->route('portal.dashboard');
+        }
+
+        return view('portal.auth.login');
+    }
+
+    public function requestCode(Request $request)
+    {
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:30'],
+        ], [
+            'phone.required' => 'Informe o número do seu WhatsApp cadastrado.',
+        ]);
+
+        $result = $this->otp->request($data['phone'], (string) $request->ip());
+
+        if ($result->isRateLimited()) {
+            return back()
+                ->withInput($request->only('phone'))
+                ->withErrors(['phone' => $result->message]);
+        }
+
+        if ($result->isDeliveryFailed()) {
+            return back()
+                ->withInput($request->only('phone'))
+                ->withErrors(['phone' => $result->message]);
+        }
+
+        return back()
+            ->withInput($request->only('phone'))
+            ->with([
+                'otp_sent' => $result->message,
+                'otp_phone' => $data['phone'],
+                'otp_masked_phone' => $result->maskedPhone,
+                'otp_retry_after' => $result->retryAfterSeconds,
+            ]);
+    }
+
+    public function verify(Request $request)
+    {
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:30'],
+            'code' => ['required', 'digits:6'],
+        ], [
+            'phone.required' => 'Informe o número do seu WhatsApp cadastrado.',
+            'code.required' => 'Informe o código de 6 dígitos recebido no WhatsApp.',
+            'code.digits' => 'O código de acesso deve conter exatamente 6 dígitos numéricos.',
+        ]);
+
+        $tutor = $this->otp->verify($data['phone'], $data['code'], (string) $request->ip());
+        if (!$tutor) {
+            throw ValidationException::withMessages([
+                'code' => 'Não foi possível validar o código. Verifique os dígitos ou solicite um novo código.',
+            ]);
+        }
+
+        // Isolamento estrito: não manter sessão de equipe e de tutor simultaneamente no mesmo navegador.
+        if (Auth::guard('web')->check()) {
+            $recaller = Auth::guard('web')->getRecallerName();
+            Auth::guard('web')->logout();
+            Cookie::queue(Cookie::forget($recaller));
+        }
+
+        Auth::guard('tutor')->login($tutor);
+        $request->session()->regenerate();
+
+        $issued = $this->sessions->issue($tutor, $request);
+        $request->session()->put('tutor_portal_session_id', $issued['session']->id);
+
+        return redirect()
+            ->intended(route('portal.dashboard'))
+            ->withCookie($issued['cookie']);
+    }
+
+    public function destroy(Request $request)
+    {
+        $tutor = Auth::guard('tutor')->user();
+        $plainToken = $request->cookie($this->sessions->cookieName());
+
+        $this->sessions->revokeByPlainToken(
+            is_string($plainToken) ? $plainToken : null,
+            'logout',
+            $request->ip()
+        );
+
+        Auth::guard('tutor')->logout();
+        $request->session()->forget('tutor_portal_session_id');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $this->audit->log('portal_logout', $tutor, [], $request->ip());
+
+        return redirect()
+            ->route('portal.login')
+            ->withCookie($this->sessions->forgetCookie($request));
+    }
+}

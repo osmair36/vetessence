@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
     protected function registerGates()
     {
         Gate::before(function ($user, $ability) {
-            if ($user->hasRole(['super-admin', 'admin'])) {
+            if ($user instanceof \App\Models\User && $user->hasRole(['super-admin', 'admin'])) {
                 return true;
             }
         });

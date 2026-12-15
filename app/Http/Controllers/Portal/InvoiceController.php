@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\Invoice;
 use App\Models\PaymentGateway;
 use App\Services\PaymentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class InvoiceController extends Controller
 {
@@ -21,7 +23,9 @@ class InvoiceController extends Controller
 
     public function show($id, \Illuminate\Http\Request $request, PaymentService $paymentService)
     {
-        $invoice = Auth::guard('tutor')->user()->invoices()->findOrFail($id);
+        $tutor = Auth::guard('tutor')->user();
+        $invoice = Invoice::withoutGlobalScopes()->findOrFail($id);
+        abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         $hasPixPortal = false;
         if ($invoice->branch_id) {
@@ -68,7 +72,9 @@ class InvoiceController extends Controller
 
     public function checkout($id, PaymentService $paymentService)
     {
-        $invoice = Auth::guard('tutor')->user()->invoices()->findOrFail($id);
+        $tutor = Auth::guard('tutor')->user();
+        $invoice = Invoice::withoutGlobalScopes()->findOrFail($id);
+        abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         if ($invoice->status === 'paid') {
             return response()->json(['success' => false, 'message' => 'Fatura já foi paga.'], 400);
@@ -91,7 +97,9 @@ class InvoiceController extends Controller
 
     public function download($id)
     {
-        $invoice = Auth::guard('tutor')->user()->invoices()->with('items')->findOrFail($id);
+        $tutor = Auth::guard('tutor')->user();
+        $invoice = Invoice::withoutGlobalScopes()->with('items')->findOrFail($id);
+        abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         $filename = 'fatura-' . ($invoice->invoice_number ?? $invoice->id) . '.pdf';
 

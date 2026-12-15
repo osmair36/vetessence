@@ -60,6 +60,7 @@ class NotificationConfigController extends Controller
             'whatsapp_cloudapi_waba_id' => 'nullable|string|max:100',
             'whatsapp_cloudapi_use_templates' => 'nullable|in:0,1',
             'whatsapp_cloudapi_template_language' => 'nullable|string|max:20',
+            'whatsapp_otp_template' => 'nullable|string|max:120|regex:/^[a-zA-Z0-9_\-]*$/',
             'whatsapp_twilio_account_sid' => 'nullable|string|max:255',
             'whatsapp_twilio_auth_token' => 'nullable|string|max:255',
             'whatsapp_twilio_from_number' => 'nullable|string|max:50',

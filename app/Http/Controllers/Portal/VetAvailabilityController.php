@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\VetAvailabilityService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class VetAvailabilityController extends Controller
 {
@@ -17,12 +16,26 @@ class VetAvailabilityController extends Controller
 
     public function availableVets(Request $request)
     {
-        $request->validate([
-            'date' => 'required|date|after_or_equal:today',
-            'branch_id' => 'nullable|exists:branches,id',
+        $validator = Validator::make($request->all(), [
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
         ]);
 
-        $vets = $this->availabilityService->getAvailableVets($request->date, $request->branch_id);
+        if ($validator->fails()) {
+            return response()->json([
+                'vets' => [],
+                'message' => 'Informe uma data válida a partir de hoje.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $date = (string) $request->input('date');
+        $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
+        $minLead = max(0, (int) config('portal.appointments.min_lead_minutes', 60));
+
+        $vets = $this->availabilityService->getAvailableVets($date, $branchId)
+            ->filter(fn ($vet) => !empty($this->availabilityService->getSlotsForVet($vet->id, $date, 30, $branchId, true, $minLead)))
+            ->values();
 
         return response()->json([
             'vets' => $vets->map(function ($vet) {
@@ -37,34 +50,61 @@ class VetAvailabilityController extends Controller
 
     public function vetSlots(Request $request)
     {
-        $request->validate([
-            'vet_id' => 'required|exists:users,id',
-            'date' => 'required|date|after_or_equal:today',
+        $validator = Validator::make($request->all(), [
+            'vet_id' => ['required', 'integer', 'exists:users,id'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
+            'exclude_appointment_id' => ['nullable', 'integer'],
         ]);
 
-        $slots = $this->availabilityService->getSlotsForVet($request->vet_id, $request->date);
+        if ($validator->fails()) {
+            return response()->json([
+                'slots' => [],
+                'message' => 'Selecione um veterinário e uma data válida.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $minLead = max(0, (int) config('portal.appointments.min_lead_minutes', 60));
+        $duration = max(15, (int) config('portal.appointments.default_duration_minutes', 30));
+        $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
+        $excludeId = $request->filled('exclude_appointment_id') ? (int) $request->input('exclude_appointment_id') : null;
+
+        $slots = $this->availabilityService->getSlotsForVet(
+            (int) $request->input('vet_id'),
+            (string) $request->input('date'),
+            $duration,
+            $branchId,
+            true,
+            $minLead,
+            $excludeId
+        );
 
         return response()->json(['slots' => $slots]);
     }
 
     public function vetDates(Request $request)
     {
-        $request->validate(['vet_id' => 'required|exists:users,id']);
+        $validator = Validator::make($request->all(), ['vet_id' => ['required', 'integer', 'exists:users,id']]);
+        if ($validator->fails()) {
+            return response()->json(['dates' => []], 422);
+        }
 
-        $vet = User::find($request->vet_id);
-        if (!$vet || !$vet->where('is_active', true)->where(fn($q) => $q->whereHas('role', fn($q) => $q->where('slug', 'veterinario'))->orWhere('is_veterinarian', true))->exists()) {
+        $vet = User::find((int) $request->input('vet_id'));
+        if (!$vet || !$vet->is_active || !($vet->is_veterinarian || $vet->role?->slug === 'veterinario')) {
             return response()->json(['dates' => []]);
         }
 
         $start = today();
-        $end = today()->addDays(60);
+        $end = today()->addDays(max(7, (int) config('portal.appointments.max_advance_days', 60)));
+        $minLead = max(0, (int) config('portal.appointments.min_lead_minutes', 60));
 
         $shifts = $this->availabilityService->getVetShiftsForPeriod($vet->id, $start->toDateString(), $end->toDateString());
 
         $datesWithSlots = [];
         foreach ($shifts as $shift) {
             $dateStr = $shift->work_date->toDateString();
-            $slots = $this->availabilityService->getSlotsForVet($vet->id, $dateStr);
+            $slots = $this->availabilityService->getSlotsForVet($vet->id, $dateStr, 30, null, true, $minLead);
             if (!empty($slots)) {
                 $datesWithSlots[] = [
                     'date' => $dateStr,

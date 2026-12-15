@@ -25,6 +25,7 @@ class Prescription extends Model
         'medication', 'dosage', 'unit', 'frequency', 'duration', 'route', 'instructions',
         'created_by', 'notes', 'verification_hash', 'verified_at',
         'content_hash', 'digital_signature', 'signed_at', 'branch_id',
+        'shared_with_tutor',
     ];
 
     protected $casts = [
@@ -33,6 +34,7 @@ class Prescription extends Model
         'verified_at' => 'datetime',
         'pet_snapshot' => 'array',
         'tutor_snapshot' => 'array',
+        'shared_with_tutor' => 'boolean',
     ];
 
     protected static function booted()
