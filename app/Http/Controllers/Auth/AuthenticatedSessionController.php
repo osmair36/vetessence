@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Tutor;
+use App\Models\TutorPortalSession;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,18 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request)
     {
         $request->authenticate();
+
+        // Trocar do Portal do Tutor para uma conta de equipe revoga o acesso persistente do tutor.
+        $tutorToken = $request->cookie('tutor_portal_session');
+        if (is_string($tutorToken) && $tutorToken !== '') {
+            TutorPortalSession::where('token_hash', hash('sha256', $tutorToken))
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+            Cookie::queue(Cookie::forget('tutor_portal_session'));
+        }
+        if (Auth::guard('tutor')->check()) {
+            Auth::guard('tutor')->logout();
+        }
 
         $request->session()->regenerate();
 
