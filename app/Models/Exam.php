@@ -11,14 +11,21 @@ class Exam extends Model
 {
     use HasFactory, BranchScoped;
 
+    protected $attributes = [
+        'shared_with_tutor' => false,
+    ];
+
     protected $fillable = [
         'pet_id', 'appointment_id', 'vet_id', 'type', 'status',
-        'requested_date', 'result_date', 'result_file', 'result', 'lab_name', 'notes', 'branch_id'
+        'requested_date', 'result_date', 'result_file', 'result', 'lab_name', 'notes', 'branch_id',
+        'shared_with_tutor', 'shared_at', 'shared_by',
     ];
 
     protected $casts = [
         'requested_date' => 'date',
         'result_date' => 'date',
+        'shared_with_tutor' => 'boolean',
+        'shared_at' => 'datetime',
     ];
 
     public function pet(): BelongsTo

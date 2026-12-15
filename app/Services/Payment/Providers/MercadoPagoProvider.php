@@ -67,7 +67,52 @@ class MercadoPagoProvider implements PaymentGatewayProvider
             return $this->apiVerifyWebhook($transactionId, $payload);
         }
 
-        return $this->simulatedVerifyWebhook($transactionId, $payload);
+        // Segurança (Fase 1): nunca simular aprovação de pagamento em webhook sem credenciais reais válidas.
+        Log::warning('MercadoPago: webhook rejeitado porque o gateway não possui credenciais configuradas.', [
+            'gateway_id' => $gateway->id,
+        ]);
+
+        return null;
+    }
+
+    /**
+     * Valida assinatura criptográfica HMAC-SHA256 do webhook Mercado Pago quando webhook_secret estiver configurado.
+     */
+    public function verifyWebhookSignature(\Illuminate\Http\Request $request, PaymentGateway $gateway): bool
+    {
+        $secret = trim((string) ($gateway->webhook_secret ?? ''));
+        if ($secret === '') {
+            return true;
+        }
+
+        $signatureHeader = trim((string) $request->header('x-signature', ''));
+        if ($signatureHeader === '') {
+            return false;
+        }
+
+        // Formato oficial Mercado Pago: "ts=...,v1=..."
+        $parts = [];
+        foreach (explode(',', $signatureHeader) as $segment) {
+            $kv = explode('=', trim($segment), 2);
+            if (count($kv) === 2) {
+                $parts[trim($kv[0])] = trim($kv[1]);
+            }
+        }
+
+        if (!empty($parts['ts']) && !empty($parts['v1'])) {
+            $dataId = (string) ($request->input('data.id') ?? $request->query('data.id', ''));
+            $requestId = (string) $request->header('x-request-id', '');
+            $manifest = "id:{$dataId};request-id:{$requestId};ts:{$parts['ts']};";
+            $expected = hash_hmac('sha256', $manifest, $secret);
+
+            return hash_equals($expected, $parts['v1']);
+        }
+
+        // Fallback seguro: HMAC direto sobre o corpo bruto da requisição
+        $cleanSig = preg_replace('/^sha256=/i', '', $signatureHeader) ?? $signatureHeader;
+        $expectedRaw = hash_hmac('sha256', (string) $request->getContent(), $secret);
+
+        return hash_equals($expectedRaw, $cleanSig);
     }
 
     public static function supportedChannels(): array

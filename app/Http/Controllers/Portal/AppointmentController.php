@@ -28,7 +28,7 @@ class AppointmentController extends Controller
             $petIds = $petIds->filter(fn ($id) => (int) $id === $selectedPetId)->values();
         }
 
-        $upcoming = Appointment::withoutGlobalScopes()
+        $upcoming = Appointment::withoutBranch()
             ->with(['pet', 'vet', 'branch'])
             ->whereIn('pet_id', $petIds)
             ->where('date', '>=', today())
@@ -37,7 +37,7 @@ class AppointmentController extends Controller
             ->orderBy('time')
             ->get();
 
-        $past = Appointment::withoutGlobalScopes()
+        $past = Appointment::withoutBranch()
             ->with(['pet', 'vet', 'branch'])
             ->whereIn('pet_id', $petIds)
             ->where(function ($q) {
@@ -55,7 +55,7 @@ class AppointmentController extends Controller
     public function show($id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $appointment = Appointment::withoutGlobalScopes()
+        $appointment = Appointment::withoutBranch()
             ->with(['pet', 'vet', 'branch'])
             ->findOrFail($id);
 
@@ -138,7 +138,7 @@ class AppointmentController extends Controller
     public function confirm(Request $request, $id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $appointment = Appointment::withoutGlobalScopes()->findOrFail($id);
+        $appointment = Appointment::withoutBranch()->findOrFail($id);
 
         abort_unless(Gate::forUser($tutor)->allows('confirm', $appointment), 404);
 
@@ -152,7 +152,7 @@ class AppointmentController extends Controller
     public function reschedule(Request $request, $id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $appointment = Appointment::withoutGlobalScopes()->findOrFail($id);
+        $appointment = Appointment::withoutBranch()->findOrFail($id);
 
         abort_unless(Gate::forUser($tutor)->allows('reschedule', $appointment), 404);
 
@@ -177,7 +177,7 @@ class AppointmentController extends Controller
     public function cancel(Request $request, $id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $appointment = Appointment::withoutGlobalScopes()->findOrFail($id);
+        $appointment = Appointment::withoutBranch()->findOrFail($id);
 
         abort_unless(Gate::forUser($tutor)->allows('cancel', $appointment), 404);
 

@@ -2,11 +2,12 @@
 
 namespace App\Services\Portal;
 
+use App\Jobs\DispatchPortalExternalNotificationJob;
 use App\Models\NotificationLog;
 use App\Models\Tutor;
 use App\Models\TutorNotification;
-use App\Services\Notification\NotificationChannel;
 use App\Services\Notification\NotificationService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 
 class PortalNotificationService
@@ -59,68 +60,42 @@ class PortalNotificationService
             return null;
         }
 
-        $deliveredChannels = ['portal'];
-
-        // Envio opcional via WhatsApp (somente com consentimento explícito LGPD + notify_whatsapp)
-        if (!empty($options['send_whatsapp']) && $tutor->canReceiveAutoWhatsApp() && ($tutor->notify_whatsapp ?? true)) {
-            $waPhone = $tutor->normalizedWhatsAppPhone();
-            if ($waPhone) {
-                $waMessage = "*{$title}*\n\n{$body}";
-                $result = $this->channels->send(NotificationChannel::WhatsApp, $waPhone, $waMessage);
-
-                $this->logChannelAttempt(
-                    $tutor,
-                    $options['pet_id'] ?? null,
-                    $options['branch_id'] ?? $tutor->created_at_branch_id,
-                    'portal_' . $category,
-                    'whatsapp',
-                    $waPhone,
-                    $waMessage,
-                    $result->success ? 'sent' : 'failed',
-                    $result->error,
-                    $idempotencyKey ? $idempotencyKey . ':wa' : null
-                );
-
-                if ($result->success) {
-                    $deliveredChannels[] = 'whatsapp';
+        try {
+            $notification = TutorNotification::create([
+                'tutor_id' => $tutor->id,
+                'pet_id' => $options['pet_id'] ?? null,
+                'category' => $category,
+                'title' => mb_substr($title, 0, 180),
+                'body' => $body,
+                'action_url' => $options['action_url'] ?? null,
+                'action_label' => $options['action_label'] ?? null,
+                'channel_summary' => 'portal',
+                'idempotency_key' => $idempotencyKey,
+                'metadata' => $options['metadata'] ?? null,
+            ]);
+        } catch (QueryException $e) {
+            if ($idempotencyKey !== null) {
+                $existing = TutorNotification::where('idempotency_key', $idempotencyKey)->first();
+                if ($existing) {
+                    return $existing;
                 }
             }
+            throw $e;
         }
 
-        // Envio opcional via E-mail (somente se autorizado pelo tutor e com e-mail válido)
-        if (!empty($options['send_email']) && ($tutor->notify_email ?? false) && !empty($tutor->email)) {
-            $result = $this->channels->send(NotificationChannel::Email, $tutor->email, $body, $title);
+        $wantsWhatsApp = !empty($options['send_whatsapp']) && $tutor->canReceiveAutoWhatsApp() && ($tutor->notify_whatsapp ?? true);
+        $wantsEmail = !empty($options['send_email']) && ($tutor->notify_email ?? false) && !empty($tutor->email);
 
-            $this->logChannelAttempt(
-                $tutor,
-                $options['pet_id'] ?? null,
-                $options['branch_id'] ?? $tutor->created_at_branch_id,
-                'portal_' . $category,
-                'email',
-                $tutor->email,
-                $body,
-                $result->success ? 'sent' : 'failed',
-                $result->error,
-                $idempotencyKey ? $idempotencyKey . ':email' : null
+        if ($wantsWhatsApp || $wantsEmail) {
+            DispatchPortalExternalNotificationJob::dispatch(
+                $notification->id,
+                $wantsWhatsApp,
+                $wantsEmail,
+                $options['branch_id'] ?? $tutor->created_at_branch_id
             );
-
-            if ($result->success) {
-                $deliveredChannels[] = 'email';
-            }
         }
 
-        return TutorNotification::create([
-            'tutor_id' => $tutor->id,
-            'pet_id' => $options['pet_id'] ?? null,
-            'category' => $category,
-            'title' => mb_substr($title, 0, 180),
-            'body' => $body,
-            'action_url' => $options['action_url'] ?? null,
-            'action_label' => $options['action_label'] ?? null,
-            'channel_summary' => implode(',', $deliveredChannels),
-            'idempotency_key' => $idempotencyKey,
-            'metadata' => $options['metadata'] ?? null,
-        ]);
+        return $notification->fresh();
     }
 
     public function unreadCount(Tutor $tutor): int

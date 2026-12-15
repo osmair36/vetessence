@@ -36,7 +36,8 @@ class ExamController extends Controller
         $examResults = collect();
         $linkedLegacyIds = [];
         if (Schema::hasTable('pet_exam_results') && $petIds->isNotEmpty()) {
-            $examResults = PetExamResult::withoutGlobalScopes()
+            // Usa withoutBranch() (preservando SoftDeletes para nunca expor exames arquivados/excluídos).
+            $examResults = PetExamResult::withoutBranch()
                 ->with(['pet', 'requestingVet', 'currentAttachments'])
                 ->whereIn('pet_id', $petIds)
                 ->where('shared_with_tutor', true)
@@ -51,13 +52,18 @@ class ExamController extends Controller
             }
         }
 
-        $exams = Exam::withoutGlobalScopes()
-            ->with('pet')
-            ->whereIn('pet_id', $petIds)
-            ->when(!empty($linkedLegacyIds), fn ($q) => $q->whereNotIn('id', $linkedLegacyIds))
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->get();
+        // Exames legados somente aparecem quando explicitamente publicados (shared_with_tutor = true).
+        $exams = collect();
+        if (Schema::hasColumn('exams', 'shared_with_tutor') && $petIds->isNotEmpty()) {
+            $exams = Exam::withoutBranch()
+                ->with('pet')
+                ->whereIn('pet_id', $petIds)
+                ->where('shared_with_tutor', true)
+                ->when(!empty($linkedLegacyIds), fn ($q) => $q->whereNotIn('id', $linkedLegacyIds))
+                ->orderByDesc('date')
+                ->orderByDesc('id')
+                ->get();
+        }
 
         return view('portal.exams.index', compact(
             'examResults',

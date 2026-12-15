@@ -235,6 +235,11 @@ class PaymentService
                 return ['success' => false, 'unauthorized' => true, 'message' => 'Webhook PIX inválido ou assinatura não autorizada.'];
             }
         } else {
+            if (trim((string) ($gateway->webhook_secret ?? '')) !== '' && method_exists($provider, 'verifyWebhookSignature')) {
+                if (!$request || !$provider->verifyWebhookSignature($request, $gateway)) {
+                    return ['success' => false, 'unauthorized' => true, 'message' => 'Assinatura do webhook inválida ou ausente.'];
+                }
+            }
             $data = $provider->verifyWebhook($payload, $gateway);
         }
 
@@ -287,7 +292,7 @@ class PaymentService
 
         // Se a fatura estiver vinculada a um Pedido Online, delega o tratamento atômico (incluindo pagamento atrasado)
         if (class_exists(\App\Models\OnlineOrder::class) && \Illuminate\Support\Facades\Schema::hasTable('online_orders')) {
-            $onlineOrder = \App\Models\OnlineOrder::withoutGlobalScopes()
+            $onlineOrder = \App\Models\OnlineOrder::query()
                 ->where('invoice_id', $invoice->id)
                 ->first();
 
@@ -298,24 +303,35 @@ class PaymentService
         }
 
         if ($data['status'] === 'paid') {
-            if ($invoice->status === 'paid') {
+            $outcome = \Illuminate\Support\Facades\DB::transaction(function () use ($invoice, $data) {
+                $locked = Invoice::withoutBranch()->lockForUpdate()->findOrFail($invoice->id);
+                if ($locked->status === 'paid') {
+                    return ['idempotent' => true, 'invoice' => $locked];
+                }
+
+                $locked->update([
+                    'status' => 'paid',
+                    'paid_at' => $data['paid_at'] ?: now(),
+                    'gateway_status' => $data['gateway_status'],
+                    'gateway_paid_at' => $data['paid_at'] ?: now(),
+                    'payment_method' => $data['payment_method'] ?? 'cartao_credito',
+                ]);
+
+                return ['idempotent' => false, 'invoice' => $locked->fresh()];
+            });
+
+            if ($outcome['idempotent']) {
                 return [
                     'success' => true,
                     'idempotent' => true,
                     'message' => 'Webhook duplicado ignorado: fatura já paga.',
                     'invoice_id' => $invoice->id,
-                    'new_status' => $invoice->status,
+                    'new_status' => $outcome['invoice']->status,
                 ];
             }
 
-            $invoice->update([
-                'status' => 'paid',
-                'paid_at' => $data['paid_at'] ?: now(),
-                'gateway_status' => $data['gateway_status'],
-                'gateway_paid_at' => $data['paid_at'] ?: now(),
-                'payment_method' => $data['payment_method'] ?? 'cartao_credito',
-            ]);
-            \App\Events\InvoicePaid::dispatch($invoice->fresh());
+            $invoice = $outcome['invoice'];
+            \App\Events\InvoicePaid::dispatch($invoice);
         } elseif ($data['status'] === 'cancelled' && $invoice->status !== 'cancelled') {
             $invoice->update([
                 'status' => 'cancelled',

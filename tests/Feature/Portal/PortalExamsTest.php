@@ -17,12 +17,12 @@ class PortalExamsTest extends TestCase
         $tutor = Tutor::factory()->create();
         $pet = Pet::factory()->create();
         $pet->tutors()->attach($tutor->id);
-        Exam::factory()->create(['pet_id' => $pet->id, 'type' => 'Ultrassom']);
+        Exam::factory()->create(['pet_id' => $pet->id, 'type' => 'Ultrassom', 'shared_with_tutor' => true]);
 
         $other = Tutor::factory()->create();
         $otherPet = Pet::factory()->create();
         $otherPet->tutors()->attach($other->id);
-        Exam::factory()->create(['pet_id' => $otherPet->id, 'type' => 'Raio-X']);
+        Exam::factory()->create(['pet_id' => $otherPet->id, 'type' => 'Raio-X', 'shared_with_tutor' => true]);
 
         $this->actingAs($tutor, 'tutor')->get(route('portal.exams.index'))
             ->assertOk()

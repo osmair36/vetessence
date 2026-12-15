@@ -21,6 +21,7 @@ class AuthServiceProvider extends ServiceProvider
         \App\Models\MedicalRecord::class => \App\Policies\MedicalRecordPolicy::class,
         \App\Models\Prescription::class => \App\Policies\PrescriptionPolicy::class,
         \App\Models\HealthCertificate::class => \App\Policies\HealthCertificatePolicy::class,
+        \App\Models\Exam::class => \App\Policies\ExamPolicy::class,
         \App\Models\PetExamResult::class => \App\Policies\PetExamResultPolicy::class,
         \App\Models\PetExamAttachment::class => \App\Policies\PetExamAttachmentPolicy::class,
     ];

@@ -19,7 +19,7 @@ use App\Http\Controllers\Api\ZoonoticDiseaseController;
 
 Route::prefix('v1')->group(function () {
     // Public Routes
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     // Lab Equipment (no auth - equipment posts results via webhook)
     Route::post('/lab-equipment/{integrationId}/receive', [\App\Http\Controllers\Api\LabEquipmentController::class, 'receive']);
     Route::get('/lab-equipment/{integrationId}/status', [\App\Http\Controllers\Api\LabEquipmentController::class, 'status']);
@@ -99,4 +99,5 @@ Route::post('/webhooks/nfse/{branch}', \App\Http\Controllers\Api\NfseWebhookCont
 
 // Payment Gateway Webhook (no auth - called by gateway provider)
 Route::post('/payments/webhook/{gateway}', [\App\Http\Controllers\Api\PaymentWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1')
     ->name('api.payments.webhook');

@@ -5,8 +5,11 @@ namespace App\Services\Portal;
 use App\Models\Appointment;
 use App\Models\OnlineSlotReservation;
 use App\Models\Tutor;
+use App\Models\User;
 use App\Services\VetAvailabilityService;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -59,36 +62,57 @@ class PortalAppointmentService
 
         $this->validateBookingWindow($date, $time);
 
-        $appointment = DB::transaction(function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
-            if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes())) {
-                throw ValidationException::withMessages([
-                    'time' => 'Este horário não está mais disponível. Por favor, selecione outro horário.',
-                ]);
-            }
+        $lockKey = "portal-slot:{$vetId}:{$date}";
+        try {
+            $appointment = Cache::lock($lockKey, 10)->block(5, function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
+                return DB::transaction(function () use ($data, $pet, $vetId, $branchId, $date, $time, $duration) {
+                    // Serializa leituras/escritas concorrentes para o mesmo veterinário
+                    User::whereKey($vetId)->lockForUpdate()->first();
 
-            // Verificação explícita transacional contra conflito concorrente
-            if ($this->hasOverlap($vetId, $date, $time, $duration)) {
+                    if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes())) {
+                        throw ValidationException::withMessages([
+                            'time' => 'Este horário não está mais disponível. Por favor, selecione outro horário.',
+                        ]);
+                    }
+
+                    // Verificação explícita transacional contra conflito concorrente (sobreposição parcial ou total)
+                    if ($this->hasOverlap($vetId, $date, $time, $duration)) {
+                        throw ValidationException::withMessages([
+                            'time' => 'Este horário acabou de ser reservado. Por favor, escolha outro horário.',
+                        ]);
+                    }
+
+                    $allowedTypes = array_keys((array) config('portal.appointments.allowed_types', ['consulta' => 'Consulta']));
+                    $type = in_array($data['type'] ?? 'consulta', $allowedTypes, true) ? (string) $data['type'] : 'consulta';
+
+                    $attributes = [
+                        'pet_id' => $pet->id,
+                        'vet_id' => $vetId,
+                        'branch_id' => $branchId,
+                        'date' => $date,
+                        'time' => $time,
+                        'duration' => $duration,
+                        'type' => $type,
+                        'reason' => trim((string) ($data['reason'] ?? '')) ?: 'Agendamento pelo Portal do Tutor',
+                        'status' => 'scheduled',
+                        'booked_via_portal' => true,
+                    ];
+
+                    if (Schema::hasColumn('appointments', 'slot_lock_key')) {
+                        $attributes['slot_lock_key'] = Appointment::buildSlotLockKey($vetId, $date, $time);
+                    }
+
+                    return Appointment::create($attributes);
+                });
+            });
+        } catch (QueryException $e) {
+            if ($this->isSlotUniqueViolation($e)) {
                 throw ValidationException::withMessages([
                     'time' => 'Este horário acabou de ser reservado. Por favor, escolha outro horário.',
                 ]);
             }
-
-            $allowedTypes = array_keys((array) config('portal.appointments.allowed_types', ['consulta' => 'Consulta']));
-            $type = in_array($data['type'] ?? 'consulta', $allowedTypes, true) ? (string) $data['type'] : 'consulta';
-
-            return Appointment::create([
-                'pet_id' => $pet->id,
-                'vet_id' => $vetId,
-                'branch_id' => $branchId,
-                'date' => $date,
-                'time' => $time,
-                'duration' => $duration,
-                'type' => $type,
-                'reason' => trim((string) ($data['reason'] ?? '')) ?: 'Agendamento pelo Portal do Tutor',
-                'status' => 'scheduled',
-                'booked_via_portal' => true,
-            ]);
-        });
+            throw $e;
+        }
 
         $this->audit->log('portal_appointment_booked', $tutor, [
             'appointment_id' => $appointment->id,
@@ -157,29 +181,49 @@ class PortalAppointmentService
         $oldDate = $appointment->date?->toDateString();
         $oldTime = $appointment->time?->format('H:i');
 
-        DB::transaction(function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
-            if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes(), $appointment->id)) {
-                throw ValidationException::withMessages([
-                    'time' => 'O novo horário selecionado não está disponível. Escolha outro horário.',
-                ]);
-            }
+        $lockKey = "portal-slot:{$vetId}:{$date}";
+        try {
+            Cache::lock($lockKey, 10)->block(5, function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
+                DB::transaction(function () use ($appointment, $vetId, $branchId, $date, $time, $duration) {
+                    User::whereKey($vetId)->lockForUpdate()->first();
 
-            if ($this->hasOverlap($vetId, $date, $time, $duration, $appointment->id)) {
+                    if (!$this->availability->isSlotAvailable($vetId, $date, $time, $duration, $branchId, $this->minLeadMinutes(), $appointment->id)) {
+                        throw ValidationException::withMessages([
+                            'time' => 'O novo horário selecionado não está disponível. Escolha outro horário.',
+                        ]);
+                    }
+
+                    if ($this->hasOverlap($vetId, $date, $time, $duration, $appointment->id)) {
+                        throw ValidationException::withMessages([
+                            'time' => 'O novo horário acabou de ser ocupado. Escolha outro horário.',
+                        ]);
+                    }
+
+                    $updateData = [
+                        'vet_id' => $vetId,
+                        'branch_id' => $branchId,
+                        'date' => $date,
+                        'time' => $time,
+                        'status' => 'scheduled',
+                        'portal_confirmed_at' => null,
+                        'rescheduled_at' => now(),
+                    ];
+
+                    if (Schema::hasColumn('appointments', 'slot_lock_key')) {
+                        $updateData['slot_lock_key'] = Appointment::buildSlotLockKey($vetId, $date, $time);
+                    }
+
+                    $appointment->forceFill($updateData)->save();
+                });
+            });
+        } catch (QueryException $e) {
+            if ($this->isSlotUniqueViolation($e)) {
                 throw ValidationException::withMessages([
                     'time' => 'O novo horário acabou de ser ocupado. Escolha outro horário.',
                 ]);
             }
-
-            $appointment->forceFill([
-                'vet_id' => $vetId,
-                'branch_id' => $branchId,
-                'date' => $date,
-                'time' => $time,
-                'status' => 'scheduled',
-                'portal_confirmed_at' => null,
-                'rescheduled_at' => now(),
-            ])->save();
-        });
+            throw $e;
+        }
 
         $this->audit->log('portal_appointment_rescheduled', $tutor, [
             'appointment_id' => $appointment->id,
@@ -209,11 +253,15 @@ class PortalAppointmentService
             ]);
         }
 
-        $appointment->forceFill([
+        $cancelData = [
             'status' => 'cancelled',
             'cancelled_by_tutor_at' => now(),
             'cancellation_reason' => mb_substr($cleanReason, 0, 255),
-        ])->save();
+        ];
+        if (Schema::hasColumn('appointments', 'slot_lock_key')) {
+            $cancelData['slot_lock_key'] = null;
+        }
+        $appointment->forceFill($cancelData)->save();
 
         $this->audit->log('portal_appointment_cancelled', $tutor, [
             'appointment_id' => $appointment->id,
@@ -250,7 +298,7 @@ class PortalAppointmentService
         $slotStart = Carbon::parse($date . ' ' . $time);
         $slotEnd = $slotStart->copy()->addMinutes($duration);
 
-        $existing = Appointment::withoutGlobalScopes()
+        $existing = Appointment::withoutBranch()
             ->where('vet_id', $vetId)
             ->whereDate('date', $date)
             ->whereIn('status', ['scheduled', 'confirmed', 'in_progress', 'checked_in', 'waiting'])
@@ -284,5 +332,14 @@ class PortalAppointmentService
         }
 
         return false;
+    }
+
+    protected function isSlotUniqueViolation(QueryException $e): bool
+    {
+        $msg = strtolower($e->getMessage());
+
+        return str_contains($msg, 'slot_lock_key')
+            || str_contains($msg, 'unique constraint')
+            || str_contains($msg, 'duplicate entry');
     }
 }
