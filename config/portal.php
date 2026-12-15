@@ -29,4 +29,11 @@ return [
         'otp_template_default' => env('PORTAL_WHATSAPP_OTP_TEMPLATE', 'tutor_login_otp'),
         'allow_secondary_phone' => (bool) env('PORTAL_OTP_ALLOW_SECONDARY_PHONE', true),
     ],
+
+    'pets' => [
+        'photo_disk' => 'private_pet_photos',
+        'photo_max_kb' => (int) env('PORTAL_PET_PHOTO_MAX_KB', 4096),
+        'photo_max_dimension' => (int) env('PORTAL_PET_PHOTO_MAX_DIM', 1024),
+        'photo_allowed_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
+    ],
 ];

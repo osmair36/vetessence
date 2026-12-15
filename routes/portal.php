@@ -39,7 +39,14 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
     Route::get('dashboard', [DashboardController::class, 'index'])->name('portal.dashboard');
 
     Route::get('pets', [PetController::class, 'index'])->name('portal.pets.index');
+    Route::get('pets/create', [PetController::class, 'create'])->name('portal.pets.create');
+    Route::post('pets', [PetController::class, 'store'])->name('portal.pets.store');
     Route::get('pets/{id}', [PetController::class, 'show'])->name('portal.pets.show');
+    Route::get('pets/{id}/edit', [PetController::class, 'edit'])->name('portal.pets.edit');
+    Route::put('pets/{id}', [PetController::class, 'update'])->name('portal.pets.update');
+    Route::post('pets/{id}/deactivate', [PetController::class, 'deactivate'])->name('portal.pets.deactivate');
+    Route::post('pets/{id}/reactivate', [PetController::class, 'reactivate'])->name('portal.pets.reactivate');
+    Route::get('pets/{id}/photo', [PetController::class, 'photo'])->name('portal.pets.photo');
 
     Route::get('appointments', [AppointmentController::class, 'index'])->name('portal.appointments.index');
     Route::get('appointments/create', [AppointmentController::class, 'create'])->name('portal.appointments.create');

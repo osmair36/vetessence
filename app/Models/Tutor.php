@@ -110,7 +110,7 @@ class Tutor extends Authenticatable
     public function pets(): BelongsToMany
     {
         return $this->belongsToMany(Pet::class, 'pet_tutor')
-            ->withPivot('is_primary', 'relationship');
+            ->withPivot('is_primary', 'relationship', 'can_edit');
     }
 
     public function primaryPets(): BelongsToMany

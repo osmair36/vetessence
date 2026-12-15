@@ -81,6 +81,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pets/{pet}/timeline', 'App\Http\Controllers\PatientTimelineController@index')->name('pets.timeline');
     Route::get('pets/{pet}/print', 'App\Http\Controllers\PetController@print')->name('pets.print');
     Route::get('pets/{pet}/pdf', 'App\Http\Controllers\PetController@pdf')->name('pets.pdf');
+    Route::get('pets/{pet}/photo', 'App\Http\Controllers\PetController@photo')->name('pets.photo');
+    Route::post('pets/{pet}/approve-portal', 'App\Http\Controllers\PetController@approvePortal')->name('pets.approve-portal');
 
     // Exames e Resultados em PDF na ficha do Pet (armazenamento privado, rotas autenticadas e autorizadas)
     Route::post('pets/{pet}/exam-results', [\App\Http\Controllers\PetExamResultController::class, 'store'])

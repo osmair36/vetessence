@@ -41,6 +41,12 @@ return [
             'visibility' => 'private',
         ],
 
+        'private_pet_photos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/pet-photos'),
+            'visibility' => 'private',
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

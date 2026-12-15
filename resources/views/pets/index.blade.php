@@ -11,6 +11,18 @@
         </div>
     </div>
     <div class="card-body">
+        @if(($pendingPortalCount ?? 0) > 0)
+            <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap mb-3">
+                <div>
+                    <i class="fas fa-mobile-alt mr-1"></i>
+                    <strong>{{ $pendingPortalCount }}</strong> pet(s) cadastrado(s) pelo tutor no Portal aguardando validação da clínica.
+                </div>
+                <a href="{{ route('pets.index', ['portal_review_status' => 'pending_review']) }}" class="btn btn-sm btn-outline-dark mt-1 mt-sm-0">
+                    <i class="fas fa-filter mr-1"></i> Filtrar pendentes
+                </a>
+            </div>
+        @endif
+
         <form method="GET" action="{{ route('pets.index') }}" class="mb-3">
             <div class="row">
                 <div class="col-md-5 mb-2">
@@ -58,10 +70,15 @@
                                 </div>
                             @endif
                             <div class="ml-2">
-                                <div class="font-weight-bold d-flex align-items-center">
+                                <div class="font-weight-bold d-flex align-items-center flex-wrap">
                                     {{ $pet->name }}
                                     @if($pet->is_aggressive)
                                         <span class="badge badge-danger ml-1" title="Animal Bravo / Cuidado no Manejo"><i class="fas fa-exclamation-triangle mr-1"></i>Bravo</span>
+                                    @endif
+                                    @if($pet->isPendingPortalReview())
+                                        <span class="badge badge-warning ml-1" title="Cadastrado pelo tutor no Portal — aguardando validação da clínica">
+                                            <i class="fas fa-mobile-alt mr-1"></i>Portal — Validar
+                                        </span>
                                     @endif
                                 </div>
                                 <small class="text-muted">
@@ -87,6 +104,14 @@
                         <a href="{{ route('pets.show', $pet) }}" class="btn btn-action btn-info" title="Visualizar">
                             <i class="fas fa-eye"></i>
                         </a>
+                        @if($pet->isPendingPortalReview())
+                            <form action="{{ route('pets.approve-portal', $pet) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-action btn-success" title="Validar cadastro feito pelo Portal">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </form>
+                        @endif
                         <button onclick="openEditModal({{ $pet->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
