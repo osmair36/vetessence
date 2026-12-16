@@ -1,44 +1,43 @@
 @extends('portal.layouts.app', ['title' => 'Minha Conta e Segurança'])
 
 @section('content')
-<div class="mb-6 portal-fade-in">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-3">
-                <i class="fas fa-user-shield" style="color: var(--brand-primary, #455e36)"></i>
-                Minha Conta e Segurança
-            </h1>
-            <p class="text-gray-500 mt-1">Gerencie seus dados de contato, endereço, WhatsApp de acesso e dispositivos conectados.</p>
-        </div>
-        <a href="{{ route('portal.preferences.edit') }}"
-           class="portal-btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
-            <i class="fas fa-sliders-h"></i>
-            Preferências LGPD
+<x-portal.page-header
+    kicker="Segurança & Privacidade"
+    title="Minha Conta e Segurança"
+    subtitle="Gerencie seus dados de contato, endereço, WhatsApp de acesso e dispositivos conectados."
+    icon="fa-user-shield"
+    :back-url="route('portal.dashboard')"
+    back-label="Início"
+>
+    <x-slot:actions>
+        <a href="{{ route('portal.preferences.edit') }}" class="portal-btn portal-btn-outline text-sm">
+            <i class="fas fa-sliders-h" aria-hidden="true"></i>
+            <span>Preferências LGPD</span>
         </a>
-    </div>
-</div>
+    </x-slot:actions>
+</x-portal.page-header>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     {{-- Coluna Principal: Dados Pessoais e Endereço --}}
     <div class="lg:col-span-2 space-y-6">
-        <div class="portal-card p-6 portal-fade-in">
-            <h2 class="portal-section-title">
-                <i class="fas fa-id-card"></i>
+        <section class="portal-card p-6 portal-fade-in" aria-labelledby="sec-dados">
+            <h2 id="sec-dados" class="portal-section-title">
+                <i class="fas fa-id-card" aria-hidden="true"></i>
                 Dados Cadastrais e Endereço
             </h2>
 
             {{-- Campos protegidos (somente leitura) --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-xl border border-gray-200">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 bg-[#FAF8F4] rounded-xl border border-[#E4DCCE]">
                 <div>
-                    <span class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nome Completo</span>
-                    <p class="text-base font-semibold text-gray-800 mt-1">{{ $tutor->name }}</p>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-[#5C6760]">Nome Completo</span>
+                    <p class="text-base font-bold text-[#163026] mt-1">{{ $tutor->name }}</p>
                 </div>
                 <div>
-                    <span class="block text-xs font-semibold uppercase tracking-wide text-gray-500">CPF</span>
-                    <p class="text-base font-semibold text-gray-800 mt-1">{{ $tutor->cpf ?: 'Não informado' }}</p>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-[#5C6760]">CPF</span>
+                    <p class="text-base font-bold text-[#163026] mt-1 portal-tabular">{{ $tutor->cpf ?: 'Não informado' }}</p>
                 </div>
-                <div class="sm:col-span-2 text-xs text-gray-500 flex items-center gap-2">
-                    <i class="fas fa-lock text-gray-400"></i>
+                <div class="sm:col-span-2 text-xs text-[#5C6760] flex items-center gap-2 pt-1 border-t border-[#E4DCCE]">
+                    <i class="fas fa-lock text-[#486B58]" aria-hidden="true"></i>
                     <span>Por segurança, nome e CPF só podem ser alterados presencialmente ou pela recepção da clínica.</span>
                 </div>
             </div>
@@ -67,9 +66,9 @@
                            class="portal-input" placeholder="Opcional">
                 </div>
 
-                <hr class="border-gray-200 my-4">
-                <h3 class="text-base font-bold text-gray-700 flex items-center gap-2">
-                    <i class="fas fa-map-marker-alt text-gray-500"></i>
+                <hr class="border-[#E4DCCE] my-5">
+                <h3 class="portal-display text-base font-semibold text-[#163026] flex items-center gap-2">
+                    <i class="fas fa-map-marker-alt text-[#486B58]" aria-hidden="true"></i>
                     Endereço Principal (usado em entregas e documentos)
                 </h3>
 
@@ -77,7 +76,7 @@
                     <div>
                         <label for="zipcode" class="portal-label">CEP</label>
                         <input id="zipcode" type="text" name="zipcode" value="{{ old('zipcode', $tutor->zipcode) }}"
-                               class="portal-input" placeholder="00000-000">
+                               class="portal-input portal-tabular" placeholder="00000-000">
                     </div>
                     <div class="sm:col-span-2">
                         <label for="address" class="portal-label">Logradouro</label>
@@ -118,53 +117,53 @@
                 </div>
 
                 <div class="pt-2 flex justify-end">
-                    <button type="submit" class="portal-btn text-white" style="background-color: var(--brand-primary, #455e36)" data-loading-text="Salvando...">
-                        <i class="fas fa-save"></i>
-                        Salvar Dados
+                    <button type="submit" class="portal-btn portal-btn-primary" data-loading-text="Salvando...">
+                        <i class="fas fa-save" aria-hidden="true"></i>
+                        <span>Salvar Dados</span>
                     </button>
                 </div>
             </form>
-        </div>
+        </section>
 
         {{-- Sessões Ativas --}}
-        <div class="portal-card p-6 portal-fade-in">
+        <section class="portal-card p-6 portal-fade-in" aria-labelledby="sec-sessoes">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                <h2 class="portal-section-title mb-0">
-                    <i class="fas fa-laptop-house"></i>
+                <h2 id="sec-sessoes" class="portal-section-title mb-0">
+                    <i class="fas fa-laptop-house" aria-hidden="true"></i>
                     Dispositivos e Sessões Ativas ({{ $activeSessions->count() }})
                 </h2>
                 @if($activeSessions->count() > 1)
                     <form method="POST" action="{{ route('portal.account.sessions.revoke-others') }}"
                           onsubmit="return confirm('Encerrar todas as outras sessões ativas em outros dispositivos?');">
                         @csrf
-                        <button type="submit" class="portal-btn bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-sm">
-                            <i class="fas fa-shield-alt"></i>
-                            Encerrar outras sessões
+                        <button type="submit" class="portal-btn portal-btn-secondary text-xs">
+                            <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                            <span>Encerrar outras sessões</span>
                         </button>
                     </form>
                 @endif
             </div>
 
-            <p class="text-sm text-gray-500 mb-4">
+            <p class="text-sm text-[#5C6760] mb-4">
                 Cada sessão permanece conectada por até 30 dias absolutos. Caso não reconheça algum acesso, encerre-o imediatamente.
             </p>
 
             @if($activeSessions->isEmpty())
-                <div class="p-4 bg-gray-50 rounded-xl text-sm text-gray-500">
+                <div class="p-4 bg-[#FAF8F4] border border-[#E4DCCE] rounded-xl text-sm text-[#5C6760]">
                     Nenhuma sessão persistente registrada no momento.
                 </div>
             @else
                 <div class="space-y-3">
                     @foreach($activeSessions as $sess)
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border {{ $sess['is_current'] ? 'border-green-300 bg-green-50/50' : 'border-gray-200 bg-gray-50' }}">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border {{ $sess['is_current'] ? 'border-[#C7DDD0] bg-[#E8EFEA]/60' : 'border-[#E4DCCE] bg-[#FAF8F4]' }}">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-semibold text-gray-800">{{ $sess['device_label'] }}</span>
+                                    <span class="font-bold text-[#163026]">{{ $sess['device_label'] }}</span>
                                     @if($sess['is_current'])
-                                        <span class="portal-badge bg-green-100 text-green-800">Este dispositivo</span>
+                                        <x-portal.status-badge tone="success">Este dispositivo</x-portal.status-badge>
                                     @endif
                                 </div>
-                                <p class="text-xs text-gray-500 mt-1">
+                                <p class="text-xs text-[#5C6760] mt-1 portal-tabular">
                                     IP: {{ $sess['ip_address'] }} ·
                                     Último uso: {{ $sess['last_used_at'] ? $sess['last_used_at']->format('d/m/Y H:i') : '-' }} ·
                                     Expira em: {{ $sess['expires_at'] ? $sess['expires_at']->format('d/m/Y') : '-' }}
@@ -174,93 +173,93 @@
                                   onsubmit="return confirm('{{ $sess['is_current'] ? 'Encerrar a sessão atual fará logout deste dispositivo. Continuar?' : 'Encerrar esta sessão?' }}');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 transition">
-                                    <i class="fas fa-times-circle mr-1"></i>
-                                    {{ $sess['is_current'] ? 'Sair deste' : 'Encerrar' }}
+                                <button type="submit" class="portal-btn text-xs px-3.5 min-h-[40px] bg-[#FBEAEA] text-[#9B2C2C] border border-[#F3CACA] hover:bg-[#9B2C2C] hover:text-white">
+                                    <i class="fas fa-times-circle" aria-hidden="true"></i>
+                                    <span>{{ $sess['is_current'] ? 'Sair deste' : 'Encerrar' }}</span>
                                 </button>
                             </form>
                         </div>
                     @endforeach
                 </div>
             @endif
-        </div>
+        </section>
     </div>
 
     {{-- Coluna Lateral: Alteração Segura de WhatsApp --}}
     <div class="space-y-6">
-        <div class="portal-card p-6 portal-fade-in">
-            <h2 class="portal-section-title">
-                <i class="fab fa-whatsapp text-green-600"></i>
+        <section class="portal-card p-6 portal-fade-in" aria-labelledby="sec-whatsapp">
+            <h2 id="sec-whatsapp" class="portal-section-title">
+                <i class="fab fa-whatsapp" aria-hidden="true"></i>
                 WhatsApp de Acesso
             </h2>
-            <p class="text-sm text-gray-600 mb-3">
-                Número atual: <strong class="text-gray-900">{{ $maskedPhone }}</strong>
+            <p class="text-sm text-[#5C6760] mb-3">
+                Número atual: <strong class="text-[#163026] portal-tabular">{{ $maskedPhone }}</strong>
             </p>
-            <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 mb-4">
-                <i class="fas fa-info-circle mr-1"></i>
+            <div class="p-3.5 bg-[#E8F1F5] border border-[#C8DDE8] rounded-xl text-xs text-[#1F546B] mb-4 leading-relaxed">
+                <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
                 Para alterar seu WhatsApp, enviaremos um código de 6 dígitos para o <strong>novo número</strong>. Ao confirmar, todas as sessões antigas serão encerradas automaticamente por segurança.
             </div>
 
             <form method="POST" action="{{ route('portal.account.phone.request') }}" class="space-y-3 mb-5">
                 @csrf
                 <div>
-                    <label for="new_phone" class="portal-label text-sm">Novo WhatsApp (com DDD)</label>
+                    <label for="new_phone" class="portal-label">Novo WhatsApp (com DDD)</label>
                     <input id="new_phone" type="tel" name="new_phone"
                            value="{{ old('new_phone', $pendingNewPhone) }}"
                            class="portal-input" placeholder="(44) 99999-9999" required>
                 </div>
-                <button type="submit" class="portal-btn w-full bg-green-600 hover:bg-green-700 text-white" data-loading-text="Enviando código...">
-                    <i class="fab fa-whatsapp"></i>
-                    Enviar Código para Novo Número
+                <button type="submit" class="portal-btn portal-btn-primary w-full text-sm" data-loading-text="Enviando código...">
+                    <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                    <span>Enviar Código para Novo Número</span>
                 </button>
             </form>
 
             @if($pendingNewPhone)
-                <hr class="border-gray-200 my-4">
+                <hr class="border-[#E4DCCE] my-4">
                 <form method="POST" action="{{ route('portal.account.phone.confirm') }}" class="space-y-3">
                     @csrf
                     <input type="hidden" name="new_phone" value="{{ $pendingNewPhone }}">
-                    <p class="text-xs text-gray-600">
-                        Código enviado para <strong>{{ $pendingMaskedPhone ?: $pendingNewPhone }}</strong>:
+                    <p class="text-xs text-[#5C6760]">
+                        Código enviado para <strong class="text-[#163026]">{{ $pendingMaskedPhone ?: $pendingNewPhone }}</strong>:
                     </p>
                     <div>
-                        <label for="otp_code" class="portal-label text-sm">Código de 6 dígitos</label>
+                        <label for="otp_code" class="portal-label">Código de 6 dígitos</label>
                         <input id="otp_code" type="text" name="code" inputmode="numeric" maxlength="6"
-                               class="portal-input text-center tracking-widest text-lg font-bold"
+                               class="portal-input text-center tracking-widest text-lg font-bold portal-tabular"
                                placeholder="000000" required autocomplete="one-time-code">
                     </div>
-                    <button type="submit" class="portal-btn w-full text-white" style="background-color: var(--brand-primary, #455e36)" data-loading-text="Confirmando...">
-                        <i class="fas fa-check-circle"></i>
-                        Confirmar Alteração
+                    <button type="submit" class="portal-btn portal-btn-accent w-full text-sm" data-loading-text="Confirmando...">
+                        <i class="fas fa-check-circle" aria-hidden="true"></i>
+                        <span>Confirmar Alteração</span>
                     </button>
                 </form>
             @endif
-        </div>
+        </section>
 
-        <div class="portal-card p-6 portal-fade-in">
-            <h2 class="portal-section-title">
-                <i class="fas fa-life-ring"></i>
+        <section class="portal-card p-6 portal-fade-in" aria-labelledby="sec-atalhos">
+            <h2 id="sec-atalhos" class="portal-section-title">
+                <i class="fas fa-life-ring" aria-hidden="true"></i>
                 Atalhos Úteis
             </h2>
             <div class="space-y-2 text-sm">
-                <a href="{{ route('portal.documents.index') }}" class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 transition">
-                    <span><i class="fas fa-folder-open mr-2 text-gray-500"></i>Documentos e Certificados</span>
-                    <i class="fas fa-chevron-right text-gray-400"></i>
+                <a href="{{ route('portal.documents.index') }}" class="portal-card-muted flex items-center justify-between p-3.5 text-[#163026] font-semibold">
+                    <span><i class="fas fa-folder-open mr-2 text-[#486B58]" aria-hidden="true"></i>Documentos e Certificados</span>
+                    <i class="fas fa-chevron-right text-[#7D8881] text-xs" aria-hidden="true"></i>
                 </a>
-                <a href="{{ route('portal.invoices.index') }}" class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 transition">
-                    <span><i class="fas fa-file-invoice-dollar mr-2 text-gray-500"></i>Minhas Faturas</span>
-                    <i class="fas fa-chevron-right text-gray-400"></i>
+                <a href="{{ route('portal.invoices.index') }}" class="portal-card-muted flex items-center justify-between p-3.5 text-[#163026] font-semibold">
+                    <span><i class="fas fa-file-invoice-dollar mr-2 text-[#486B58]" aria-hidden="true"></i>Minhas Faturas</span>
+                    <i class="fas fa-chevron-right text-[#7D8881] text-xs" aria-hidden="true"></i>
                 </a>
-                <a href="{{ route('portal.preferences.edit') }}" class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 transition">
-                    <span><i class="fas fa-bell-slash mr-2 text-gray-500"></i>Preferências de Comunicação</span>
-                    <i class="fas fa-chevron-right text-gray-400"></i>
+                <a href="{{ route('portal.preferences.edit') }}" class="portal-card-muted flex items-center justify-between p-3.5 text-[#163026] font-semibold">
+                    <span><i class="fas fa-bell-slash mr-2 text-[#486B58]" aria-hidden="true"></i>Preferências de Comunicação</span>
+                    <i class="fas fa-chevron-right text-[#7D8881] text-xs" aria-hidden="true"></i>
                 </a>
-                <a href="{{ route('portal.docs.index') }}" class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 transition">
-                    <span><i class="fas fa-book-open mr-2 text-gray-500"></i>Manual do Tutor</span>
-                    <i class="fas fa-chevron-right text-gray-400"></i>
+                <a href="{{ route('portal.docs.index') }}" class="portal-card-muted flex items-center justify-between p-3.5 text-[#163026] font-semibold">
+                    <span><i class="fas fa-book-open mr-2 text-[#486B58]" aria-hidden="true"></i>Manual do Tutor</span>
+                    <i class="fas fa-chevron-right text-[#7D8881] text-xs" aria-hidden="true"></i>
                 </a>
             </div>
-        </div>
+        </section>
     </div>
 </div>
 @endsection

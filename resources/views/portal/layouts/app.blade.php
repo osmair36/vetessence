@@ -2,23 +2,33 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#163026">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Portal do Tutor' }} - {{ branding('clinic_name', 'Amigo Bicho') }}</title>
+    <title>{{ $title ?? 'Portal do Tutor' }} — {{ branding('clinic_name', 'Amigo Bicho') }}</title>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" type="image/x-icon" href="{{ branding_favicon_url() }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>{!! branding_css_vars() !!}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/amigobicho-design-system.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     @stack('styles')
 </head>
-<body class="bg-gray-50 font-sans antialiased">
+<body class="portal-body">
+    <a href="#conteudo-principal" class="ab-skip-link">Pular para o conteúdo principal</a>
     @php
+        $clinicName = branding('clinic_name', 'Amigo Bicho');
         $logoUrl = branding_logo_url();
         $hasLogo = (bool) $logoUrl;
-        $showName = branding('show_clinic_name', '0') === '1';
         $currentRoute = request()->route() ? (string) request()->route()->getName() : '';
         $portalTutor = Auth::guard('tutor')->user();
+        $isAuthPage = (bool) ($isAuthPage ?? false);
         $portalUnreadNotifs = 0;
         $portalCartCount = 0;
 
@@ -27,6 +37,12 @@
             if (\Illuminate\Support\Facades\Schema::hasTable('portal_cart_items')) {
                 $portalCartCount = (int) \App\Models\PortalCartItem::where('tutor_id', $portalTutor->id)->sum('quantity');
             }
+        }
+
+        $tutorInitials = 'AB';
+        if ($portalTutor && !empty($portalTutor->name)) {
+            $parts = preg_split('/\s+/', trim((string) $portalTutor->name));
+            $tutorInitials = mb_strtoupper(mb_substr($parts[0] ?? 'T', 0, 1) . mb_substr($parts[1] ?? '', 0, 1));
         }
 
         $desktopNav = [
@@ -39,129 +55,145 @@
         ];
     @endphp
 
-    {{-- Navbar --}}
-    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50" aria-label="Navegação principal">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 sm:h-20 items-center gap-4">
-                <div class="flex items-center gap-6">
-                    <a href="{{ route('portal.dashboard') }}" class="flex items-center gap-3 text-xl font-bold shrink-0" style="color: var(--brand-primary, #455e36)">
+    {{-- Navbar Editorial --}}
+    <header class="portal-navbar">
+        <div class="portal-navbar-inner">
+            <div class="flex items-center gap-5 min-w-0">
+                <a href="{{ $portalTutor ? route('portal.dashboard') : route('home') }}" class="portal-brand">
+                    <span class="portal-brand-mark">
                         @if($hasLogo)
-                            <img src="{{ $logoUrl }}" alt="{{ branding('clinic_name', 'Amigo Bicho') }}" style="max-height: 40px; max-width: 120px; object-fit: contain;">
+                            <img src="{{ $logoUrl }}" alt="{{ $clinicName }}">
                         @else
-                            <i class="fas fa-paw" style="color: var(--brand-primary, #455e36); font-size: 1.75rem;"></i>
+                            <i class="fas fa-paw text-[#163026] text-lg" aria-hidden="true"></i>
                         @endif
-                        @if($showName)
-                            <span class="text-gray-800 hidden sm:inline">{{ branding('clinic_name', 'Amigo Bicho') }}</span>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="portal-brand-name block truncate">{{ $clinicName }}</span>
+                        <span class="portal-brand-sub hidden sm:block">Portal do Tutor</span>
+                    </span>
+                </a>
+
+                @if($portalTutor)
+                    <nav class="hidden lg:flex items-center gap-1" aria-label="Navegação principal do portal">
+                        @foreach($desktopNav as $item)
+                            @php
+                                $active = $item['prefix'] === 'portal.documents'
+                                    ? (str_starts_with($currentRoute, 'portal.documents') || str_starts_with($currentRoute, 'portal.exams') || str_starts_with($currentRoute, 'portal.prescriptions') || str_starts_with($currentRoute, 'portal.medical-records') || str_starts_with($currentRoute, 'portal.vaccinations'))
+                                    : str_starts_with($currentRoute, $item['prefix']);
+                            @endphp
+                            <a href="{{ route($item['route']) }}"
+                               @if($active) aria-current="page" @endif
+                               class="portal-nav-link {{ $active ? 'active' : '' }}">
+                                <i class="fas {{ $item['icon'] }} text-xs" aria-hidden="true"></i>
+                                <span>{{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
+                    </nav>
+                @endif
+            </div>
+
+            @if($portalTutor)
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('portal.cart.index') }}"
+                       class="portal-icon-btn"
+                       title="Carrinho"
+                       aria-label="Abrir carrinho{{ $portalCartCount > 0 ? ' com ' . $portalCartCount . ' itens' : '' }}">
+                        <i class="fas fa-shopping-bag text-sm" aria-hidden="true"></i>
+                        @if($portalCartCount > 0)
+                            <span class="portal-icon-badge portal-icon-badge--forest">
+                                {{ $portalCartCount > 99 ? '99+' : $portalCartCount }}
+                            </span>
                         @endif
                     </a>
 
-                    @if($portalTutor)
-                        <div class="hidden md:flex items-center gap-1">
-                            @foreach($desktopNav as $item)
-                                @php
-                                    $active = $item['prefix'] === 'portal.documents'
-                                        ? (str_starts_with($currentRoute, 'portal.documents') || str_starts_with($currentRoute, 'portal.exams') || str_starts_with($currentRoute, 'portal.prescriptions') || str_starts_with($currentRoute, 'portal.medical-records') || str_starts_with($currentRoute, 'portal.vaccinations'))
-                                        : str_starts_with($currentRoute, $item['prefix']);
-                                @endphp
-                                <a href="{{ route($item['route']) }}"
-                                   @if($active) aria-current="page" @endif
-                                   class="px-3 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition {{ $active ? 'bg-green-50 text-green-900' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
-                                    <i class="fas {{ $item['icon'] }} text-xs"></i>
-                                    <span>{{ $item['label'] }}</span>
-                                </a>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-
-                @if($portalTutor)
-                <div class="flex items-center gap-1.5 sm:gap-2">
-                    @if($portalCartCount > 0)
-                        <a href="{{ route('portal.cart.index') }}"
-                           class="relative touch-target-sm inline-flex items-center justify-center w-10 h-10 rounded-full text-gray-600 hover:bg-gray-100 transition"
-                           title="Carrinho" aria-label="Abrir carrinho com {{ $portalCartCount }} itens">
-                            <i class="fas fa-shopping-cart text-base"></i>
-                            <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">
-                                {{ $portalCartCount > 99 ? '99+' : $portalCartCount }}
-                            </span>
-                        </a>
-                    @endif
-
                     <a href="{{ route('portal.notifications.index') }}"
-                       class="relative touch-target-sm inline-flex items-center justify-center w-10 h-10 rounded-full text-gray-600 hover:bg-gray-100 transition"
-                       title="Notificações" aria-label="Notificações{{ $portalUnreadNotifs > 0 ? ' (' . $portalUnreadNotifs . ' não lidas)' : '' }}">
-                        <i class="fas fa-bell text-lg"></i>
+                       class="portal-icon-btn"
+                       title="Notificações"
+                       aria-label="Notificações{{ $portalUnreadNotifs > 0 ? ' (' . $portalUnreadNotifs . ' não lidas)' : '' }}">
+                        <i class="fas fa-bell text-sm" aria-hidden="true"></i>
                         @if($portalUnreadNotifs > 0)
-                            <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                            <span class="portal-icon-badge">
                                 {{ $portalUnreadNotifs > 99 ? '99+' : $portalUnreadNotifs }}
                             </span>
                         @endif
                     </a>
 
                     <a href="{{ route('portal.account.show') }}"
-                       class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition {{ str_starts_with($currentRoute, 'portal.account') || str_starts_with($currentRoute, 'portal.preferences') ? 'bg-green-50 text-green-900' : 'text-gray-600 hover:bg-gray-100' }}"
-                       title="Minha Conta e Segurança" aria-label="Minha Conta e Segurança">
-                        <i class="fas fa-user-circle text-lg"></i>
-                        <span class="hidden sm:inline max-w-[140px] truncate">{{ $portalTutor->name }}</span>
+                       class="portal-user-pill {{ str_starts_with($currentRoute, 'portal.account') || str_starts_with($currentRoute, 'portal.preferences') ? 'active' : '' }}"
+                       title="Minha Conta e Segurança"
+                       aria-label="Minha Conta e Segurança">
+                        <span class="portal-user-avatar" aria-hidden="true">{{ $tutorInitials }}</span>
+                        <span class="hidden sm:inline max-w-[130px] truncate">{{ $portalTutor->name }}</span>
                     </a>
 
                     <form method="POST" action="{{ route('portal.logout') }}" class="m-0">
                         @csrf
                         <button type="submit"
-                                class="touch-target inline-flex items-center gap-2 text-sm text-gray-500 hover:text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl transition"
+                                class="portal-icon-btn text-[#5C6760] hover:text-[#9B2C2C] hover:border-[#F3CACA]"
+                                title="Sair do Portal"
                                 aria-label="Sair do Portal">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span class="hidden lg:inline">Sair</span>
+                            <i class="fas fa-sign-out-alt text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
                 </div>
-                @endif
-            </div>
+            @else
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('home') }}" class="portal-nav-link">
+                        <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i>
+                        <span>Site da Clínica</span>
+                    </a>
+                    <a href="{{ route('public.store.index') }}" class="portal-btn portal-btn-secondary text-sm hidden sm:inline-flex">
+                        <i class="fas fa-store text-xs" aria-hidden="true"></i>
+                        <span>Loja Virtual</span>
+                    </a>
+                </div>
+            @endif
         </div>
-    </nav>
+    </header>
 
     {{-- Main content --}}
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 portal-has-bottom-nav">
-        @if (session('status'))
-            <div class="mb-6 flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 px-5 py-4 rounded-xl text-base" role="status">
-                <i class="fas fa-check-circle text-xl shrink-0"></i>
-                <span>{{ session('status') }}</span>
-            </div>
-        @endif
+    <main id="conteudo-principal" class="portal-main {{ $isAuthPage ? 'portal-main--auth' : '' }}">
+        @if (!$isAuthPage)
+            @if (session('status'))
+                <div class="mb-6 portal-alert portal-alert--success portal-fade-in" role="status">
+                    <i class="fas fa-check-circle text-lg mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <span class="font-medium">{{ session('status') }}</span>
+                </div>
+            @endif
 
-        @if ($errors->any())
-            <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-base" role="alert">
-                <div class="flex items-start gap-3">
-                    <i class="fas fa-exclamation-circle text-xl mt-0.5 shrink-0"></i>
-                    <ul class="list-disc list-inside">
+            @if ($errors->any())
+                <div class="mb-6 portal-alert portal-alert--danger portal-fade-in" role="alert">
+                    <i class="fas fa-exclamation-circle text-lg mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <ul class="list-disc list-inside space-y-1">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
                 </div>
-            </div>
+            @endif
         @endif
 
         @yield('content')
     </main>
 
-    {{-- Footer --}}
-    <footer class="bg-white border-t border-gray-200 py-6 mt-8 hidden md:block">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
-            <div class="flex items-center flex-wrap gap-4">
-                <a href="{{ route('portal.dashboard') }}" class="hover:text-gray-800 transition">Início</a>
-                <span class="text-gray-300">|</span>
-                <a href="{{ route('portal.account.show') }}" class="hover:text-gray-800 transition">Minha Conta</a>
-                <span class="text-gray-300">|</span>
-                <a href="{{ route('portal.preferences.edit') }}" class="hover:text-gray-800 transition">Privacidade e Notificações</a>
-                <span class="text-gray-300">|</span>
-                <a href="{{ route('portal.docs.index') }}" class="hover:text-gray-800 transition">Manual do Tutor</a>
+    {{-- Footer Desktop --}}
+    @if (!$isAuthPage)
+    <footer class="portal-footer hidden md:block">
+        <div class="max-w-[1200px] mx-auto px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+            <div class="flex items-center flex-wrap gap-x-5 gap-y-2">
+                <a href="{{ route('home') }}">Site Institucional</a>
+                <a href="{{ route('portal.dashboard') }}">Início</a>
+                <a href="{{ route('portal.store.index') }}">Loja Online</a>
+                <a href="{{ route('portal.account.show') }}">Minha Conta</a>
+                <a href="{{ route('portal.preferences.edit') }}">Privacidade e Notificações</a>
+                <a href="{{ route('portal.docs.index') }}">Manual do Tutor</a>
             </div>
-            <p>&copy; {{ date('Y') }} {{ branding('clinic_name', 'Amigo Bicho') }}. Todos os direitos reservados.</p>
+            <p class="text-xs text-[#FAF8F4]/75">&copy; {{ date('Y') }} {{ $clinicName }}. Todos os direitos reservados.</p>
         </div>
     </footer>
+    @endif
 
-    {{-- Bottom Navigation (mobile) --}}
+    {{-- Bottom Navigation Mobile (PWA) --}}
     @if($portalTutor)
     @php
         $mobileNav = [
@@ -184,7 +216,7 @@
                 }
             @endphp
             <a href="{{ route($item['route']) }}" class="{{ $isActive ? 'active' : '' }}" @if($isActive) aria-current="page" @endif>
-                <i class="fas {{ $item['icon'] }}"></i>
+                <i class="fas {{ $item['icon'] }}" aria-hidden="true"></i>
                 <span>{{ $item['label'] }}</span>
             </a>
         @endforeach
@@ -199,7 +231,7 @@
             if (!btn || btn.disabled) return;
             btn.disabled = true;
             const text = btn.getAttribute('data-loading-text') || 'Processando...';
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + text;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ' + text;
         });
     </script>
     @stack('scripts')

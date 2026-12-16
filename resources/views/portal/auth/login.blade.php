@@ -1,27 +1,67 @@
-@extends('portal.layouts.app', ['title' => 'Acessar Portal'])
+@extends('portal.layouts.app', ['title' => 'Acessar Portal', 'isAuthPage' => true])
 
 @push('styles')
 <style>
-.auth-container {
+.auth-shell {
+    min-height: calc(100vh - 4.75rem);
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(100vh - 5rem);
-    padding: 2rem 1rem;
-    background: linear-gradient(135deg, {{ branding('sidebar_bg', '#051c12') }} 0%, #103524 100%);
+    padding: 2rem 1rem 3rem;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(124, 154, 136, 0.16), transparent 46%),
+        radial-gradient(circle at 88% 82%, rgba(157, 79, 48, 0.1), transparent 44%),
+        var(--ab-cream-50, #FAF8F4);
+}
+.auth-grid {
+    width: 100%;
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 1fr;
+    background: #FFFFFF;
+    border: 1px solid var(--ab-sand-200, #E4DCCE);
+    border-radius: 24px;
+    box-shadow: var(--ab-shadow-lg, 0 20px 48px rgba(22, 48, 38, 0.12));
+    overflow: hidden;
+}
+@media (min-width: 860px) {
+    .auth-grid {
+        grid-template-columns: 1.02fr 1fr;
+    }
+}
+.auth-aside {
+    background: linear-gradient(155deg, #163026 0%, #264E3F 100%);
+    color: #FAF8F4;
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+}
+.auth-aside::after {
+    content: "";
+    position: absolute;
+    bottom: -60px;
+    right: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(242, 236, 225, 0.16) 0%, transparent 70%);
+    pointer-events: none;
 }
 .otp-code-input {
-    letter-spacing: 0.45em;
-    font-size: 1.5rem;
+    letter-spacing: 0.42em;
+    font-size: 1.6rem;
     font-weight: 700;
     text-align: center;
+    font-variant-numeric: tabular-nums;
 }
 </style>
 @endpush
 
 @section('content')
 @php
-    $primary = branding('primary_color', '#455e36');
     $clinicName = branding('clinic_name', 'Amigo Bicho');
     $logoUrl = branding_logo_url();
     $phoneValue = old('phone', session('otp_phone', ''));
@@ -30,154 +70,202 @@
     $showVerifyFirst = session()->has('otp_sent') || $errors->has('code');
 @endphp
 
-<div class="auth-container">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 p-7 sm:p-9">
-        <div class="text-center mb-7">
-            @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="{{ $clinicName }}" class="mx-auto mb-3 object-contain" style="max-height: 64px; max-width: 180px;">
-            @else
-                <i class="fas fa-paw text-5xl mb-3" style="color: {{ $primary }}"></i>
-            @endif
-            <h1 class="text-2xl font-bold text-gray-800">Portal do Tutor</h1>
-            <p class="text-sm text-gray-500 mt-1">Acesso rápido e seguro pelo seu WhatsApp cadastrado</p>
-        </div>
+<div class="auth-shell">
+    <div class="auth-grid portal-fade-in">
+        {{-- Painel Editorial de Confiança (Desktop) --}}
+        <aside class="auth-aside hidden md:flex" aria-label="Informações de segurança do Portal">
+            <div class="relative z-10">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold tracking-wider uppercase text-[#FAF8F4] mb-6">
+                    <i class="fab fa-whatsapp text-sm" aria-hidden="true"></i>
+                    Acesso sem senha via WhatsApp
+                </span>
 
-        @if(session('otp_sent'))
-            <div class="mb-5 rounded-xl bg-green-50 border border-green-200 p-4 text-sm text-green-800">
-                <div class="flex items-start gap-2.5">
-                    <i class="fab fa-whatsapp text-green-600 text-lg mt-0.5"></i>
+                <h2 class="font-display text-3xl leading-tight text-[#FAF8F4] mb-4">
+                    A saúde do seu pet acompanhada com cuidado e clareza.
+                </h2>
+                <p class="text-sm text-[#FAF8F4]/85 leading-relaxed mb-8">
+                    Consulte carteiras de vacinação, exames liberados em PDF, agendamentos, pedidos e receitas veterinárias em um ambiente exclusivo da {{ $clinicName }}.
+                </p>
+
+                <ul class="space-y-3.5 text-sm text-[#FAF8F4]/90">
+                    <li class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fas fa-shield-alt text-xs" aria-hidden="true"></i>
+                        </span>
+                        <span>Código único de 6 dígitos enviado exclusivamente ao seu WhatsApp cadastrado.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fas fa-file-medical text-xs" aria-hidden="true"></i>
+                        </span>
+                        <span>Documentos clínicos liberados com privacidade e isolamento total por tutor.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fas fa-clock text-xs" aria-hidden="true"></i>
+                        </span>
+                        <span>Sessão segura válida por {{ (int) config('portal.session.ttl_days', 30) }} dias neste dispositivo.</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="relative z-10 pt-6 mt-8 border-t border-white/15 flex items-center justify-between text-xs text-[#FAF8F4]/75">
+                <span>{{ $clinicName }}</span>
+                <a href="{{ route('public.store.index') }}" class="text-[#FAF8F4] font-semibold hover:underline">
+                    Explorar Loja Virtual <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>
+                </a>
+            </div>
+        </aside>
+
+        {{-- Formulário OTP em 2 etapas --}}
+        <div class="p-7 sm:p-10 flex flex-col justify-center">
+            <div class="text-center md:text-left mb-6">
+                @if($logoUrl)
+                    <img src="{{ $logoUrl }}" alt="{{ $clinicName }}" class="mx-auto md:mx-0 mb-3 object-contain" style="max-height: 54px; max-width: 160px;">
+                @else
+                    <i class="fas fa-paw text-4xl mb-3 text-[#163026]" aria-hidden="true"></i>
+                @endif
+                <p class="portal-kicker mb-1 justify-center md:justify-start">Área Exclusiva</p>
+                <h1 class="portal-page-title">Portal do Tutor</h1>
+                <p class="text-sm text-[#5C6760] mt-1">Acesso rápido e seguro pelo seu WhatsApp cadastrado</p>
+            </div>
+
+            @if(session('otp_sent'))
+                <div class="mb-5 portal-alert portal-alert--success text-sm" role="status">
+                    <i class="fab fa-whatsapp text-lg mt-0.5 shrink-0" aria-hidden="true"></i>
                     <div>
-                        <p class="font-medium">{{ session('otp_sent') }}</p>
+                        <p class="font-semibold">{{ session('otp_sent') }}</p>
                         @if($maskedPhone)
-                            <p class="mt-1 text-xs text-green-700">
+                            <p class="mt-1 text-xs">
                                 Destino informado: <strong>{{ $maskedPhone }}</strong> &middot; Validade: {{ (int) config('portal.otp.ttl_minutes', 5) }} minutos.
                             </p>
                         @endif
                     </div>
                 </div>
-            </div>
-        @endif
+            @endif
 
-        @if($errors->any())
-            <div class="mb-5 rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
-                @foreach($errors->all() as $error)
-                    <div class="flex items-start gap-2">
-                        <i class="fas fa-exclamation-circle mt-0.5"></i>
-                        <span>{{ $error }}</span>
+            @if($errors->any())
+                <div class="mb-5 portal-alert portal-alert--danger text-sm" role="alert">
+                    <i class="fas fa-exclamation-circle text-base mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <div class="space-y-1">
+                        @foreach($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
                     </div>
-                @endforeach
-            </div>
-        @endif
-
-        {{-- Etapa 1: Solicitar código OTP --}}
-        <div id="otp-request-section" class="{{ $showVerifyFirst ? 'hidden' : '' }}">
-            <form method="POST" action="{{ route('portal.login.code') }}" id="otp-request-form" class="space-y-4">
-                @csrf
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1.5" for="phone">WhatsApp cadastrado</label>
-                    <input
-                        id="phone"
-                        type="tel"
-                        name="phone"
-                        value="{{ $phoneValue }}"
-                        required
-                        autocomplete="tel"
-                        inputmode="tel"
-                        class="w-full rounded-xl border border-gray-300 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:border-transparent"
-                        style="--tw-ring-color: {{ $primary }}"
-                        placeholder="(44) 99999-9999"
-                    >
-                    <p class="mt-1.5 text-xs text-gray-400">Informe DDD + número cadastrado na clínica.</p>
                 </div>
+            @endif
 
-                <button
-                    type="submit"
-                    class="w-full py-3.5 px-4 rounded-xl text-white font-semibold text-base shadow-sm hover:opacity-95 transition flex items-center justify-center gap-2"
-                    style="background: {{ $primary }}"
-                >
-                    <i class="fab fa-whatsapp text-lg"></i>
-                    <span>Enviar código pelo WhatsApp</span>
-                </button>
-            </form>
-
-            <div class="mt-5 pt-4 border-t border-gray-100 text-center">
-                <button type="button" id="btn-show-verify" class="text-sm font-medium hover:underline" style="color: {{ $primary }}">
-                    Já recebi meu código de 6 dígitos
-                </button>
-            </div>
-        </div>
-
-        {{-- Etapa 2: Validar código de 6 dígitos --}}
-        <div id="otp-verify-section" class="{{ $showVerifyFirst ? '' : 'hidden' }}">
-            <form method="POST" action="{{ route('portal.login.verify') }}" id="otp-verify-form" class="space-y-4">
-                @csrf
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-sm font-medium text-gray-700" for="verify-phone">WhatsApp cadastrado</label>
-                        <button type="button" id="btn-change-phone" class="text-xs font-medium hover:underline" style="color: {{ $primary }}">
-                            Alterar número
-                        </button>
-                    </div>
-                    <input
-                        id="verify-phone"
-                        type="tel"
-                        name="phone"
-                        value="{{ $phoneValue }}"
-                        required
-                        autocomplete="tel"
-                        inputmode="tel"
-                        class="w-full rounded-xl border border-gray-300 px-4 py-3 text-base bg-gray-50 focus:bg-white focus:outline-none focus:ring-2"
-                        placeholder="(44) 99999-9999"
-                    >
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1.5" for="code">Código de 6 dígitos</label>
-                    <input
-                        id="code"
-                        type="text"
-                        name="code"
-                        required
-                        inputmode="numeric"
-                        pattern="[0-9]{6}"
-                        maxlength="6"
-                        autocomplete="one-time-code"
-                        class="otp-code-input w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2"
-                        placeholder="000000"
-                    >
-                </div>
-
-                <button
-                    type="submit"
-                    class="w-full py-3.5 px-4 rounded-xl text-white font-semibold text-base shadow-sm hover:opacity-95 transition flex items-center justify-center gap-2"
-                    style="background: {{ $primary }}"
-                >
-                    <i class="fas fa-sign-in-alt"></i>
-                    <span>Entrar no Portal</span>
-                </button>
-            </form>
-
-            <div class="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                <span>Não recebeu o código?</span>
-                <form method="POST" action="{{ route('portal.login.code') }}" class="m-0">
+            {{-- Etapa 1: Solicitar código OTP --}}
+            <div id="otp-request-section" class="{{ $showVerifyFirst ? 'hidden' : '' }}">
+                <form method="POST" action="{{ route('portal.login.code') }}" id="otp-request-form" class="space-y-4">
                     @csrf
-                    <input type="hidden" name="phone" id="resend-phone" value="{{ $phoneValue }}">
+                    <div>
+                        <label class="portal-label" for="phone">WhatsApp cadastrado</label>
+                        <input
+                            id="phone"
+                            type="tel"
+                            name="phone"
+                            value="{{ $phoneValue }}"
+                            required
+                            autocomplete="tel"
+                            inputmode="tel"
+                            class="portal-input"
+                            placeholder="(44) 99999-9999"
+                        >
+                        <p class="mt-1.5 text-xs text-[#5C6760]">Informe DDD + número cadastrado na clínica.</p>
+                    </div>
+
                     <button
                         type="submit"
-                        id="btn-resend-otp"
-                        data-retry-after="{{ $retryAfter }}"
-                        class="font-semibold hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-                        style="color: {{ $primary }}"
+                        class="portal-btn portal-btn-primary w-full py-3.5 text-base shadow-sm"
+                        data-loading-text="Enviando código..."
                     >
-                        Reenviar código
+                        <i class="fab fa-whatsapp text-lg" aria-hidden="true"></i>
+                        <span>Enviar código pelo WhatsApp</span>
                     </button>
                 </form>
-            </div>
-        </div>
 
-        <div class="mt-6 pt-4 border-t border-gray-100 text-center text-xs text-gray-400">
-            <i class="fas fa-shield-alt mr-1"></i>
-            Seu acesso permanece conectado por {{ (int) config('portal.session.ttl_days', 30) }} dias neste dispositivo.
+                <div class="mt-5 pt-4 border-t border-[#E4DCCE] text-center">
+                    <button type="button" id="btn-show-verify" class="portal-link text-sm min-h-[44px] px-2">
+                        Já recebi meu código de 6 dígitos
+                    </button>
+                </div>
+            </div>
+
+            {{-- Etapa 2: Validar código de 6 dígitos --}}
+            <div id="otp-verify-section" class="{{ $showVerifyFirst ? '' : 'hidden' }}">
+                <form method="POST" action="{{ route('portal.login.verify') }}" id="otp-verify-form" class="space-y-4">
+                    @csrf
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="portal-label mb-0" for="verify-phone">WhatsApp cadastrado</label>
+                            <button type="button" id="btn-change-phone" class="portal-link text-xs">
+                                Alterar número
+                            </button>
+                        </div>
+                        <input
+                            id="verify-phone"
+                            type="tel"
+                            name="phone"
+                            value="{{ $phoneValue }}"
+                            required
+                            autocomplete="tel"
+                            inputmode="tel"
+                            class="portal-input bg-[#FAF8F4] focus:bg-white"
+                            placeholder="(44) 99999-9999"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="portal-label" for="code">Código de 6 dígitos</label>
+                        <input
+                            id="code"
+                            type="text"
+                            name="code"
+                            required
+                            inputmode="numeric"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            autocomplete="one-time-code"
+                            class="portal-input otp-code-input"
+                            placeholder="000000"
+                        >
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="portal-btn portal-btn-primary w-full py-3.5 text-base shadow-sm"
+                        data-loading-text="Verificando código..."
+                    >
+                        <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+                        <span>Entrar no Portal</span>
+                    </button>
+                </form>
+
+                <div class="mt-4 pt-4 border-t border-[#E4DCCE] flex items-center justify-between text-xs text-[#5C6760]">
+                    <span>Não recebeu o código?</span>
+                    <form method="POST" action="{{ route('portal.login.code') }}" class="m-0">
+                        @csrf
+                        <input type="hidden" name="phone" id="resend-phone" value="{{ $phoneValue }}">
+                        <button
+                            type="submit"
+                            id="btn-resend-otp"
+                            data-retry-after="{{ $retryAfter }}"
+                            class="portal-link disabled:opacity-50 disabled:cursor-not-allowed min-h-[36px] px-1"
+                        >
+                            Reenviar código
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-[#E4DCCE] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5C6760]">
+                <span class="inline-flex items-center gap-1.5">
+                    <i class="fas fa-shield-alt text-[#486B58]" aria-hidden="true"></i>
+                    Conectado por {{ (int) config('portal.session.ttl_days', 30) }} dias neste dispositivo.
+                </span>
+                <a href="{{ route('home') }}" class="portal-link md:hidden">Voltar ao site</a>
+            </div>
         </div>
     </div>
 </div>

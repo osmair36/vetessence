@@ -95,6 +95,11 @@ jobs:
             tests/Feature/Public/PublicSiteAndStoreTest.php \
             tests/Feature/ExampleTest.php
 
+      - name: Run Phase 4 Tutor Portal Redesign PHPUnit suite
+        run: |
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
+            tests/Feature/Portal/PortalPhase4RedesignTest.php
+
   mysql:
     name: Testes (PHP 8.4 + MySQL 8.0 InnoDB)
     runs-on: ubuntu-24.04
@@ -196,3 +201,8 @@ jobs:
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Public/PublicSiteAndStoreTest.php \
             tests/Feature/ExampleTest.php
+
+      - name: Run Phase 4 Tutor Portal Redesign PHPUnit suite on MySQL 8.0
+        run: |
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
+            tests/Feature/Portal/PortalPhase4RedesignTest.php
