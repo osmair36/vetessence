@@ -126,7 +126,12 @@ jobs:
           fi
           sudo systemctl start mysql
           mysql --version
-          sudo mysql -e "CREATE DATABASE IF NOT EXISTS vetessence_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'vetessence_ci'@'127.0.0.1' IDENTIFIED BY 'ci_mysql_password'; GRANT ALL PRIVILEGES ON vetessence_ci.* TO 'vetessence_ci'@'127.0.0.1'; FLUSH PRIVILEGES;"
+          MYSQL_SQL="CREATE DATABASE IF NOT EXISTS vetessence_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'vetessence_ci'@'127.0.0.1' IDENTIFIED BY 'ci_mysql_password'; GRANT ALL PRIVILEGES ON vetessence_ci.* TO 'vetessence_ci'@'127.0.0.1'; FLUSH PRIVILEGES;"
+          if mysql -uroot -proot -e "$MYSQL_SQL" 2>/dev/null; then
+            echo "MySQL configured via root/root"
+          else
+            sudo mysql -e "$MYSQL_SQL"
+          fi
 
       - name: Checkout repository
         uses: actions/checkout@v5
