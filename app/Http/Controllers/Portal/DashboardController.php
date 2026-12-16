@@ -20,7 +20,7 @@ class DashboardController extends Controller
         $tutor = Auth::guard('tutor')->user();
 
         $pets = $tutor->pets()
-            ->with(['weightRecords' => fn ($q) => $q->latest('date')->limit(1)])
+            ->with(['weightRecords' => fn ($q) => $q->latest('measurement_date')->limit(1)])
             ->orderBy('pets.name')
             ->get();
 

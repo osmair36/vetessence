@@ -99,7 +99,7 @@
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
                 <div class="flex justify-between items-start mb-2">
                     <h3 class="text-lg font-bold text-gray-800">{{ $e->pet->name ?? '-' }}</h3>
-                    <span class="text-sm text-gray-500">{{ $e->date ? $e->date->format('d/m/Y') : '-' }}</span>
+                    <span class="text-sm text-gray-500">{{ ($e->result_date ?? $e->requested_date) ? ($e->result_date ?? $e->requested_date)->format('d/m/Y') : '-' }}</span>
                 </div>
                 <p class="text-base text-gray-600 mt-1">{{ $e->type ?? $e->name ?? 'Exame' }}</p>
                 @if($e->result)

@@ -60,7 +60,8 @@ class ExamController extends Controller
                 ->whereIn('pet_id', $petIds)
                 ->where('shared_with_tutor', true)
                 ->when(!empty($linkedLegacyIds), fn ($q) => $q->whereNotIn('id', $linkedLegacyIds))
-                ->orderByDesc('date')
+                ->orderByDesc('result_date')
+                ->orderByDesc('requested_date')
                 ->orderByDesc('id')
                 ->get();
         }

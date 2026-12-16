@@ -110,6 +110,7 @@ jobs:
       DB_DATABASE: vetessence_ci
       DB_USERNAME: vetessence_ci
       DB_PASSWORD: ci_mysql_password
+      DB_STRICT_MODE: 'true'
       CACHE_DRIVER: array
       CACHE_STORE: array
       QUEUE_CONNECTION: sync
@@ -169,6 +170,7 @@ jobs:
           php artisan migrate:fresh --force
           php artisan migrate:rollback --step=2 --force
           php artisan migrate --force
+          php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo 'SQL_MODE=' . Illuminate\Support\Facades\DB::selectOne('SELECT @@SESSION.sql_mode AS m')->m . PHP_EOL; echo 'ENGINE=' . Illuminate\Support\Facades\DB::selectOne(\"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'medical_records'\")->ENGINE . PHP_EOL;"
 
       - name: Run Phase 1 consolidated PHPUnit suite on MySQL 8.0 (15 files)
         run: |
