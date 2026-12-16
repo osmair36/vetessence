@@ -685,7 +685,7 @@ class OnlineOrderService
         $order->loadMissing('items');
 
         $systemUserId = $order->delivery_approved_by
-            ?: auth()->id()
+            ?: auth('web')->id()
             ?: User::where('is_active', true)->orderBy('id')->value('id')
             ?: User::orderBy('id')->value('id');
 

@@ -13,8 +13,8 @@ class AuditObserver
 
     public function __construct()
     {
-        if (auth()->check()) {
-            $this->userId = auth()->id();
+        if (auth('web')->check()) {
+            $this->userId = auth('web')->id();
         }
         $this->ipAddress = Request::ip();
     }
