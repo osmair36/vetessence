@@ -88,6 +88,9 @@ class OtpLoginController extends Controller
         Auth::guard('tutor')->login($tutor);
         $request->session()->regenerate();
 
+        // Mescla carrinho híbrido da Loja Pública (visitante) para o carrinho persistente do Portal
+        app(\App\Services\Public\GuestCartService::class)->mergeIntoTutorCart($request, $tutor);
+
         $issued = $this->sessions->issue($tutor, $request);
         $request->session()->put('tutor_portal_session_id', $issued['session']->id);
 
