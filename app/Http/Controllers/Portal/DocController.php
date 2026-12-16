@@ -17,18 +17,34 @@ class DocController extends Controller
     {
         $page = preg_replace('/[^a-z0-9-]/', '', $page);
 
-        if (!file_exists(storage_path("docs/tutor-manual/{$page}.md"))) {
+        if (!$this->resolveManualPath($page)) {
             $page = 'index';
         }
 
         return $this->render($page);
     }
 
+    private function resolveManualPath(string $page): ?string
+    {
+        $candidates = [
+            storage_path("docs/tutor-manual/{$page}.md"),
+            resource_path("docs/tutor-manual/{$page}.md"),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
     private function render(string $page)
     {
-        $path = storage_path("docs/tutor-manual/{$page}.md");
+        $path = $this->resolveManualPath($page);
 
-        if (!file_exists($path)) {
+        if (!$path) {
             abort(404);
         }
 
