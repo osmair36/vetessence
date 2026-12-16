@@ -59,8 +59,20 @@
     .eco-features { display: grid; gap: 10px; margin: 18px 0 26px; }
     .eco-feature-item { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: rgba(250, 248, 244, 0.92); }
     .eco-pill-check { width: 24px; height: 24px; border-radius: 50%; background: rgba(212, 162, 83, 0.22); color: var(--ab-amber-400); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .branches-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-    @media (min-width: 768px) { .branches-grid { grid-template-columns: repeat(2, 1fr); } }
+    .contact-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+    @media (min-width: 960px) { .contact-grid { grid-template-columns: 1.05fr 1fr; gap: 32px; } }
+    .branches-stack { display: grid; gap: 18px; }
+    .contact-channel-box {
+        padding: 18px 20px; border-radius: var(--ab-radius-md);
+        border: 1px solid var(--ab-sand-200); background: var(--ab-cream-50);
+    }
+    .info-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ab-sand-100); }
+    .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .info-row-icon {
+        width: 38px; height: 38px; border-radius: 10px;
+        background: var(--ab-sage-100); color: var(--ab-forest-700);
+        display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
 </style>
 @endpush
 
@@ -76,7 +88,7 @@
                     Consultas veterinárias, vacinação com controle automático de doses, exames laboratoriais com laudo digital em PDF e spa botânico — tudo conectado ao seu Portal do Tutor via WhatsApp.
                 </p>
                 <div class="hero-cta-row">
-                    <a href="{{ $tutor ? route('portal.appointments.create') : route('portal.login') }}" class="ab-btn ab-btn-primary ab-btn-lg">
+                    <a href="{{ route('portal.appointments.create') }}" class="ab-btn ab-btn-primary ab-btn-lg">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                         Agendar Consulta
                     </a>
@@ -134,7 +146,7 @@
                     </div>
                     <h3 style="margin: 0 0 8px; font-size: 17px; color: var(--ab-forest-900);">Clínica Geral &amp; Preventiva</h3>
                     <p style="margin: 0 0 16px; font-size: 14px; color: var(--ab-ink-500);">Consultas detalhadas, check-ups geriátricos, certificação sanitária nacional/internacional e acompanhamento contínuo.</p>
-                    <a href="{{ $tutor ? route('portal.appointments.create') : route('portal.login') }}" style="font-size: 13.5px; font-weight: 600; color: var(--ab-forest-700);">Agendar consulta &rarr;</a>
+                    <a href="{{ route('portal.appointments.create') }}" style="font-size: 13.5px; font-weight: 600; color: var(--ab-forest-700);">Agendar consulta &rarr;</a>
                 </article>
 
                 <article class="ab-card ab-card-hover ab-card-pad">
@@ -143,7 +155,7 @@
                     </div>
                     <h3 style="margin: 0 0 8px; font-size: 17px; color: var(--ab-forest-900);">Vacinação &amp; Imunização</h3>
                     <p style="margin: 0 0 16px; font-size: 14px; color: var(--ab-ink-500);">Vacinas com rastreabilidade de lote, calendário automático de doses e lembretes pelo WhatsApp.</p>
-                    <a href="{{ $tutor ? route('portal.vaccinations.index') : route('portal.login') }}" style="font-size: 13.5px; font-weight: 600; color: var(--ab-forest-700);">Ver carteira digital &rarr;</a>
+                    <a href="{{ route('portal.vaccinations.index') }}" style="font-size: 13.5px; font-weight: 600; color: var(--ab-forest-700);">Ver carteira digital &rarr;</a>
                 </article>
 
                 <article class="ab-card ab-card-hover ab-card-pad">
@@ -152,7 +164,7 @@
                     </div>
                     <h3 style="margin: 0 0 8px; font-size: 17px; color: var(--ab-forest-900);">Exames &amp; Laudos em PDF</h3>
                     <p style="margin: 0 0 16px; font-size: 14px; color: var(--ab-ink-500);">Histórico digital completo de exames laboratoriais e de imagem liberado com segurança pela veterinária.</p>
-                    <a href="{{ $tutor ? route('portal.exams.index') : route('portal.login') }}" style="font-size: 13.5px; font-weight: 600; color: var(--ab-forest-700);">Acessar resultados &rarr;</a>
+                    <a href="{{ route('portal.exams.index') }}" style="font-size: 13.5px; font-weight: 600; color: var(--ab-forest-700);">Acessar resultados &rarr;</a>
                 </article>
 
                 <article class="ab-card ab-card-hover ab-card-pad">
@@ -300,50 +312,129 @@
     <section id="contato" class="section section-sand">
         <div class="ab-container">
             <div class="section-head">
-                <span class="ab-eyebrow">Contato &amp; Unidades</span>
-                <h2 class="section-title">Onde nos encontrar</h2>
-                <p class="section-sub">Agende online pelo Portal do Tutor ou entre em contato diretamente com a unidade de atendimento.</p>
+                <span class="ab-eyebrow">Contato &amp; Agendamento</span>
+                <h2 class="section-title">Onde nos encontrar e como agendar</h2>
+                <p class="section-sub">Tutores cadastrados escolhem horários em tempo real no Portal do Tutor; para primeiro atendimento, fale diretamente com a recepção da unidade.</p>
             </div>
 
-            <div class="branches-grid">
-                @forelse($branches as $branch)
-                    @php
-                        $addr = collect([
-                            trim(($branch->address ?? '') . ($branch->number ? ', ' . $branch->number : '')),
-                            $branch->neighborhood,
-                            trim(($branch->city ?? '') . ($branch->state ? ' - ' . $branch->state : '')),
-                        ])->filter()->implode(' · ');
-                    @endphp
-                    <div class="ab-card ab-card-pad">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
-                            <h3 style="margin: 0; font-size: 18px; color: var(--ab-forest-900);">{{ $branch->name }}</h3>
-                            @if($branch->is_main)
-                                <span class="ab-badge ab-badge-success">Unidade Principal</span>
+            <div class="contact-grid">
+                <div class="branches-stack">
+                    @forelse($branches as $branch)
+                        @php
+                            $addr = collect([
+                                trim(($branch->address ?? '') . ($branch->number ? ', ' . $branch->number : '')),
+                                $branch->neighborhood,
+                                trim(($branch->city ?? '') . ($branch->state ? ' - ' . $branch->state : '')),
+                            ])->filter()->implode(' · ');
+                            $telDigits = preg_replace('/\D+/', '', (string) ($branch->phone ?? ''));
+                        @endphp
+                        <div class="ab-card ab-card-pad">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
+                                <h3 style="margin: 0; font-size: 18px; color: var(--ab-forest-900);">{{ $branch->name }}</h3>
+                                @if($branch->is_main)
+                                    <span class="ab-badge ab-badge-success">Unidade Principal</span>
+                                @endif
+                            </div>
+
+                            @if($addr)
+                                <div class="info-row">
+                                    <div class="info-row-icon" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 13.5px; color: var(--ab-forest-900);">Endereço</div>
+                                        <div style="font-size: 13.5px; color: var(--ab-ink-500);">{{ $addr }}</div>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="info-row">
+                                <div class="info-row-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; font-size: 13.5px; color: var(--ab-forest-900);">Horário de Atendimento</div>
+                                    <div style="font-size: 13.5px; color: var(--ab-ink-500);">
+                                        {{ ($storeConfig['business_hours_start'] ?? '08:00') }} às {{ ($storeConfig['business_hours_end'] ?? '18:00') }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if($branch->phone)
+                                <div class="info-row">
+                                    <div class="info-row-icon" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 13.5px; color: var(--ab-forest-900);">Telefone / WhatsApp</div>
+                                        <div style="font-size: 14px; color: var(--ab-ink-800);">
+                                            <a href="tel:{{ $telDigits }}" style="font-weight: 600; color: var(--ab-forest-700);">{{ $branch->phone }}</a>
+                                        </div>
+                                        @if($branch->email)
+                                            <div style="font-size: 13px; color: var(--ab-ink-500); margin-top: 2px;">{{ $branch->email }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @elseif($branch->email)
+                                <div class="info-row">
+                                    <div class="info-row-icon" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 13.5px; color: var(--ab-forest-900);">E-mail</div>
+                                        <div style="font-size: 13.5px; color: var(--ab-ink-500);">{{ $branch->email }}</div>
+                                    </div>
+                                </div>
                             @endif
                         </div>
-                        @if($addr)
-                            <p style="margin: 0 0 8px; font-size: 14px; color: var(--ab-ink-500);">{{ $addr }}</p>
-                        @endif
-                        @if($branch->phone)
-                            <p style="margin: 0 0 6px; font-size: 14px; color: var(--ab-ink-800);"><strong>Telefone / WhatsApp:</strong> {{ $branch->phone }}</p>
-                        @endif
-                        @if($branch->email)
-                            <p style="margin: 0 0 14px; font-size: 14px; color: var(--ab-ink-500);">{{ $branch->email }}</p>
-                        @endif
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
-                            <a href="{{ $tutor ? route('portal.appointments.create') : route('portal.login') }}" class="ab-btn ab-btn-primary ab-btn-sm">Agendar no Portal</a>
-                            <a href="{{ route('public.store.index') }}" class="ab-btn ab-btn-secondary ab-btn-sm">Ver Loja Online</a>
+                    @empty
+                        <div class="ab-card ab-card-pad">
+                            <h3 style="margin: 0 0 8px; font-size: 18px; color: var(--ab-forest-900);">{{ branding('clinic_name', 'Amigo Bicho') }}</h3>
+                            <p style="margin: 0; font-size: 14px; color: var(--ab-ink-500);">
+                                Atendimento presencial, retirada de pedidos online e agendamentos integrados pelo Portal do Tutor.
+                            </p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <div class="ab-card ab-card-pad" style="display: grid; gap: 18px;">
+                    <div>
+                        <h3 style="margin: 0 0 6px; font-size: 19px; color: var(--ab-forest-900);">Agendamento e Atendimento</h3>
+                        <p style="margin: 0; font-size: 14px; color: var(--ab-ink-500);">
+                            Todos os agendamentos confirmados pelo site passam pela validação real de disponibilidade da equipe veterinária.
+                        </p>
+                    </div>
+
+                    <div class="contact-channel-box">
+                        <span class="ab-badge ab-badge-success" style="margin-bottom: 10px;">Agendamento Online em Tempo Real</span>
+                        <h4 style="margin: 0 0 6px; font-size: 16px; color: var(--ab-forest-900);">Já tem cadastro na clínica?</h4>
+                        <p style="margin: 0 0 14px; font-size: 13.5px; color: var(--ab-ink-500);">
+                            Entre com seu WhatsApp via código OTP (sem senha) para escolher veterinária, data e horário disponíveis direto na agenda oficial.
+                        </p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <a href="{{ route('portal.appointments.create') }}" class="ab-btn ab-btn-primary ab-btn-sm">
+                                Agendar Consulta no Portal
+                            </a>
+                            <a href="{{ route('public.store.index', ['aba' => 'servicos']) }}" class="ab-btn ab-btn-secondary ab-btn-sm">
+                                Serviços Online
+                            </a>
                         </div>
                     </div>
-                @empty
-                    <div class="ab-card ab-card-pad">
-                        <h3 style="margin: 0 0 8px; font-size: 18px; color: var(--ab-forest-900);">{{ branding('clinic_name', 'Amigo Bicho') }}</h3>
-                        <p style="margin: 0 0 14px; font-size: 14px; color: var(--ab-ink-500);">
-                            Atendimento presencial, retirada de pedidos online e agendamentos integrados pelo Portal do Tutor.
+
+                    <div class="contact-channel-box">
+                        <span class="ab-badge ab-badge-sand" style="margin-bottom: 10px;">Primeiro Atendimento</span>
+                        <h4 style="margin: 0 0 6px; font-size: 16px; color: var(--ab-forest-900);">Ainda não tem cadastro no Portal?</h4>
+                        <p style="margin: 0 0 12px; font-size: 13.5px; color: var(--ab-ink-500);">
+                            Para realizar seu primeiro agendamento e cadastrar seu pet com segurança, entre em contato diretamente com a recepção da clínica pelos canais ao lado.
                         </p>
-                        <a href="{{ $tutor ? route('portal.dashboard') : route('portal.login') }}" class="ab-btn ab-btn-primary ab-btn-sm">Acessar Portal do Tutor</a>
+                        @if($mainBranch && $mainBranch->phone)
+                            @php $mainDigits = preg_replace('/\D+/', '', (string) $mainBranch->phone); @endphp
+                            <a href="tel:{{ $mainDigits }}" class="ab-btn ab-btn-outline ab-btn-sm">
+                                Falar com a Recepção ({{ $mainBranch->phone }})
+                            </a>
+                        @endif
                     </div>
-                @endforelse
+                </div>
             </div>
         </div>
     </section>

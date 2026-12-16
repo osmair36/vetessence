@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/audit-security-corrections]
+    branches: [feature/audit-security-corrections, feature/phase3-site-and-public-store]
 
 permissions:
   contents: read
@@ -85,3 +85,9 @@ jobs:
             tests/Feature/OnlineOrders/OnlineOrdersEndToEndTest.php \
             tests/Feature/PetExamResultsPdfTest.php \
             tests/Feature/Services/PaymentServiceTest.php
+
+      - name: Run Phase 3 Public Site and Store PHPUnit suite
+        run: |
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
+            tests/Feature/Public/PublicSiteAndStoreTest.php \
+            tests/Feature/ExampleTest.php

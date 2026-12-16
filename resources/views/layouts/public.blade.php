@@ -14,6 +14,7 @@
     @stack('styles')
 </head>
 <body class="has-bottom-nav">
+<a href="#conteudo-principal" class="ab-skip-link">Pular para o conteúdo principal</a>
 @php
     $clinicName = branding('clinic_name', 'Amigo Bicho');
     $logoUrl = branding_logo_url();
@@ -77,7 +78,7 @@
     </div>
 @endif
 
-<main>
+<main id="conteudo-principal">
     @yield('content')
 </main>
 
@@ -129,7 +130,7 @@
 </footer>
 
 <nav class="ab-bottom-nav" aria-label="Navegação mobile">
-    <a href="{{ route('home') }}" class="ab-bottom-nav-item {{ $currentRoute === 'home' ? 'active' : '' }}">
+    <a href="{{ route('home') }}" class="ab-bottom-nav-item {{ $currentRoute === 'home' ? 'active' : '' }}" @if($currentRoute === 'home') aria-current="page" @endif>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         <span>Início</span>
     </a>
@@ -137,11 +138,11 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         <span>Serviços</span>
     </a>
-    <a href="{{ route('public.store.index') }}" class="ab-bottom-nav-item {{ in_array($currentRoute, ['public.store.index', 'public.store.product'], true) ? 'active' : '' }}">
+    <a href="{{ route('public.store.index') }}" class="ab-bottom-nav-item {{ in_array($currentRoute, ['public.store.index', 'public.store.product'], true) ? 'active' : '' }}" @if(in_array($currentRoute, ['public.store.index', 'public.store.product'], true)) aria-current="page" @endif>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
         <span>Loja</span>
     </a>
-    <a href="{{ $navTutor ? route('portal.cart.index') : route('public.store.cart') }}" class="ab-bottom-nav-item {{ $currentRoute === 'public.store.cart' ? 'active' : '' }}">
+    <a href="{{ $navTutor ? route('portal.cart.index') : route('public.store.cart') }}" class="ab-bottom-nav-item {{ $currentRoute === 'public.store.cart' ? 'active' : '' }}" @if($currentRoute === 'public.store.cart') aria-current="page" @endif>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
         <span>Carrinho{{ $navCartCount > 0 ? ' (' . $navCartCount . ')' : '' }}</span>
     </a>

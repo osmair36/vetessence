@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Portal\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\Portal\PortalRedirectSanitizer;
 use App\Services\Portal\TutorOtpService;
 use App\Services\Portal\TutorPortalAuditLogger;
 use App\Services\Portal\TutorSessionService;
+use App\Services\Public\GuestCartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -16,13 +18,35 @@ class OtpLoginController extends Controller
     public function __construct(
         protected TutorOtpService $otp,
         protected TutorSessionService $sessions,
-        protected TutorPortalAuditLogger $audit
+        protected TutorPortalAuditLogger $audit,
+        protected PortalRedirectSanitizer $redirectSanitizer
     ) {}
 
-    public function create()
+    public function create(Request $request)
     {
+        if ($request->query->has('destino') || $request->query->has('intended')) {
+            $rawTarget = $request->query('destino', $request->query('intended'));
+            $safeTarget = $this->redirectSanitizer->sanitize(
+                is_string($rawTarget) ? $rawTarget : null,
+                $request
+            );
+
+            if ($safeTarget !== null) {
+                $request->session()->put('url.intended', $safeTarget);
+            } else {
+                $request->session()->forget('url.intended');
+            }
+        }
+
         if (Auth::guard('tutor')->check()) {
-            return redirect()->route('portal.dashboard');
+            $intended = $this->redirectSanitizer->sanitize(
+                $request->session()->pull('url.intended'),
+                $request
+            );
+
+            return $intended !== null
+                ? redirect()->to($intended)
+                : redirect()->route('portal.dashboard');
         }
 
         return view('portal.auth.login');
@@ -89,14 +113,33 @@ class OtpLoginController extends Controller
         $request->session()->regenerate();
 
         // Mescla carrinho híbrido da Loja Pública (visitante) para o carrinho persistente do Portal
-        app(\App\Services\Public\GuestCartService::class)->mergeIntoTutorCart($request, $tutor);
+        $guestCart = app(GuestCartService::class);
+        $mergeResult = $guestCart->mergeIntoTutorCart($request, $tutor);
+        $mergeFeedback = $guestCart->formatMergeFeedback($mergeResult);
 
         $issued = $this->sessions->issue($tutor, $request);
         $request->session()->put('tutor_portal_session_id', $issued['session']->id);
 
-        return redirect()
-            ->intended(route('portal.dashboard'))
-            ->withCookie($issued['cookie']);
+        $safeIntended = $this->redirectSanitizer->sanitize(
+            $request->session()->pull('url.intended'),
+            $request
+        );
+
+        $response = $safeIntended !== null
+            ? redirect()->to($safeIntended)
+            : redirect()->route('portal.dashboard');
+
+        $response->withCookie($issued['cookie']);
+
+        if ($mergeFeedback['status'] !== null) {
+            $response->with('status', $mergeFeedback['status']);
+        }
+
+        if (!empty($mergeFeedback['errors'])) {
+            $response->withErrors($mergeFeedback['errors']);
+        }
+
+        return $response;
     }
 
     public function destroy(Request $request)

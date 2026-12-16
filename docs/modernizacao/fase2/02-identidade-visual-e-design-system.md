@@ -45,10 +45,12 @@ A logo existente (`logo-amigobicho.png`, com o brasão dourado-âmbar e as figur
 | `--ab-ink-500` | Cinza Musgo | `#5C6760` | Subtítulos, metadados, rótulos secundários, datas | **5.5:1** sobre `#FAF8F4` (AA) |
 
 ### 2.3 Tons Terrosos & Acentos Afetivos (Calor Controlado)
-| Token CSS | Nome | HEX | Uso Principal | Contraste Verificado |
+| Token CSS | Nome | HEX | Uso Principal | Contraste Verificado (WCAG 2.1) |
 |---|---|---|---|---|
-| `--ab-terracotta-500` | Terracota Suave | `#B86B4B` | Selos de destaque editorial, badges de oferta/novidade, detalhes afetivos | **4.55:1** em texto grande/botão |
-| `--ab-terracotta-700` | Terracota Profundo | `#8F4B2F` | Texto sobre `--ab-terracotta-100` | **6.4:1** sobre `#F8ECE6` (AA+) |
+| `--ab-terracotta-800` | Terracota Hover | `#7A3D24` | Estado `:hover` de `.ab-btn-accent` | **8.33:1** com `#FFFFFF` (AAA) |
+| `--ab-terracotta-700` | Terracota Profundo | `#8F4B2F` | Texto sobre `--ab-terracotta-100` e links terrosos | **6.53:1** com `#FFFFFF` / **5.64:1** sobre `#F8ECE6` (AA+) |
+| `--ab-terracotta-600` | Terracota Ação (AA) | `#9D4F30` | Botão `.ab-btn-accent` e badge `.ab-icon-badge` com texto branco | **5.84:1** com `#FFFFFF` (AA) |
+| `--ab-terracotta-500` | Terracota Suave | `#B86B4B` | Uso **estritamente decorativo/gráfico** (bordas, divisórias, ilustrações) | **4.01:1** com `#FFFFFF` — *não usar como fundo de texto branco normal* |
 | `--ab-terracotta-100` | Argila Clara | `#F8ECE6` | Fundo suave de destaques terrosos e alertas calorosos | Superfície de acento |
 | `--ab-amber-400` | Âmbar Mel | `#D4A253` | Elo cromático com a logo histórica, estrelas, selo de confiança | Decorativo / ícones |
 
@@ -102,12 +104,13 @@ Ela unifica os 4 verdes dissonantes do sistema atual em uma família botânica c
 
 Todos os componentes abaixo estão implementados em [design-tokens.css](file:///c:/Amigo%20Bicho/docs/modernizacao/fase2/prototypes/design-tokens.css) e demonstrados ao vivo no catálogo de componentes e nos protótipos navegáveis:
 
-1. **Botões (`min-height: 44px` desktop / `48px` mobile):**
-   - **Primário (`.ab-btn-primary`):** fundo `#264E3F`, texto `#FFFFFF`, raio `12px`, hover `#163026`, sombra sutil verde-floresta.
-   - **Secundário (`.ab-btn-secondary`):** fundo `#F2ECE1`, texto `#163026`, borda `1px solid #E4DCCE`, hover `#E8EFEA`.
+1. **Botões (`min-height: 44px` inclusive em `.ab-btn-sm` / `50px` em `.ab-btn-lg`):**
+   - **Primário (`.ab-btn-primary`):** fundo `#264E3F`, texto `#FFFFFF` (**9.36:1** AAA), raio `12px`, hover `#163026` (**14.14:1** AAA), sombra sutil verde-floresta.
+   - **Secundário (`.ab-btn-secondary`):** fundo `#F2ECE1`, texto `#163026` (**12.03:1** AAA), borda `1px solid #E4DCCE`, hover `#E8EFEA`.
    - **Contorno (`.ab-btn-outline`):** fundo transparente, borda `1.5px solid #264E3F`, texto `#264E3F`.
-   - **Terroso / Destaque Comercial (`.ab-btn-accent`):** fundo `#B86B4B`, texto `#FFFFFF` (usado com parcimônia para ações de destaque comercial).
-   - **Ghost / Terciário (`.ab-btn-ghost`):** transparente, texto `#5C6760`, hover `#F2ECE1`.
+   - **Terroso / Destaque Comercial (`.ab-btn-accent`):** fundo `#9D4F30` (`--ab-terracotta-600`), texto `#FFFFFF` (**5.84:1** AA), hover `#7A3D24` (`--ab-terracotta-800`, **8.33:1** AAA).
+   - **Ghost / Terciário (`.ab-btn-ghost`):** transparente, texto `#414B45`, hover `#F2ECE1`.
+   - **Desabilitado (`:disabled` / `[aria-disabled="true"]`):** opacidade `0.55`, `cursor: not-allowed`, sem elevação ou troca de fundo no hover.
 2. **Cartões (`.ab-card`):**
    - Fundo `#FFFFFF`, borda `1px solid #E4DCCE`, raio `20px` (editorial/portal) ou `16px` (itens de loja/lista), padding interno `20px`–`24px`, elevação suave em repouso (`0 2px 10px rgba(22, 48, 38, 0.04)`) e elevação sutil no hover (`0 10px 28px rgba(22, 48, 38, 0.08)`).
 3. **Campos de Formulário (`.ab-input`, `.ab-select`):**

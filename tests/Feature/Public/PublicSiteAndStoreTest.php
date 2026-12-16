@@ -11,7 +11,10 @@ use App\Models\Tutor;
 use App\Models\TutorLoginCode;
 use App\Models\User;
 use App\Services\OnlineOrders\OnlineOrderConfigService;
+use App\Services\Portal\PortalCartService;
+use App\Services\Public\GuestCartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -131,6 +134,7 @@ class PublicSiteAndStoreTest extends TestCase
             ->assertSee('Ração Natural Premium 10kg')
             ->assertSee('Banho Botânico Completo')
             ->assertSee(route('public.store.index'))
+            ->assertSee(route('portal.appointments.create'))
             ->assertSee(route('portal.login'))
             ->assertSee(route('login'))
             ->assertDontSee('Anestésico Uso Exclusivo Interno')
@@ -248,5 +252,356 @@ class PublicSiteAndStoreTest extends TestCase
         $this->actingAs($tutor, 'tutor')
             ->get(route('public.store.cart'))
             ->assertRedirect(route('portal.cart.index'));
+    }
+
+    // -------------------------------------------------------------------------
+    // Mesclagem segura do Carrinho de Visitante (7 cenários obrigatórios)
+    // -------------------------------------------------------------------------
+
+    protected function createSecondOnlineProduct(array $overrides = []): Product
+    {
+        return Product::create(array_merge([
+            'name' => 'Shampoo Botânico Suave 500ml',
+            'description' => 'Higiene hipoalergênica para cães e gatos.',
+            'category_id' => $this->catNutrition->id,
+            'sku' => 'SHP-BOT-500',
+            'cost_price' => 30.00,
+            'sale_price' => 64.50,
+            'stock' => 4,
+            'stock_unit' => 'un',
+            'is_active' => true,
+            'available_online' => true,
+        ], $overrides));
+    }
+
+    protected function createTutorWithOtp(string $phone = '(44) 99910-2641', string $digits = '5544999102641', string $code = '654321'): Tutor
+    {
+        $tutor = Tutor::create([
+            'name' => 'Tutor Teste ' . substr($digits, -4),
+            'phone' => $phone,
+            'whatsapp_opt_in' => true,
+        ]);
+
+        TutorLoginCode::create([
+            'tutor_id' => $tutor->id,
+            'phone_hash' => hash('sha256', $digits),
+            'code_hash' => Hash::make($code),
+            'attempts' => 0,
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        return $tutor;
+    }
+
+    protected function makeSessionRequest(array $sessionData = []): Request
+    {
+        $request = Request::create('/loja/carrinho', 'GET');
+        $store = $this->app['session']->driver();
+        $store->start();
+        foreach ($sessionData as $k => $v) {
+            $store->put($k, $v);
+        }
+        $request->setLaravelSession($store);
+
+        return $request;
+    }
+
+    public function test_guest_cart_merge_transfers_all_valid_items_and_clears_guest_session(): void
+    {
+        $secondProduct = $this->createSecondOnlineProduct();
+        $tutor = $this->createTutorWithOtp('(44) 99931-1001', '5544999311001');
+
+        $service = app(GuestCartService::class);
+        $request = $this->makeSessionRequest();
+        $service->addProduct($request, $this->onlineProduct->id, 2);
+        $service->addProduct($request, $secondProduct->id, 1);
+
+        $result = $service->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame(2, $result['merged']);
+        $this->assertSame(0, $result['skipped']);
+        $this->assertSame(0, $result['remaining_count']);
+        $this->assertCount(2, $result['merged_items']);
+        $this->assertEmpty($result['rejected_items']);
+        $this->assertEmpty($service->rawItems($request));
+
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 2,
+        ]);
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $secondProduct->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    public function test_guest_cart_merge_keeps_unavailable_product_with_reason_without_silent_loss(): void
+    {
+        $tutor = $this->createTutorWithOtp('(44) 99931-1002', '5544999311002');
+        $service = app(GuestCartService::class);
+        $request = $this->makeSessionRequest();
+
+        $service->addProduct($request, $this->onlineProduct->id, 1);
+
+        // Produto fica indisponível online antes da mesclagem
+        $this->onlineProduct->update(['available_online' => false]);
+
+        $result = $service->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame(0, $result['merged']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(1, $result['remaining_count']);
+        $this->assertCount(1, $result['rejected_items']);
+        $this->assertSame($this->onlineProduct->id, $result['rejected_items'][0]['product_id']);
+        $this->assertStringContainsString('disponível', $result['rejected_items'][0]['reason']);
+
+        // Item rejeitado NÃO desaparece silenciosamente da sessão visitante
+        $remaining = $service->rawItems($request);
+        $this->assertCount(1, $remaining);
+        $this->assertArrayHasKey($service->itemKey($this->onlineProduct->id, 'unit'), $remaining);
+        $this->assertSame(0, PortalCartItem::where('tutor_id', $tutor->id)->count());
+    }
+
+    public function test_guest_cart_merge_keeps_item_with_insufficient_stock_and_preserves_existing_authenticated_cart(): void
+    {
+        $tutor = $this->createTutorWithOtp('(44) 99931-1003', '5544999311003');
+        $portalCart = app(PortalCartService::class);
+        $service = app(GuestCartService::class);
+
+        // Tutor já possui 3 unidades no carrinho autenticado (estoque total = 5)
+        $portalCart->addProduct($tutor, $this->onlineProduct->id, 3);
+
+        // Visitante adiciona 3 unidades (3 + 3 = 6 > 5 disponível)
+        $request = $this->makeSessionRequest();
+        $service->addProduct($request, $this->onlineProduct->id, 3);
+
+        $result = $service->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame(0, $result['merged']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(1, $result['remaining_count']);
+        $this->assertStringContainsString('estoque', mb_strtolower($result['rejected_items'][0]['reason']));
+
+        // Carrinho autenticado existente permanece íntegro em 3 unidades (sem corromper nem duplicar)
+        $this->assertSame(1, PortalCartItem::where('tutor_id', $tutor->id)->count());
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 3,
+        ]);
+        // Item rejeitado permanece identificável na sessão visitante
+        $this->assertCount(1, $service->rawItems($request));
+    }
+
+    public function test_guest_cart_merge_revalidates_changed_price_on_server_and_rejects_zero_price(): void
+    {
+        $secondProduct = $this->createSecondOnlineProduct(['sale_price' => 80.00]);
+        $tutor = $this->createTutorWithOtp('(44) 99931-1004', '5544999311004');
+        $service = app(GuestCartService::class);
+        $request = $this->makeSessionRequest();
+
+        $service->addProduct($request, $this->onlineProduct->id, 2);
+        $service->addProduct($request, $secondProduct->id, 1);
+
+        // Preço do produto 1 aumenta no servidor (189.90 -> 219.90); produto 2 fica sem preço (0.00)
+        $this->onlineProduct->update(['sale_price' => 219.90]);
+        $secondProduct->update(['sale_price' => 0.00]);
+
+        $result = $service->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame(1, $result['merged']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertTrue($result['merged_items'][0]['price_changed']);
+        $this->assertSame(189.90, $result['merged_items'][0]['previous_unit_price']);
+        $this->assertSame(219.90, $result['merged_items'][0]['current_unit_price']);
+
+        // Resumo no Portal usa exclusivamente o preço recalculado no servidor (2 x 219.90 = 439.80)
+        $summary = app(PortalCartService::class)->summarize($tutor);
+        $this->assertSame(439.80, $summary['subtotal']);
+
+        // Produto com preço zerado foi rejeitado e preservado na sessão com motivo claro
+        $this->assertSame($secondProduct->id, $result['rejected_items'][0]['product_id']);
+        $this->assertStringContainsString('preço', mb_strtolower($result['rejected_items'][0]['reason']));
+        $this->assertCount(1, $service->rawItems($request));
+    }
+
+    public function test_guest_cart_merge_partial_failure_transfers_valid_items_and_retains_rejected_with_feedback_after_otp(): void
+    {
+        $secondProduct = $this->createSecondOnlineProduct();
+        $tutor = $this->createTutorWithOtp('(44) 99931-1005', '5544999311005', '778899');
+
+        // Visitante adiciona dois produtos válidos
+        $this->post(route('public.store.cart.add'), [
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 2,
+        ])->assertRedirect();
+
+        $this->post(route('public.store.cart.add'), [
+            'product_id' => $secondProduct->id,
+            'quantity' => 3,
+        ])->assertRedirect();
+
+        // Estoque do segundo produto cai para 1 antes do login OTP
+        $secondProduct->update(['stock' => 1]);
+
+        // Visitante inicia checkout -> redireciona para login OTP com url.intended=/portal/carrinho
+        $this->post(route('public.store.cart.checkout'), ['modalidade' => 'pickup'])
+            ->assertRedirect(route('public.store.cart', ['modalidade' => 'pickup']))
+            ->assertSessionHasErrors('cart');
+
+        // Mesmo entrando diretamente pelo login OTP após falha parcial de estoque:
+        $resp = $this->post(route('portal.login.verify'), [
+            'phone' => '(44) 99931-1005',
+            'code' => '778899',
+        ]);
+
+        $resp->assertRedirect(route('portal.dashboard'))
+            ->assertSessionHas('status')
+            ->assertSessionHasErrors('guest_cart_0');
+
+        // Produto válido foi transferido para o carrinho autenticado
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 2,
+        ]);
+
+        // Produto rejeitado NÃO foi adicionado ao carrinho autenticado e permanece na sessão visitante (sem apagar o restante!)
+        $this->assertDatabaseMissing('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $secondProduct->id,
+        ]);
+        $remaining = session(GuestCartService::SESSION_KEY, []);
+        $this->assertCount(1, $remaining);
+        $this->assertArrayHasKey("p-{$secondProduct->id}-unit", $remaining);
+        $this->assertArrayNotHasKey("p-{$this->onlineProduct->id}-unit", $remaining);
+    }
+
+    public function test_guest_cart_merge_repetition_does_not_duplicate_transferred_products(): void
+    {
+        $secondProduct = $this->createSecondOnlineProduct();
+        $tutor = $this->createTutorWithOtp('(44) 99931-1006', '5544999311006');
+        $service = app(GuestCartService::class);
+        $request = $this->makeSessionRequest();
+
+        $service->addProduct($request, $this->onlineProduct->id, 2);
+        $service->addProduct($request, $secondProduct->id, 2);
+
+        // Segundo produto indisponível na 1ª tentativa (falha parcial)
+        $secondProduct->update(['available_online' => false]);
+
+        $first = $service->mergeIntoTutorCart($request, $tutor);
+        $this->assertSame(1, $first['merged']);
+        $this->assertSame(1, $first['skipped']);
+
+        // 2ª chamada repetida NÃO duplica o produto já transferido (permanece qty=2, 1 linha)
+        $second = $service->mergeIntoTutorCart($request, $tutor);
+        $this->assertSame(0, $second['merged']);
+        $this->assertSame(1, $second['skipped']);
+
+        $this->assertSame(1, PortalCartItem::where('tutor_id', $tutor->id)->count());
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    public function test_guest_cart_merge_handles_empty_guest_cart_safely(): void
+    {
+        $tutor = $this->createTutorWithOtp('(44) 99931-1007', '5544999311007');
+        $service = app(GuestCartService::class);
+        $request = $this->makeSessionRequest();
+
+        $result = $service->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame([
+            'merged' => 0,
+            'skipped' => 0,
+            'merged_items' => [],
+            'rejected_items' => [],
+            'remaining_count' => 0,
+        ], $result);
+        $this->assertSame(0, PortalCartItem::where('tutor_id', $tutor->id)->count());
+    }
+
+    // -------------------------------------------------------------------------
+    // Preservação segura do destino de agendamento e proteção contra Open Redirect
+    // -------------------------------------------------------------------------
+
+    public function test_guest_clicking_schedule_appointment_preserves_destination_across_otp_login(): void
+    {
+        $this->createTutorWithOtp('(44) 99941-2001', '5544999412001', '112233');
+
+        // 1. Visitante clica em "Agendar Consulta" (/portal/appointments/create) -> guard redireciona para login OTP
+        $this->get(route('portal.appointments.create'))
+            ->assertRedirect(route('portal.login'));
+
+        // 2. Após autenticar via OTP, tutor chega diretamente à tela de agendamento (não se perde no dashboard)
+        $this->post(route('portal.login.verify'), [
+            'phone' => '(44) 99941-2001',
+            'code' => '112233',
+        ])->assertRedirect(route('portal.appointments.create'));
+    }
+
+    public function test_authenticated_tutor_accesses_schedule_appointment_directly_and_respects_safe_destino(): void
+    {
+        $tutor = $this->createTutorWithOtp('(44) 99941-2002', '5544999412002');
+
+        // Acesso direto autenticado -> 200 OK
+        $this->actingAs($tutor, 'tutor')
+            ->get(route('portal.appointments.create'))
+            ->assertOk();
+
+        // Acesso à tela de login com destino legítimo já autenticado -> direciona ao agendamento
+        $this->actingAs($tutor, 'tutor')
+            ->get(route('portal.login', ['destino' => '/portal/appointments/create']))
+            ->assertRedirect(route('portal.appointments.create'));
+    }
+
+    public function test_invalid_portal_destination_falls_back_safely_to_dashboard(): void
+    {
+        $this->createTutorWithOtp('(44) 99941-2003', '5544999412003', '223344');
+
+        // Destinos inválidos: rota inexistente, área administrativa (/dashboard) e logout
+        foreach (['/portal/rota-que-nao-existe', '/dashboard', '/users', '/portal/logout', '/portal/login'] as $badDest) {
+            $this->get(route('portal.login', ['destino' => $badDest]))->assertOk();
+            $this->assertNull(session('url.intended'), "Destino inválido não deve ser gravado: {$badDest}");
+        }
+
+        // Mesmo após tentativas inválidas, OTP conclui com segurança no dashboard do Portal
+        $this->post(route('portal.login.verify'), [
+            'phone' => '(44) 99941-2003',
+            'code' => '223344',
+        ])->assertRedirect(route('portal.dashboard'));
+    }
+
+    public function test_external_open_redirect_attempts_are_blocked_before_and_after_otp_login(): void
+    {
+        $this->createTutorWithOtp('(44) 99941-2004', '5544999412004', '334455');
+
+        $maliciousTargets = [
+            'https://evil.example/phishing',
+            'http://attacker.test/portal/appointments/create',
+            '//evil.example/portal/appointments/create',
+            'javascript:alert(1)',
+            '/portal/appointments/create/../../dashboard',
+            "https://evil.example\r\nSet-Cookie: x=1",
+        ];
+
+        foreach ($maliciousTargets as $target) {
+            $this->get(route('portal.login', ['destino' => $target]))->assertOk();
+            $this->assertNull(session('url.intended'), "Open redirect deve ser bloqueado: {$target}");
+        }
+
+        // Defesa em profundidade: mesmo se `url.intended` na sessão for adulterado externamente, verify() bloqueia
+        $this->withSession(['url.intended' => 'https://evil.example/steal'])
+            ->post(route('portal.login.verify'), [
+                'phone' => '(44) 99941-2004',
+                'code' => '334455',
+            ])
+            ->assertRedirect(route('portal.dashboard'));
     }
 }

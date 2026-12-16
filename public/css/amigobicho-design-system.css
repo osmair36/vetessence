@@ -1,6 +1,7 @@
 /* ==========================================================================
-   AMIGO BICHO — DESIGN SYSTEM TOKENS & BASE COMPONENTS (FASE 2 PROTOTYPE)
+   AMIGO BICHO — DESIGN SYSTEM TOKENS & BASE COMPONENTS
    Direção: Cuidado Botânico & Precisão Clínica (Premium, Natural, Mobile-First)
+   Conformidade: WCAG 2.1 AA (contraste >= 4.5:1 e alvos de toque >= 44px)
    ========================================================================== */
 
 :root {
@@ -9,8 +10,8 @@
   --ab-forest-800: #1D3E31;
   --ab-forest-700: #264E3F;
   --ab-forest-600: #316350;
-  --ab-sage-500: #5B7E6B;
-  --ab-sage-400: #7C9A88;
+  --ab-sage-500: #486B58; /* 5.97:1 sobre #FFFFFF | 5.63:1 sobre #FAF8F4 (WCAG AA+) */
+  --ab-sage-400: #7C9A88; /* Decorativo / gráfico */
   --ab-sage-200: #CFE0D5;
   --ab-sage-100: #E8EFEA;
 
@@ -26,8 +27,10 @@
   --ab-ink-400: #7D8881;
 
   /* Tons Terrosos & Acentos Afetivos */
-  --ab-terracotta-700: #8F4B2F;
-  --ab-terracotta-500: #B86B4B;
+  --ab-terracotta-800: #7A3D24; /* 8.33:1 com #FFFFFF (WCAG AAA — hover) */
+  --ab-terracotta-700: #8F4B2F; /* 6.53:1 com #FFFFFF | 5.64:1 sobre #F8ECE6 (WCAG AA+) */
+  --ab-terracotta-600: #9D4F30; /* 5.84:1 com #FFFFFF (WCAG AA — botões/badges com texto branco) */
+  --ab-terracotta-500: #B86B4B; /* 4.01:1 com #FFFFFF — USO DECORATIVO/GRÁFICO APENAS */
   --ab-terracotta-100: #F8ECE6;
   --ab-amber-600: #855A10;
   --ab-amber-400: #D4A253;
@@ -101,6 +104,31 @@ button, input, select, textarea { font-family: inherit; }
 :focus-visible {
   outline: 2.5px solid var(--ab-forest-700);
   outline-offset: 2px;
+}
+
+.ab-footer :focus-visible,
+.eco-banner :focus-visible {
+  outline: 2.5px solid var(--ab-cream-50);
+  outline-offset: 2px;
+}
+
+.ab-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  min-height: var(--ab-touch-min);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--ab-radius-sm);
+  background: var(--ab-forest-900);
+  color: var(--ab-white);
+  font-weight: 600;
+  font-size: 14px;
+}
+.ab-skip-link:focus {
+  left: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -276,9 +304,16 @@ button, input, select, textarea { font-family: inherit; }
   transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.18s;
   white-space: nowrap;
 }
-.ab-btn:active { transform: translateY(1px); }
+.ab-btn:active:not(:disabled) { transform: translateY(1px); }
+.ab-btn:disabled,
+.ab-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
 .ab-btn-lg { min-height: 50px; padding: 12px 26px; font-size: 15px; border-radius: 14px; }
-.ab-btn-sm { min-height: 38px; padding: 7px 14px; font-size: 13px; border-radius: 10px; }
+.ab-btn-sm { min-height: var(--ab-touch-min); padding: 9px 15px; font-size: 13.5px; border-radius: 10px; }
 .ab-btn-pill { border-radius: var(--ab-radius-pill); }
 .ab-btn-block { width: 100%; }
 
@@ -287,7 +322,7 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--ab-white);
   box-shadow: 0 4px 12px rgba(38, 78, 63, 0.22);
 }
-.ab-btn-primary:hover {
+.ab-btn-primary:hover:not(:disabled) {
   background: var(--ab-forest-900);
   box-shadow: 0 6px 18px rgba(22, 48, 38, 0.26);
 }
@@ -296,7 +331,7 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--ab-forest-900);
   border-color: var(--ab-sand-200);
 }
-.ab-btn-secondary:hover {
+.ab-btn-secondary:hover:not(:disabled) {
   background: var(--ab-sage-100);
   border-color: var(--ab-sage-200);
 }
@@ -305,20 +340,20 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--ab-forest-700);
   border-color: var(--ab-forest-700);
 }
-.ab-btn-outline:hover {
+.ab-btn-outline:hover:not(:disabled) {
   background: var(--ab-sage-100);
 }
 .ab-btn-accent {
-  background: var(--ab-terracotta-500);
+  background: var(--ab-terracotta-600);
   color: var(--ab-white);
-  box-shadow: 0 4px 12px rgba(184, 107, 75, 0.24);
+  box-shadow: 0 4px 12px rgba(157, 79, 48, 0.24);
 }
-.ab-btn-accent:hover { background: var(--ab-terracotta-700); }
+.ab-btn-accent:hover:not(:disabled) { background: var(--ab-terracotta-800); }
 .ab-btn-ghost {
   background: transparent;
   color: var(--ab-ink-600);
 }
-.ab-btn-ghost:hover {
+.ab-btn-ghost:hover:not(:disabled) {
   background: var(--ab-sand-100);
   color: var(--ab-forest-900);
 }
@@ -335,11 +370,16 @@ button, input, select, textarea { font-family: inherit; }
   background: var(--ab-white);
   color: var(--ab-forest-900);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
 }
-.ab-icon-btn:hover {
+.ab-icon-btn:hover:not(:disabled) {
   background: var(--ab-sage-100);
   border-color: var(--ab-sage-200);
+}
+.ab-icon-btn:active:not(:disabled) { transform: translateY(1px); }
+.ab-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .ab-icon-badge {
   position: absolute;
@@ -349,7 +389,7 @@ button, input, select, textarea { font-family: inherit; }
   height: 19px;
   padding: 0 5px;
   border-radius: var(--ab-radius-pill);
-  background: var(--ab-terracotta-500);
+  background: var(--ab-terracotta-600);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -467,8 +507,8 @@ button, input, select, textarea { font-family: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 8px 16px;
+  min-height: var(--ab-touch-min);
+  padding: 9px 16px;
   border-radius: var(--ab-radius-pill);
   border: 1px solid var(--ab-sand-200);
   background: var(--ab-white);
@@ -564,13 +604,13 @@ button, input, select, textarea { font-family: inherit; }
 .ab-footer-bottom {
   margin-top: 40px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
-  color: rgba(250, 248, 244, 0.6);
+  color: rgba(250, 248, 244, 0.78);
 }
 
 /* Utilitários responsivos */

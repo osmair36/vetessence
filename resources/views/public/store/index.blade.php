@@ -65,7 +65,7 @@
                 @if($categoryId)
                     <input type="hidden" name="categoria" value="{{ $categoryId }}">
                 @endif
-                <input class="ab-input" type="search" name="q" value="{{ $search }}" placeholder="Buscar rações, medicamentos, higiene ou serviços...">
+                <input class="ab-input" type="search" name="q" value="{{ $search }}" aria-label="Buscar produtos e serviços no catálogo" placeholder="Buscar rações, medicamentos, higiene ou serviços...">
                 <button type="submit" class="ab-btn ab-btn-primary">Buscar</button>
                 @if($search || $categoryId)
                     <a href="{{ route('public.store.index', ['aba' => $tab]) }}" class="ab-btn ab-btn-secondary">Limpar</a>
@@ -145,7 +145,7 @@
                                             @csrf
                                             <input type="hidden" name="product_id" value="{{ $prod['id'] }}">
                                             <input type="hidden" name="quantity" value="1">
-                                            <button type="submit" class="ab-btn ab-btn-primary ab-btn-sm">+ Carrinho</button>
+                                            <button type="submit" class="ab-btn ab-btn-primary ab-btn-sm" aria-label="Adicionar {{ $prod['name'] }} ao carrinho">+ Carrinho</button>
                                         </form>
                                     </div>
                                 </div>
@@ -175,7 +175,7 @@
                                         <div style="font-size: 11.5px; color: var(--ab-ink-500);">{{ $svc['has_tiers'] ? 'A partir de' : 'Valor' }}</div>
                                         <div class="prod-price tabular">R$ {{ number_format($svc['unit_price'], 2, ',', '.') }}</div>
                                     </div>
-                                    <a href="{{ $tutor ? route('portal.store.index', ['aba' => 'servicos']) : route('portal.login') }}" class="ab-btn ab-btn-primary ab-btn-sm">
+                                    <a href="{{ route('portal.store.index', ['aba' => 'servicos']) }}" class="ab-btn ab-btn-primary ab-btn-sm">
                                         Agendar no Portal
                                     </a>
                                 </div>

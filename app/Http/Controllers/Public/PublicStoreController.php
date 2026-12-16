@@ -124,11 +124,21 @@ class PublicStoreController extends Controller
     {
         $tutor = Auth::guard('tutor')->user();
         if ($tutor) {
-            $this->guestCart->mergeIntoTutorCart($request, $tutor);
+            $mergeResult = $this->guestCart->mergeIntoTutorCart($request, $tutor);
+            $feedback = $this->guestCart->formatMergeFeedback($mergeResult);
 
-            return redirect()->route('portal.cart.index', array_filter([
+            $redirect = redirect()->route('portal.cart.index', array_filter([
                 'modalidade' => $request->query('modalidade'),
             ]));
+
+            if ($feedback['status'] !== null) {
+                $redirect->with('status', $feedback['status']);
+            }
+            if (!empty($feedback['errors'])) {
+                $redirect->withErrors($feedback['errors']);
+            }
+
+            return $redirect;
         }
 
         $fulfillment = (string) $request->query('modalidade', OnlineOrder::FULFILLMENT_PICKUP);
@@ -203,9 +213,18 @@ class PublicStoreController extends Controller
 
         $tutor = Auth::guard('tutor')->user();
         if ($tutor) {
-            $this->guestCart->mergeIntoTutorCart($request, $tutor);
+            $mergeResult = $this->guestCart->mergeIntoTutorCart($request, $tutor);
+            $feedback = $this->guestCart->formatMergeFeedback($mergeResult);
 
-            return redirect()->to($targetCartUrl);
+            $redirect = redirect()->to($targetCartUrl);
+            if ($feedback['status'] !== null) {
+                $redirect->with('status', $feedback['status']);
+            }
+            if (!empty($feedback['errors'])) {
+                $redirect->withErrors($feedback['errors']);
+            }
+
+            return $redirect;
         }
 
         $summary = $this->guestCart->summarize($request, $fulfillment);

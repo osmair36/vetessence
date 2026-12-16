@@ -56,7 +56,7 @@
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="modalidade" value="{{ $fulfillment }}">
-                                <input type="number" name="quantity" value="{{ (float) $item['quantity'] }}" min="1" max="{{ max(1, (int) floor($item['available_stock'])) }}" step="1" class="ab-input tabular" style="width: 78px; min-height: 40px; padding: 6px 10px;" aria-label="Quantidade de {{ $item['name'] }}">
+                                <input type="number" name="quantity" value="{{ (float) $item['quantity'] }}" min="1" max="{{ max(1, (int) floor($item['available_stock'])) }}" step="1" class="ab-input tabular" style="width: 78px; min-height: var(--ab-touch-min); padding: 8px 10px;" aria-label="Quantidade de {{ $item['name'] }}">
                                 <button type="submit" class="ab-btn ab-btn-secondary ab-btn-sm">Atualizar</button>
                             </form>
 
