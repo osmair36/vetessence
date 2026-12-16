@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#163026">
+  <title>Loja Virtual — Amigo Bicho | Protótipo Fase 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="design-tokens.css">
+  <style>
+    .store-hero {
+      padding: 28px 0 24px;
+    }
+    .store-banner {
+      background: var(--ab-sand-100);
+      border: 1px solid var(--ab-sand-200);
+      border-radius: var(--ab-radius-xl);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (min-width: 900px) {
+      .store-banner { grid-template-columns: 1.25fr 0.85fr; padding: 36px 40px; }
+    }
+    .store-banner-img {
+      border-radius: 18px;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      border: 1px solid var(--ab-sand-200);
+    }
+    .store-banner-img img { width: 100%; height: 100%; object-fit: cover; }
+
+    .store-toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin: 24px 0 20px;
+    }
+    @media (min-width: 768px) {
+      .store-toolbar { grid-template-columns: 1fr auto; align-items: center; }
+    }
+    .search-box {
+      position: relative;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ab-ink-400);
+      pointer-events: none;
+    }
+    .search-box .ab-input { padding-left: 42px; }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-top: 20px;
+    }
+    @media (min-width: 600px) { .products-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .products-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .prod-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .prod-thumb {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--ab-sand-100);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .prod-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s; }
+    .prod-card:hover .prod-thumb img { transform: scale(1.03); }
+    .prod-thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--ab-forest-700);
+      padding: 20px;
+      text-align: center;
+    }
+    .prod-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+    }
+    .prod-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .prod-cat {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      color: var(--ab-sage-500);
+      margin-bottom: 4px;
+    }
+    .prod-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ab-forest-900);
+      cursor: pointer;
+    }
+    .prod-desc {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      color: var(--ab-ink-500);
+      line-height: 1.5;
+      flex: 1;
+    }
+    .prod-footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--ab-sand-100);
+    }
+    .prod-price {
+      font-family: var(--ab-font-display);
+      font-size: 22px;
+      color: var(--ab-forest-900);
+      line-height: 1.1;
+    }
+    .prod-stock {
+      font-size: 12px;
+      color: var(--ab-ink-500);
+      margin-top: 2px;
+    }
+
+    /* Modais & Drawer do Carrinho */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(22, 48, 38, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 768px) {
+      .overlay.center-modal { align-items: center; padding: 24px; }
+      .overlay.drawer-modal { align-items: stretch; justify-content: flex-end; }
+    }
+    .overlay.open { display: flex; }
+
+    .modal-sheet {
+      background: var(--ab-cream-50);
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 24px 24px 0 0;
+      border: 1px solid var(--ab-sand-200);
+      box-shadow: var(--ab-shadow-lg);
+    }
+    @media (min-width: 768px) {
+      .modal-sheet { border-radius: 24px; }
+    }
+    .drawer-panel {
+      background: var(--ab-cream-50);
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--ab-shadow-lg);
+    }
+    @media (min-width: 768px) {
+      .drawer-panel { max-height: 100vh; height: 100%; border-radius: 24px 0 0 24px; }
+    }
+    .drawer-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--ab-sand-200);
+      background: var(--ab-white);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    .drawer-footer {
+      padding: 20px 24px;
+      border-top: 1px solid var(--ab-sand-200);
+      background: var(--ab-white);
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      background: var(--ab-white);
+      border: 1px solid var(--ab-sand-200);
+      border-radius: 14px;
+    }
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ab-sand-100);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: var(--ab-white);
+      color: var(--ab-forest-900);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fulfill-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .fulfill-tab {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ab-sand-200);
+      background: var(--ab-cream-50);
+      text-align: left;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .fulfill-tab.active {
+      border-color: var(--ab-forest-700);
+      background: var(--ab-sage-100);
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 720px) {
+      .detail-grid { grid-template-columns: 1fr 1.1fr; }
+    }
+  </style>
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Barra de Navegação entre Protótipos -->
+  <div class="proto-bar" role="region" aria-label="Navegação de Protótipos Fase 2">
+    <div class="proto-bar-inner">
+      <span class="proto-pill">● Fase 2 — Protótipo Interativo</span>
+      <div class="proto-bar-links">
+        <a href="design-system.html" class="proto-bar-link">Design System</a>
+        <a href="site-institucional.html" class="proto-bar-link">A. Site Institucional</a>
+        <a href="loja-virtual.html" class="proto-bar-link active">B. Loja Virtual</a>
+        <a href="portal-tutor.html" class="proto-bar-link">C. Portal do Tutor</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="ab-navbar">
+    <div class="ab-container ab-navbar-inner">
+      <a href="site-institucional.html" class="ab-brand">
+        <span class="ab-brand-mark"><img src="assets/logo-amigobicho.png" alt="Logo Amigo Bicho"></span>
+        <span class="ab-brand-text">
+          <span class="ab-brand-name">Amigo Bicho</span>
+          <span class="ab-brand-sub">Loja &amp; Farmácia Veterinária</span>
+        </span>
+      </a>
+
+      <nav class="ab-nav-links" aria-label="Menu da loja">
+        <a href="site-institucional.html" class="ab-nav-link">Início</a>
+        <a href="loja-virtual.html" class="ab-nav-link active">Loja Virtual</a>
+        <a href="portal-tutor.html" class="ab-nav-link">Portal do Tutor</a>
+      </nav>
+
+      <div class="ab-nav-actions">
+        <a href="portal-tutor.html" class="ab-btn ab-btn-secondary ab-btn-sm hide-mobile">Entrar com WhatsApp</a>
+        <button type="button" class="ab-icon-btn" onclick="openCart()" aria-label="Abrir carrinho">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span id="cart-count-badge" class="ab-icon-badge">2</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ab-container">
+    <!-- Banner Loja Pública -->
+    <section class="store-hero">
+      <div class="store-banner">
+        <div>
+          <span class="ab-eyebrow">Catálogo Público Integrado</span>
+          <h1 class="font-display" style="font-size: clamp(1.75rem, 3.2vw, 2.5rem); margin: 12px 0 10px; color: var(--ab-forest-900); line-height:1.15;">
+            Farmácia, nutrição curada e banho botânico
+          </h1>
+          <p style="margin: 0 0 18px; color: var(--ab-ink-500); font-size: 15px;">
+            Navegue livremente como visitante. Todos os preços e estoques são sincronizados com a clínica — identifique-se via <strong>WhatsApp OTP</strong> apenas ao finalizar o pedido PIX.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <span class="ab-badge ab-badge-success">Retirada Grátis na Clínica</span>
+            <span class="ab-badge ab-badge-sand">Entrega com Conferência · R$ 15,00</span>
+            <span class="ab-badge ab-badge-info">PIX Dinâmico · Reserva 30 min</span>
+          </div>
+        </div>
+        <div class="store-banner-img">
+          <img src="assets/store-editorial.jpg" alt="Produtos veterinários curados do Amigo Bicho">
+        </div>
+      </div>
+    </section>
+
+    <!-- Busca & Categorias -->
+    <section aria-label="Busca e categorias">
+      <div class="store-toolbar">
+        <div class="search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-input" class="ab-input" type="search" placeholder="Buscar rações, antiparasitários, shampoos ou banho e tosa..." oninput="renderCatalog()">
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="result-counter" style="font-size:13px; color: var(--ab-ink-500); font-weight:500;">6 itens disponíveis</span>
+          <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="openCart()">
+            Ver Carrinho (<span id="btn-cart-count">2</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="ab-chip-row" id="category-chips" role="tablist" aria-label="Categorias da loja">
+        <button type="button" class="ab-chip active" data-cat="todos" onclick="setCategory('todos', this)">Todos</button>
+        <button type="button" class="ab-chip" data-cat="nutricao" onclick="setCategory('nutricao', this)">Nutrição &amp; Rações</button>
+        <button type="button" class="ab-chip" data-cat="farmacia" onclick="setCategory('farmacia', this)">Farmácia &amp; Preventivos</button>
+        <button type="button" class="ab-chip" data-cat="higiene" onclick="setCategory('higiene', this)">Higiene Botânica</button>
+        <button type="button" class="ab-chip" data-cat="servicos" onclick="setCategory('servicos', this)">Serviços &amp; Banho</button>
+      </div>
+    </section>
+
+    <!-- Listagem de Produtos e Serviços -->
+    <section class="products-grid" id="catalog-grid" aria-label="Listagem de produtos"></section>
+  </main>
+
+  <!-- Modal Detalhe do Produto -->
+  <div id="detail-overlay" class="overlay center-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" onclick="if(event.target===this) closeDetail()">
+    <div class="modal-sheet">
+      <div class="detail-grid" id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- Drawer do Carrinho -->
+  <div id="cart-overlay" class="overlay drawer-modal" role="dialog" aria-modal="true" aria-labelledby="cart-heading" onclick="if(event.target===this) closeCart()">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2 id="cart-heading" class="font-display" style="margin:0; font-size:22px; color: var(--ab-forest-900);">Seu Carrinho</h2>
+          <div style="font-size:12.5px; color: var(--ab-ink-500);">Preços validados no servidor ao confirmar</div>
+        </div>
+        <button type="button" class="ab-icon-btn" onclick="closeCart()" aria-label="Fechar carrinho">✕</button>
+      </div>
+
+      <div class="drawer-body" id="cart-items-list"></div>
+
+      <div class="drawer-footer">
+        <div class="fulfill-tabs">
+          <button type="button" class="fulfill-tab active" id="tab-pickup" onclick="setFulfillment('pickup')">
+            <div style="font-weight:700; color: var(--ab-forest-900);">Retirada na Clínica</div>
+            <div style="font-size:12px; color: var(--ab-success-text);">Grátis · PIX imediato</div>
+          </button>
+          <button type="button" class="fulfill-tab" id="tab-delivery" onclick="setFulfillment('delivery')">
+            <div style="font-weight:700; color: var(--ab-forest-900);">Entrega Local</div>
+            <div style="font-size:12px; color: var(--ab-ink-500);">Taxa fixa R$ 15,00</div>
+          </button>
+        </div>
+
+        <div style="display:grid; gap:6px; margin-bottom:16px; font-size:14px;">
+          <div style="display:flex; justify-content:space-between; color: var(--ab-ink-500);">
+            <span>Subtotal</span>
+            <span class="tabular" id="cart-subtotal">R$ 0,00</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; color: var(--ab-ink-500);">
+            <span>Entrega</span>
+            <span class="tabular" id="cart-fee">Grátis</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:700; color: var(--ab-forest-900); padding-top:8px; border-top:1px solid var(--ab-sand-200);">
+            <span>Total</span>
+            <span class="tabular" id="cart-total">R$ 0,00</span>
+          </div>
+        </div>
+
+        <button type="button" class="ab-btn ab-btn-primary ab-btn-lg ab-btn-block" onclick="checkoutFlow()">
+          Identificar via WhatsApp OTP &amp; Pagar PIX
+        </button>
+        <div style="text-align:center; font-size:12px; color: var(--ab-ink-500); margin-top:8px;">
+          Sessão segura sem senha · Estoque reservado por 30 minutos
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav Mobile -->
+  <nav class="ab-bottom-nav" aria-label="Navegação mobile">
+    <a href="site-institucional.html" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Início</span>
+    </a>
+    <a href="loja-virtual.html" class="ab-bottom-nav-item active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+      <span>Loja</span>
+    </a>
+    <button type="button" class="ab-bottom-nav-item" onclick="openCart()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span>Carrinho</span>
+    </button>
+    <a href="portal-tutor.html" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Portal</span>
+    </a>
+    <a href="design-system.html" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>Guia</span>
+    </a>
+  </nav>
+
+  <div id="toast" class="ab-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: 1,
+        cat: 'nutricao',
+        catLabel: 'Nutrição & Rações',
+        name: 'Ração Natural Fórmula Cães Adultos 10,1 kg',
+        short: 'Proteína selecionada, prebióticos e ômegas para pelagem saudável e digestão equilibrada.',
+        full: 'Alimento completo Super Premium sem corantes artificiais, formulado com proteína de alta digestibilidade, fibras prebióticas e ácidos graxos essenciais. Recomendado pela equipe clínica para manutenção diária de cães adultos.',
+        price: 189.90,
+        stock: '14 un. em estoque',
+        badge: 'Mais Pedido',
+        badgeClass: 'ab-badge-terra',
+        img: 'assets/store-editorial.jpg',
+        meta: ['Saco 10,1 kg', 'Sem corantes', 'Retirada ou Entrega']
+      },
+      {
+        id: 2,
+        cat: 'farmacia',
+        catLabel: 'Farmácia & Preventivos',
+        name: 'Antiparasitário Oral 10 a 20 kg (1 Comprimido)',
+        short: 'Proteção mensal mastigável contra pulgas, carrapatos e sarnas com alta palatabilidade.',
+        full: 'Comprimido mastigável de ação sistêmica rápida para cães de 10 a 20 kg. Ao adquirir conosco, o próximo lembrete de reaplicação é calculado automaticamente no prontuário do seu pet.',
+        price: 118.00,
+        stock: '9 un. em estoque',
+        badge: 'Dose Automática',
+        badgeClass: 'ab-badge-info',
+        img: null,
+        iconBg: '#E8EFEA',
+        meta: ['Cães 10–20 kg', 'Lote rastreado', 'Alerta de reforço 30d']
+      },
+      {
+        id: 3,
+        cat: 'higiene',
+        catLabel: 'Higiene Botânica',
+        name: 'Shampoo Botânico Aveia & Camomila 300 ml',
+        short: 'Fórmula hipoalergênica calmante com pH fisiológico para peles sensíveis de cães e gatos.',
+        full: 'Desenvolvido com extrato natural de aveia coloidal e camomila para acalmar peles reativas, mantendo a barreira cutânea hidratada sem sulfatos agressivos.',
+        price: 64.50,
+        stock: '18 un. em estoque',
+        badge: 'Pele Sensível',
+        badgeClass: 'ab-badge-success',
+        img: 'assets/pet-spa.jpg',
+        meta: ['300 ml · Frasco âmbar', 'pH fisiológico', 'Cães e Gatos']
+      },
+      {
+        id: 4,
+        cat: 'servicos',
+        catLabel: 'Serviços & Banho',
+        name: 'Banho & Tosa Higiênica Botânico (Porte Médio)',
+        short: 'Banho morno relaxante, hidratação suave, corte de unhas e limpeza auricular com hora marcada.',
+        full: 'Sessão de 60 minutos em ambiente silencioso e climatizado com cosmética botânica de alta tolerância. Preço ajustado automaticamente conforme espécie e porte do pet selecionado.',
+        price: 95.00,
+        stock: 'Horários disponíveis hoje',
+        badge: 'Agendamento Online',
+        badgeClass: 'ab-badge-warning',
+        img: 'assets/pet-spa.jpg',
+        meta: ['Duração: 60 min', 'Pagamento PIX antecipado', 'Agenda integrada']
+      },
+      {
+        id: 5,
+        cat: 'farmacia',
+        catLabel: 'Farmácia & Preventivos',
+        name: 'Vermífugo Amplo Espectro (Cartela c/ 4 Comp.)',
+        short: 'Combate vermes redondos e chatos com esquema programável de reforço em 15 dias.',
+        full: 'Associação anti-helmíntica de amplo espectro indicada para controle preventivo trimestral ou terapêutico conforme orientação veterinária.',
+        price: 48.90,
+        stock: '22 un. em estoque',
+        badge: 'Preventivo',
+        badgeClass: 'ab-badge-sand',
+        img: null,
+        iconBg: '#F2ECE1',
+        meta: ['4 comprimidos', 'Reforço 15 dias', 'Uso veterinário']
+      },
+      {
+        id: 6,
+        cat: 'nutricao',
+        catLabel: 'Nutrição & Rações',
+        name: 'Patê Clínico Recuperação Digestiva 200 g',
+        short: 'Alta densidade nutricional e palatabilidade para suporte intestinal em fases sensíveis.',
+        full: 'Alimento úmido coadjuvante de altíssima digestibilidade, ideal para transição alimentar pós-consulta ou estímulo de apetite sob orientação da médica veterinária.',
+        price: 29.90,
+        stock: '11 un. em estoque',
+        badge: 'Linha Clínica',
+        badgeClass: 'ab-badge-info',
+        img: 'assets/store-editorial.jpg',
+        meta: ['Lata 200 g', 'Alta palatabilidade', 'Suporte GI']
+      }
+    ];
+
+    let activeCategory = 'todos';
+    let fulfillment = 'pickup';
+    let cart = [
+      { id: 1, qty: 1 },
+      { id: 3, qty: 1 }
+    ];
+
+    function brl(v) {
+      return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function setCategory(cat, btn) {
+      activeCategory = cat;
+      document.querySelectorAll('#category-chips .ab-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      const filtered = PRODUCTS.filter(p => {
+        const matchCat = activeCategory === 'todos' || p.cat === activeCategory;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.short.toLowerCase().includes(q) || p.catLabel.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById('result-counter').textContent = `${filtered.length} ${filtered.length === 1 ? 'item disponível' : 'itens disponíveis'}`;
+      const grid = document.getElementById('catalog-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="ab-card ab-card-pad" style="grid-column:1/-1; text-align:center; padding:48px 24px;">
+          <div class="font-display" style="font-size:20px; color: var(--ab-forest-900); margin-bottom:6px;">Nenhum item encontrado</div>
+          <p style="color: var(--ab-ink-500); margin:0 0 16px;">Tente outro termo ou limpe o filtro de categoria.</p>
+          <button class="ab-btn ab-btn-secondary" onclick="document.getElementById('search-input').value=''; setCategory('todos', document.querySelector('[data-cat=todos]'))">Mostrar todo o catálogo</button>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <article class="ab-card ab-card-hover prod-card">
+          <div class="prod-thumb" onclick="openDetail(${p.id})">
+            ${p.img
+              ? `<img src="${p.img}" alt="${p.name}">`
+              : `<div class="prod-thumb-placeholder" style="background:${p.iconBg || '#E8EFEA'}">
+                   <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                   <span style="font-size:12.5px; font-weight:600;">${p.catLabel}</span>
+                 </div>`
+            }
+            <span class="ab-badge ${p.badgeClass} prod-tag">${p.badge}</span>
+          </div>
+          <div class="prod-body">
+            <div class="prod-cat">${p.catLabel}</div>
+            <h3 class="prod-title" onclick="openDetail(${p.id})">${p.name}</h3>
+            <p class="prod-desc">${p.short}</p>
+            <div class="prod-footer">
+              <div>
+                <div class="prod-price tabular">${brl(p.price)}</div>
+                <div class="prod-stock">${p.stock}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="openDetail(${p.id})">Ver</button>
+                <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="addToCart(${p.id})">+ Carrinho</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openDetail(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('detail-content').innerHTML = `
+        <div style="background: var(--ab-sand-100); min-height:260px; position:relative;">
+          ${p.img
+            ? `<img src="${p.img}" alt="${p.name}" style="width:100%; height:100%; object-fit:cover;">`
+            : `<div class="prod-thumb-placeholder" style="height:100%; background:${p.iconBg}"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg><span>${p.catLabel}</span></div>`
+          }
+          <span class="ab-badge ${p.badgeClass}" style="position:absolute; top:16px; left:16px;">${p.badge}</span>
+        </div>
+        <div style="padding:24px 28px; display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div>
+              <div class="prod-cat">${p.catLabel}</div>
+              <h2 id="detail-title" class="font-display" style="margin:2px 0 0; font-size:24px; color: var(--ab-forest-900); line-height:1.2;">${p.name}</h2>
+            </div>
+            <button type="button" class="ab-icon-btn" onclick="closeDetail()" aria-label="Fechar detalhe">✕</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${p.meta.map(m => `<span class="ab-badge ab-badge-sand">${m}</span>`).join('')}
+          </div>
+          <p style="margin:0; color: var(--ab-ink-500); font-size:14.5px; line-height:1.6;">${p.full}</p>
+          <div style="padding:14px 16px; border-radius:14px; background: var(--ab-white); border:1px solid var(--ab-sand-200); display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div class="prod-price tabular">${brl(p.price)}</div>
+              <div class="prod-stock">${p.stock}</div>
+            </div>
+            <span class="ab-badge ab-badge-success">Estoque Validado</span>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:auto;">
+            <button type="button" class="ab-btn ab-btn-primary ab-btn-lg ab-btn-block" onclick="addToCart(${p.id}); closeDetail(); openCart();">
+              Adicionar ao Carrinho · ${brl(p.price)}
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('detail-overlay').classList.add('open');
+    }
+
+    function closeDetail() {
+      document.getElementById('detail-overlay').classList.remove('open');
+    }
+
+    function addToCart(id) {
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ id, qty: 1 });
+      updateCartUI();
+      const p = PRODUCTS.find(x => x.id === id);
+      showToast(`Adicionado: ${p.name}`);
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      updateCartUI();
+    }
+
+    function setFulfillment(mode) {
+      fulfillment = mode;
+      document.getElementById('tab-pickup').classList.toggle('active', mode === 'pickup');
+      document.getElementById('tab-delivery').classList.toggle('active', mode === 'delivery');
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cart-count-badge').textContent = totalQty;
+      document.getElementById('btn-cart-count').textContent = totalQty;
+
+      const list = document.getElementById('cart-items-list');
+      if (!cart.length) {
+        list.innerHTML = `<div style="text-align:center; padding:40px 16px; color: var(--ab-ink-500);">Seu carrinho está vazio. Adicione produtos ou serviços do catálogo.</div>`;
+      } else {
+        list.innerHTML = cart.map(ci => {
+          const p = PRODUCTS.find(x => x.id === ci.id);
+          return `
+            <div class="cart-item">
+              <div style="flex:1;">
+                <div style="font-size:11.5px; color: var(--ab-sage-500); font-weight:700; text-transform:uppercase;">${p.catLabel}</div>
+                <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px; margin:2px 0 6px;">${p.name}</div>
+                <div class="tabular" style="font-weight:700; color: var(--ab-forest-700);">${brl(p.price * ci.qty)}</div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; justify-content:space-between;">
+                <div class="qty-ctrl">
+                  <button type="button" class="qty-btn" onclick="changeQty(${p.id}, -1)" aria-label="Diminuir quantidade">−</button>
+                  <span class="tabular" style="min-width:20px; text-align:center; font-weight:600; font-size:13.5px;">${ci.qty}</span>
+                  <button type="button" class="qty-btn" onclick="changeQty(${p.id}, 1)" aria-label="Aumentar quantidade">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const subtotal = cart.reduce((s, ci) => s + PRODUCTS.find(x => x.id === ci.id).price * ci.qty, 0);
+      const fee = (fulfillment === 'delivery' && subtotal > 0) ? 15.00 : 0;
+      document.getElementById('cart-subtotal').textContent = brl(subtotal);
+      document.getElementById('cart-fee').textContent = fee > 0 ? brl(fee) : 'Grátis';
+      document.getElementById('cart-total').textContent = brl(subtotal + fee);
+    }
+
+    function openCart() {
+      updateCartUI();
+      document.getElementById('cart-overlay').classList.add('open');
+    }
+    function closeCart() {
+      document.getElementById('cart-overlay').classList.remove('open');
+    }
+    function checkoutFlow() {
+      if (!cart.length) {
+        showToast('Adicione pelo menos um item antes de finalizar.');
+        return;
+      }
+      closeCart();
+      showToast('Fluxo integrado: redirecionando para identificação OTP WhatsApp + geração PIX dinâmica.');
+    }
+
+    renderCatalog();
+    updateCartUI();
+
+    (function initFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('open') === 'cart') openCart();
+      if (params.get('open') === 'detail') openDetail(1);
+    })();
+  </script>
+</body>
+</html>

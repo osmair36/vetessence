@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#163026">
+  <title>Portal do Tutor — Amigo Bicho | Protótipo Fase 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="design-tokens.css">
+  <style>
+    .portal-shell {
+      max-width: var(--ab-portal-container);
+      margin: 0 auto;
+      padding: 24px 20px 32px;
+    }
+    @media (min-width: 768px) { .portal-shell { padding: 32px 32px 48px; } }
+
+    .portal-section { display: none; }
+    .portal-section.active { display: block; }
+
+    .welcome-row {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (min-width: 768px) {
+      .welcome-row { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+    }
+    .welcome-title {
+      font-family: var(--ab-font-display);
+      font-size: clamp(1.65rem, 3vw, 2.2rem);
+      color: var(--ab-forest-900);
+      margin: 4px 0 6px;
+      line-height: 1.15;
+    }
+    .alert-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: var(--ab-radius-md);
+      background: var(--ab-warning-bg);
+      border: 1px solid var(--ab-warning-border);
+      color: var(--ab-warning-text);
+      margin-bottom: 24px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media (min-width: 900px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
+    .kpi-card {
+      padding: 18px 20px;
+    }
+    .kpi-val {
+      font-family: var(--ab-font-display);
+      font-size: 28px;
+      color: var(--ab-forest-900);
+      line-height: 1.1;
+      margin: 8px 0 4px;
+    }
+    .kpi-lbl {
+      font-size: 13px;
+      color: var(--ab-ink-500);
+      font-weight: 500;
+    }
+
+    .dash-2col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 960px) { .dash-2col { grid-template-columns: 1.2fr 0.95fr; } }
+
+    /* Pet Cards */
+    .pets-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 720px) { .pets-grid { grid-template-columns: repeat(2, 1fr); } }
+    .pet-card {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding: 18px 20px;
+    }
+    .pet-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1.5px solid var(--ab-sand-200);
+      background: var(--ab-sage-100);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ab-font-display);
+      font-size: 24px;
+      color: var(--ab-forest-700);
+    }
+    .pet-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Timeline Clínica */
+    .timeline {
+      display: grid;
+      gap: 14px;
+    }
+    .timeline-item {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      padding: 18px 20px;
+    }
+    .timeline-dot {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Slot picker */
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) { .slot-grid { grid-template-columns: repeat(5, 1fr); } }
+    .slot-btn {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ab-sand-200);
+      background: var(--ab-white);
+      color: var(--ab-forest-900);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .slot-btn:hover { border-color: var(--ab-forest-700); background: var(--ab-sage-100); }
+    .slot-btn.selected {
+      background: var(--ab-forest-700);
+      border-color: var(--ab-forest-700);
+      color: #fff;
+    }
+    .slot-btn:disabled {
+      background: var(--ab-sand-100);
+      color: var(--ab-ink-400);
+      text-decoration: line-through;
+      cursor: not-allowed;
+      border-color: var(--ab-sand-200);
+    }
+
+    /* Notificações */
+    .notif-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+    }
+    .notif-item.unread {
+      border-left: 4px solid var(--ab-forest-700);
+      background: #FCFBF8;
+    }
+
+    /* Toggle switch LGPD */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ab-sand-100);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--ab-sand-300);
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch.on { background: var(--ab-forest-700); }
+    .switch.on::after { transform: translateX(20px); }
+
+    /* Modal OTP Demonstrativo */
+    .otp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(22, 48, 38, 0.55);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .otp-overlay.open { display: flex; }
+    .otp-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--ab-cream-50);
+      border: 1px solid var(--ab-sand-200);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--ab-shadow-lg);
+    }
+    .otp-boxes {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .otp-box {
+      height: 52px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ab-sand-300);
+      background: var(--ab-white);
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ab-forest-900);
+    }
+
+    .form-2col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) { .form-2col { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Barra de Navegação entre Protótipos -->
+  <div class="proto-bar" role="region" aria-label="Navegação de Protótipos Fase 2">
+    <div class="proto-bar-inner">
+      <span class="proto-pill">● Fase 2 — Protótipo Interativo</span>
+      <div class="proto-bar-links">
+        <a href="design-system.html" class="proto-bar-link">Design System</a>
+        <a href="site-institucional.html" class="proto-bar-link">A. Site Institucional</a>
+        <a href="loja-virtual.html" class="proto-bar-link">B. Loja Virtual</a>
+        <a href="portal-tutor.html" class="proto-bar-link active">C. Portal do Tutor</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar Portal do Tutor -->
+  <header class="ab-navbar">
+    <div class="ab-container ab-navbar-inner">
+      <a href="#" class="ab-brand" onclick="switchTab('dashboard'); return false;">
+        <span class="ab-brand-mark"><img src="assets/logo-amigobicho.png" alt="Logo Amigo Bicho"></span>
+        <span class="ab-brand-text">
+          <span class="ab-brand-name">Portal do Tutor</span>
+          <span class="ab-brand-sub">Amigo Bicho · Sessão Segura 30d</span>
+        </span>
+      </a>
+
+      <nav class="ab-nav-links" id="desktop-portal-nav" aria-label="Seções do Portal do Tutor">
+        <a href="#dashboard" class="ab-nav-link active" data-tab="dashboard" onclick="switchTab('dashboard'); return false;">Início</a>
+        <a href="#pets" class="ab-nav-link" data-tab="pets" onclick="switchTab('pets'); return false;">Meus Pets</a>
+        <a href="#saude" class="ab-nav-link" data-tab="saude" onclick="switchTab('saude'); return false;">Saúde &amp; Prontuários</a>
+        <a href="#consultas" class="ab-nav-link" data-tab="consultas" onclick="switchTab('consultas'); return false;">Consultas</a>
+        <a href="#pedidos" class="ab-nav-link" data-tab="pedidos" onclick="switchTab('pedidos'); return false;">Loja &amp; Pedidos</a>
+        <a href="#notificacoes" class="ab-nav-link" data-tab="notificacoes" onclick="switchTab('notificacoes'); return false;">Notificações</a>
+      </nav>
+
+      <div class="ab-nav-actions">
+        <button type="button" class="ab-icon-btn" onclick="switchTab('notificacoes')" aria-label="Notificações não lidas">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notif-badge" class="ab-icon-badge">2</span>
+        </button>
+        <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm hide-mobile" onclick="openOtpDemo()">
+          Demo Login OTP
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-shell">
+    <!-- ==================== 1. DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="portal-section active">
+      <div class="welcome-row">
+        <div>
+          <span class="ab-eyebrow">Bem-vinda de volta</span>
+          <h1 class="welcome-title">Olá, Carolina!</h1>
+          <p style="margin:0; color: var(--ab-ink-500); font-size:15px;">
+            Aqui está o resumo atualizado da saúde do <strong>Thor</strong> e da <strong>Luna</strong>.
+          </p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" class="ab-btn ab-btn-primary" onclick="switchTab('consultas')">+ Nova Consulta</button>
+          <a href="loja-virtual.html" class="ab-btn ab-btn-secondary">Ir para Loja</a>
+        </div>
+      </div>
+
+      <div class="alert-banner" role="status">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:20px;">🩺</span>
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">Reforço de vacina V10 do Thor em 6 dias (21/12/2026)</div>
+            <div style="font-size:13px; opacity:0.9;">Agende agora para manter a carteira de imunização 100% em dia.</div>
+          </div>
+        </div>
+        <button type="button" class="ab-btn ab-btn-sm" style="background: var(--ab-forest-900); color:#fff;" onclick="switchTab('consultas')">
+          Agendar Reforço
+        </button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="ab-card kpi-card" onclick="switchTab('pets')" style="cursor:pointer;">
+          <span class="ab-badge ab-badge-success">Ativos</span>
+          <div class="kpi-val tabular">2</div>
+          <div class="kpi-lbl">Pets cadastrados</div>
+        </div>
+        <div class="ab-card kpi-card" onclick="switchTab('consultas')" style="cursor:pointer;">
+          <span class="ab-badge ab-badge-info">Confirmada</span>
+          <div class="kpi-val tabular">18/12</div>
+          <div class="kpi-lbl">Próxima consulta · 10:00</div>
+        </div>
+        <div class="ab-card kpi-card" onclick="switchTab('saude')" style="cursor:pointer;">
+          <span class="ab-badge ab-badge-sand">Publicados</span>
+          <div class="kpi-val tabular">4</div>
+          <div class="kpi-lbl">Exames &amp; Documentos PDF</div>
+        </div>
+        <div class="ab-card kpi-card" onclick="switchTab('pedidos')" style="cursor:pointer;">
+          <span class="ab-badge ab-badge-terra">Retirada</span>
+          <div class="kpi-val tabular">1</div>
+          <div class="kpi-lbl">Pedido pronto na clínica</div>
+        </div>
+      </div>
+
+      <div class="dash-2col">
+        <!-- Coluna Esquerda: Pets + Próxima Consulta -->
+        <div style="display:grid; gap:20px; align-content:start;">
+          <div class="ab-card ab-card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h2 class="font-display" style="margin:0; font-size:21px; color: var(--ab-forest-900);">Seus Animais</h2>
+              <button type="button" class="ab-btn ab-btn-ghost ab-btn-sm" onclick="switchTab('pets')">Ver todos →</button>
+            </div>
+            <div style="display:grid; gap:12px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:14px; background: var(--ab-cream-50); border:1px solid var(--ab-sand-200);">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div class="pet-avatar" style="width:52px; height:52px; border-radius:14px;"><img src="assets/hero-clinic.jpg" alt="Thor"></div>
+                  <div>
+                    <div style="font-weight:700; color: var(--ab-forest-900);">Thor</div>
+                    <div style="font-size:12.5px; color: var(--ab-ink-500);">Golden Retriever · 4 anos · 31,4 kg</div>
+                  </div>
+                </div>
+                <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('saude')">Saúde</button>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:14px; background: var(--ab-cream-50); border:1px solid var(--ab-sand-200);">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div class="pet-avatar" style="width:52px; height:52px; border-radius:14px;"><img src="assets/pet-spa.jpg" alt="Luna"></div>
+                  <div>
+                    <div style="font-weight:700; color: var(--ab-forest-900);">Luna</div>
+                    <div style="font-size:12.5px; color: var(--ab-ink-500);">Poodle Toy · 2 anos · 4,8 kg</div>
+                  </div>
+                </div>
+                <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('saude')">Saúde</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ab-card ab-card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <h2 class="font-display" style="margin:0; font-size:21px; color: var(--ab-forest-900);">Último Exame Publicado</h2>
+              <span class="ab-badge ab-badge-success">Publicado pela Clínica</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:14px; background: var(--ab-sage-100); border:1px solid var(--ab-sage-200);">
+              <div>
+                <div style="font-weight:700; color: var(--ab-forest-900);">Hemograma Completo — Thor</div>
+                <div style="font-size:13px; color: var(--ab-ink-600);">10/12/2026 · Liberado por Dra. Danieli Hafemann (CRMV 10554)</div>
+              </div>
+              <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="showToast('Abrindo visualizador seguro de PDF autenticado (/portal/exams/pdf)...')">
+                Visualizar PDF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Próxima Consulta + Pedido Ativo -->
+        <div style="display:grid; gap:20px; align-content:start;">
+          <div class="ab-card ab-card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <h2 class="font-display" style="margin:0; font-size:21px; color: var(--ab-forest-900);">Próximo Agendamento</h2>
+              <span class="ab-badge ab-badge-success ab-badge-dot">Confirmado</span>
+            </div>
+            <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Consulta Preventiva + Check-up</div>
+            <div style="font-size:13.5px; color: var(--ab-ink-500); margin:4px 0 14px;">
+              Pet: <strong>Thor</strong> · Sexta, 18/12/2026 às <strong>10:00</strong><br>
+              Dra. Joelma Scarabelli Neves · Unidade Principal
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('consultas')">Reagendar</button>
+              <button type="button" class="ab-btn ab-btn-ghost ab-btn-sm" onclick="showToast('Detalhes completos do agendamento exibidos.')">Detalhes</button>
+            </div>
+          </div>
+
+          <div class="ab-card-sand ab-card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h2 class="font-display" style="margin:0; font-size:21px; color: var(--ab-forest-900);">Pedido Recente</h2>
+              <span class="ab-badge ab-badge-success">Pronto p/ Retirada</span>
+            </div>
+            <div style="font-weight:700; color: var(--ab-forest-900);">#PED-2026-0142</div>
+            <div style="font-size:13.5px; color: var(--ab-ink-600); margin:4px 0 14px;">
+              1× Ração Natural 10,1 kg + 1× Shampoo Aveia · <strong class="tabular">R$ 254,40</strong> (PIX pago)
+            </div>
+            <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="switchTab('pedidos')">Acompanhar Pedido</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. MEUS PETS & CADASTRO ==================== -->
+    <section id="tab-pets" class="portal-section">
+      <div class="welcome-row">
+        <div>
+          <span class="ab-eyebrow">Gestão de Animais</span>
+          <h1 class="welcome-title">Meus Pets</h1>
+          <p style="margin:0; color: var(--ab-ink-500);">Consulte os perfis cadastrados ou solicite a inclusão de um novo animal.</p>
+        </div>
+        <button type="button" class="ab-btn ab-btn-primary" onclick="togglePetForm()">+ Cadastrar Novo Pet</button>
+      </div>
+
+      <!-- Formulário expansível de Cadastro de Pet -->
+      <form id="pet-create-form" class="ab-card ab-card-pad" style="display:none; margin-bottom:24px; border-color: var(--ab-sage-400);" onsubmit="savePet(event)">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 class="font-display" style="margin:0; font-size:21px; color: var(--ab-forest-900);">Cadastrar Novo Animal</h2>
+          <button type="button" class="ab-btn ab-btn-ghost ab-btn-sm" onclick="togglePetForm()">Fechar</button>
+        </div>
+        <div class="form-2col" style="margin-bottom:14px;">
+          <div>
+            <label class="ab-label" for="p-name">Nome do pet *</label>
+            <input id="p-name" class="ab-input" type="text" placeholder="Ex.: Bento" required>
+          </div>
+          <div>
+            <label class="ab-label" for="p-species">Espécie *</label>
+            <select id="p-species" class="ab-select">
+              <option value="Cão">Cão</option>
+              <option value="Gato">Gato</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-2col" style="margin-bottom:14px;">
+          <div>
+            <label class="ab-label" for="p-breed">Raça</label>
+            <input id="p-breed" class="ab-input" type="text" placeholder="Ex.: SRD / Shih-tzu">
+          </div>
+          <div>
+            <label class="ab-label" for="p-weight">Peso aproximado (kg)</label>
+            <input id="p-weight" class="ab-input" type="text" placeholder="Ex.: 8,5">
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="ab-btn ab-btn-secondary" onclick="togglePetForm()">Cancelar</button>
+          <button type="submit" class="ab-btn ab-btn-primary">Salvar Pet no Portal</button>
+        </div>
+      </form>
+
+      <div class="pets-grid" id="pets-list">
+        <article class="ab-card ab-card-hover pet-card">
+          <div class="pet-avatar"><img src="assets/hero-clinic.jpg" alt="Thor"></div>
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <h3 style="margin:0; font-size:18px; color: var(--ab-forest-900);">Thor</h3>
+              <span class="ab-badge ab-badge-warning">Vacina em 6d</span>
+            </div>
+            <div style="font-size:13.5px; color: var(--ab-ink-500); margin:4px 0 12px;">
+              Cão · Golden Retriever · Macho · 4 anos · 31,4 kg
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="switchTab('saude')">Prontuário &amp; Exames</button>
+              <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('consultas')">Agendar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="ab-card ab-card-hover pet-card">
+          <div class="pet-avatar"><img src="assets/pet-spa.jpg" alt="Luna"></div>
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <h3 style="margin:0; font-size:18px; color: var(--ab-forest-900);">Luna</h3>
+              <span class="ab-badge ab-badge-success">Vacinas em dia</span>
+            </div>
+            <div style="font-size:13.5px; color: var(--ab-ink-500); margin:4px 0 12px;">
+              Cão · Poodle Toy · Fêmea · 2 anos · 4,8 kg
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="switchTab('saude')">Prontuário &amp; Exames</button>
+              <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('consultas')">Agendar</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== 3. SAÚDE, PRONTUÁRIOS E EXAMES PDF ==================== -->
+    <section id="tab-saude" class="portal-section">
+      <div class="welcome-row">
+        <div>
+          <span class="ab-eyebrow">Histórico Clínico Privado &amp; Auditado</span>
+          <h1 class="welcome-title">Saúde &amp; Prontuários</h1>
+          <p style="margin:0; color: var(--ab-ink-500);">Apenas registros e exames explicitamente publicados pela veterinária aparecem aqui.</p>
+        </div>
+        <div class="ab-chip-row">
+          <button type="button" class="ab-chip active" onclick="filterHealth('todos', this)">Tudo</button>
+          <button type="button" class="ab-chip" onclick="filterHealth('exame', this)">Exames PDF</button>
+          <button type="button" class="ab-chip" onclick="filterHealth('vacina', this)">Vacinas</button>
+          <button type="button" class="ab-chip" onclick="filterHealth('receita', this)">Receitas &amp; Certificados</button>
+        </div>
+      </div>
+
+      <div class="timeline" id="health-timeline">
+        <article class="ab-card timeline-item" data-kind="exame">
+          <div class="timeline-dot" style="background: var(--ab-info-bg); color: var(--ab-info-text);">PDF</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Hemograma Completo &amp; Perfil Renal — Thor</div>
+              <span class="ab-badge ab-badge-info">Exame Laboratorial</span>
+            </div>
+            <div style="font-size:13px; color: var(--ab-ink-500); margin-bottom:12px;">
+              Realizado em <strong>10/12/2026</strong> · LabVet Diagnósticos · Publicado por Dra. Danieli Hafemann (CRMV 10554)
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="showToast('Abrindo PDF autenticado: hemograma_thor_10122026.pdf')">Visualizar PDF</button>
+              <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="showToast('Download seguro iniciado via rota autenticada.')">Baixar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="ab-card timeline-item" data-kind="vacina">
+          <div class="timeline-dot" style="background: var(--ab-warning-bg); color: var(--ab-warning-text);">💉</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Vacina Polivalente V10 (Reforço Anual) — Thor</div>
+              <span class="ab-badge ab-badge-warning">Próxima dose: 21/12/2026</span>
+            </div>
+            <div style="font-size:13px; color: var(--ab-ink-500); margin-bottom:12px;">
+              Última aplicação: 21/12/2025 · Lote #ZV-88412 · Controle automático de reforços ativo
+            </div>
+            <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('consultas')">Agendar aplicação</button>
+          </div>
+        </article>
+
+        <article class="ab-card timeline-item" data-kind="receita">
+          <div class="timeline-dot" style="background: var(--ab-success-bg); color: var(--ab-success-text);">Rx</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Receita Digital — Suporte Dermatológico — Luna</div>
+              <span class="ab-badge ab-badge-success">Assinada · QR Verificável</span>
+            </div>
+            <div style="font-size:13px; color: var(--ab-ink-500); margin-bottom:12px;">
+              Emitida em 02/12/2026 · Dra. Joelma Scarabelli Neves · 2 itens prescritos
+            </div>
+            <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="showToast('Download da receita em PDF iniciado.')">Baixar Receita PDF</button>
+          </div>
+        </article>
+
+        <article class="ab-card timeline-item" data-kind="receita">
+          <div class="timeline-dot" style="background: var(--ab-sand-100); color: var(--ab-forest-900);">✈</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Certificado Sanitário de Viagem Nacional — Thor</div>
+              <span class="ab-badge ab-badge-sand">Validade 10 dias</span>
+            </div>
+            <div style="font-size:13px; color: var(--ab-ink-500); margin-bottom:12px;">
+              Emitido em 12/12/2026 · Válido até 22/12/2026 · Publicado pela clínica
+            </div>
+            <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="showToast('Abrindo certificado sanitário pronto para impressão.')">Imprimir / PDF</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== 4. CONSULTAS E AGENDAMENTOS ==================== -->
+    <section id="tab-consultas" class="portal-section">
+      <div class="welcome-row">
+        <div>
+          <span class="ab-eyebrow">Agenda em Tempo Real</span>
+          <h1 class="welcome-title">Consultas &amp; Agendamentos</h1>
+          <p style="margin:0; color: var(--ab-ink-500);">Horários integrados à agenda oficial da clínica com proteção contra reserva duplicada.</p>
+        </div>
+      </div>
+
+      <div class="dash-2col">
+        <form class="ab-card ab-card-pad" onsubmit="bookSlot(event)">
+          <h2 class="font-display" style="margin:0 0 16px; font-size:21px; color: var(--ab-forest-900);">Novo Agendamento</h2>
+          <div class="form-2col" style="margin-bottom:14px;">
+            <div>
+              <label class="ab-label" for="a-pet">Pet</label>
+              <select id="a-pet" class="ab-select">
+                <option>Thor (Golden Retriever)</option>
+                <option>Luna (Poodle Toy)</option>
+              </select>
+            </div>
+            <div>
+              <label class="ab-label" for="a-type">Tipo de Atendimento</label>
+              <select id="a-type" class="ab-select">
+                <option>Consulta Clínica (30 min)</option>
+                <option>Vacinação / Reforço (20 min)</option>
+                <option>Retorno Clínico (20 min)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <label class="ab-label" for="a-date">Data desejada</label>
+            <input id="a-date" class="ab-input" type="date" value="2026-12-21">
+          </div>
+          <div style="margin-bottom:20px;">
+            <label class="ab-label">Horários disponíveis (Dra. Joelma Scarabelli Neves)</label>
+            <div class="slot-grid" id="slot-grid">
+              <button type="button" class="slot-btn" onclick="selectSlot('08:30', this)">08:30</button>
+              <button type="button" class="slot-btn" disabled>09:00</button>
+              <button type="button" class="slot-btn selected" onclick="selectSlot('09:30', this)">09:30</button>
+              <button type="button" class="slot-btn" onclick="selectSlot('10:30', this)">10:30</button>
+              <button type="button" class="slot-btn" onclick="selectSlot('14:00', this)">14:00</button>
+              <button type="button" class="slot-btn" onclick="selectSlot('15:00', this)">15:00</button>
+              <button type="button" class="slot-btn" disabled>15:30</button>
+              <button type="button" class="slot-btn" onclick="selectSlot('16:30', this)">16:30</button>
+            </div>
+          </div>
+          <button type="submit" class="ab-btn ab-btn-primary ab-btn-lg ab-btn-block">Confirmar Agendamento · <span id="selected-slot-label">09:30</span></button>
+        </form>
+
+        <div style="display:grid; gap:14px; align-content:start;">
+          <div class="ab-card ab-card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="ab-badge ab-badge-success ab-badge-dot">Confirmado</span>
+              <span class="tabular" style="font-size:13px; color: var(--ab-ink-500);">18/12/2026 · 10:00</span>
+            </div>
+            <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Consulta Preventiva — Thor</div>
+            <div style="font-size:13.5px; color: var(--ab-ink-500); margin:4px 0 14px;">Dra. Joelma Scarabelli Neves · Unidade Principal</div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="showToast('Reagendamento respeita bloqueio atômico de concorrência.')">Reagendar</button>
+              <button type="button" class="ab-btn ab-btn-ghost ab-btn-sm" onclick="showToast('Cancelamento liberaria o horário imediatamente.')">Cancelar</button>
+            </div>
+          </div>
+
+          <div class="ab-card ab-card-pad" style="opacity:0.88;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="ab-badge ab-badge-sand">Concluído</span>
+              <span class="tabular" style="font-size:13px; color: var(--ab-ink-500);">02/12/2026 · 15:00</span>
+            </div>
+            <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Avaliação Dermatológica — Luna</div>
+            <div style="font-size:13.5px; color: var(--ab-ink-500); margin-top:4px;">Dra. Danieli Hafemann (CRMV 10554)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. LOJA E PEDIDOS ==================== -->
+    <section id="tab-pedidos" class="portal-section">
+      <div class="welcome-row">
+        <div>
+          <span class="ab-eyebrow">Compras &amp; Pagamentos PIX</span>
+          <h1 class="welcome-title">Meus Pedidos</h1>
+          <p style="margin:0; color: var(--ab-ink-500);">Acompanhe pedidos feitos na Loja Virtual ou no WhatsApp com status em tempo real.</p>
+        </div>
+        <a href="loja-virtual.html" class="ab-btn ab-btn-primary">Abrir Loja Virtual</a>
+      </div>
+
+      <div style="display:grid; gap:16px;">
+        <article class="ab-card ab-card-pad">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--ab-sand-100);">
+            <div>
+              <span style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">#PED-2026-0142</span>
+              <span style="font-size:13px; color: var(--ab-ink-500); margin-left:8px;">14/12/2026 · Retirada na Clínica</span>
+            </div>
+            <span class="ab-badge ab-badge-success ab-badge-dot">Pronto para Retirada</span>
+          </div>
+          <div style="padding:14px 0; display:grid; gap:6px; font-size:14px; color: var(--ab-ink-600);">
+            <div style="display:flex; justify-content:space-between;"><span>1× Ração Natural Fórmula Cães Adultos 10,1 kg</span><span class="tabular">R$ 189,90</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>1× Shampoo Botânico Aveia &amp; Camomila 300 ml</span><span class="tabular">R$ 64,50</span></div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-top:12px; border-top:1px solid var(--ab-sand-100);">
+            <div style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">Total pago via PIX: <span class="tabular">R$ 254,40</span></div>
+            <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="showToast('Comprovante / Fatura PDF aberta.')">Ver Recibo</button>
+          </div>
+        </article>
+
+        <article class="ab-card ab-card-pad">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--ab-sand-100);">
+            <div>
+              <span style="font-weight:700; color: var(--ab-forest-900); font-size:16px;">#PED-2026-0145</span>
+              <span style="font-size:13px; color: var(--ab-ink-500); margin-left:8px;">15/12/2026 · Entrega Local</span>
+            </div>
+            <span class="ab-badge ab-badge-warning ab-badge-dot">Aguardando Conferência de Entrega</span>
+          </div>
+          <div style="padding:14px 0; font-size:14px; color: var(--ab-ink-600);">
+            1× Antiparasitário Oral 10–20 kg + Taxa fixa de entrega (R$ 15,00) · Total estimado: <strong class="tabular">R$ 133,00</strong>.
+            <div style="font-size:13px; color: var(--ab-ink-500); margin-top:4px;">Assim que nossa equipe confirmar a rota de entrega, enviaremos o QR Code PIX no WhatsApp e aqui no Portal.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== 6. NOTIFICAÇÕES & PREFERÊNCIAS LGPD ==================== -->
+    <section id="tab-notificacoes" class="portal-section">
+      <div class="welcome-row">
+        <div>
+          <span class="ab-eyebrow">Comunicação Transparente</span>
+          <h1 class="welcome-title">Notificações</h1>
+          <p style="margin:0; color: var(--ab-ink-500);">Alertas de vacinas, exames publicados, consultas e pedidos com controle total de canais.</p>
+        </div>
+        <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="markAllRead()">Marcar todas como lidas</button>
+      </div>
+
+      <div class="dash-2col">
+        <div style="display:grid; gap:12px; align-content:start;" id="notifs-list">
+          <article class="ab-card notif-item unread" data-unread="true">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                <span class="ab-badge ab-badge-success">Pedido</span>
+                <span style="font-size:12px; color: var(--ab-ink-500);">Hoje · 14:20</span>
+              </div>
+              <div style="font-weight:700; color: var(--ab-forest-900);">Seu pedido #PED-2026-0142 está pronto para retirada</div>
+              <div style="font-size:13.5px; color: var(--ab-ink-500); margin-top:2px;">Pode retirar na recepção da Unidade Principal até 18:00.</div>
+            </div>
+            <button type="button" class="ab-btn ab-btn-ghost ab-btn-sm" onclick="markOneRead(this)">Lida</button>
+          </article>
+
+          <article class="ab-card notif-item unread" data-unread="true">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                <span class="ab-badge ab-badge-info">Exame PDF</span>
+                <span style="font-size:12px; color: var(--ab-ink-500);">Ontem · 16:05</span>
+              </div>
+              <div style="font-weight:700; color: var(--ab-forest-900);">Novo laudo publicado: Hemograma Completo do Thor</div>
+              <div style="font-size:13.5px; color: var(--ab-ink-500); margin-top:2px;">Disponível para leitura segura na aba Saúde &amp; Prontuários.</div>
+            </div>
+            <button type="button" class="ab-btn ab-btn-ghost ab-btn-sm" onclick="markOneRead(this)">Lida</button>
+          </article>
+
+          <article class="ab-card notif-item">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                <span class="ab-badge ab-badge-warning">Vacina</span>
+                <span style="font-size:12px; color: var(--ab-ink-500);">11/12/2026</span>
+              </div>
+              <div style="font-weight:700; color: var(--ab-forest-900);">Lembrete: Reforço V10 do Thor em 21/12/2026</div>
+              <div style="font-size:13.5px; color: var(--ab-ink-500); margin-top:2px;">Enviado no Portal e WhatsApp conforme sua preferência.</div>
+            </div>
+          </article>
+        </div>
+
+        <aside class="ab-card ab-card-pad" style="align-self:start;">
+          <h2 class="font-display" style="margin:0 0 6px; font-size:20px; color: var(--ab-forest-900);">Preferências (LGPD)</h2>
+          <p style="margin:0 0 14px; font-size:13.5px; color: var(--ab-ink-500);">Escolha onde deseja receber avisos automáticos da clínica.</p>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px;">WhatsApp Oficial</div>
+              <div style="font-size:12.5px; color: var(--ab-ink-500);">Vacinas, agendamentos e status PIX</div>
+            </div>
+            <button type="button" class="switch on" aria-pressed="true" onclick="toggleSwitch(this, 'WhatsApp')"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px;">E-mail</div>
+              <div style="font-size:12.5px; color: var(--ab-ink-500);">Recibos e avisos de exames publicados</div>
+            </div>
+            <button type="button" class="switch on" aria-pressed="true" onclick="toggleSwitch(this, 'E-mail')"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px;">Portal do Tutor</div>
+              <div style="font-size:12.5px; color: var(--ab-ink-500);">Sempre ativo para segurança da conta</div>
+            </div>
+            <span class="ab-badge ab-badge-success">Ativo</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Demonstrativo de Login OTP WhatsApp -->
+  <div id="otp-modal" class="otp-overlay" role="dialog" aria-modal="true" onclick="if(event.target===this) closeOtpDemo()">
+    <div class="otp-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span class="ab-badge ab-badge-success">Acesso Sem Senha · OTP</span>
+        <button type="button" class="ab-icon-btn" onclick="closeOtpDemo()" aria-label="Fechar">✕</button>
+      </div>
+      <h2 class="font-display" style="margin:0 0 6px; font-size:24px; color: var(--ab-forest-900);">Entrar no Portal do Tutor</h2>
+      <p style="margin:0 0 16px; font-size:14px; color: var(--ab-ink-500);">
+        Enviamos um código de 6 dígitos para o seu WhatsApp terminado em <strong>••2641</strong>. Válido por 5 minutos.
+      </p>
+      <div class="otp-boxes" aria-label="Código de 6 dígitos">
+        <input class="otp-box" maxlength="1" value="4">
+        <input class="otp-box" maxlength="1" value="8">
+        <input class="otp-box" maxlength="1" value="2">
+        <input class="otp-box" maxlength="1" value="9">
+        <input class="otp-box" maxlength="1" value="1">
+        <input class="otp-box" maxlength="1" value="6">
+      </div>
+      <button type="button" class="ab-btn ab-btn-primary ab-btn-lg ab-btn-block" onclick="closeOtpDemo(); showToast('Autenticação OTP demonstrada (sessão persistente de 30 dias absolutos).');">
+        Confirmar e Entrar
+      </button>
+      <div style="text-align:center; font-size:12px; color: var(--ab-ink-500); margin-top:12px;">
+        Sessão mantida por 30 dias absolutos · Guard isolado da equipe
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Mobile (PWA) -->
+  <nav class="ab-bottom-nav" id="mobile-portal-nav" aria-label="Navegação mobile do Portal">
+    <button type="button" class="ab-bottom-nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Início</span>
+    </button>
+    <button type="button" class="ab-bottom-nav-item" data-tab="pets" onclick="switchTab('pets')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>
+      <span>Pets</span>
+    </button>
+    <button type="button" class="ab-bottom-nav-item" data-tab="saude" onclick="switchTab('saude')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      <span>Saúde</span>
+    </button>
+    <button type="button" class="ab-bottom-nav-item" data-tab="consultas" onclick="switchTab('consultas')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Agenda</span>
+    </button>
+    <button type="button" class="ab-bottom-nav-item" data-tab="pedidos" onclick="switchTab('pedidos')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+      <span>Pedidos</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="ab-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    let chosenSlot = '09:30';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.portal-section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('tab-' + tab);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('[data-tab]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-tab') === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function togglePetForm() {
+      const f = document.getElementById('pet-create-form');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function savePet(e) {
+      e.preventDefault();
+      const name = document.getElementById('p-name').value.trim();
+      const species = document.getElementById('p-species').value;
+      const breed = document.getElementById('p-breed').value.trim() || 'SRD';
+      const weight = document.getElementById('p-weight').value.trim() || '—';
+      const initials = name.slice(0, 2).toUpperCase();
+
+      const card = document.createElement('article');
+      card.className = 'ab-card ab-card-hover pet-card';
+      card.innerHTML = `
+        <div class="pet-avatar">${initials}</div>
+        <div style="flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <h3 style="margin:0; font-size:18px; color: var(--ab-forest-900);">${name}</h3>
+            <span class="ab-badge ab-badge-info">Novo Cadastro</span>
+          </div>
+          <div style="font-size:13.5px; color: var(--ab-ink-500); margin:4px 0 12px;">${species} · ${breed} · ${weight} kg</div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="ab-btn ab-btn-primary ab-btn-sm" onclick="switchTab('saude')">Prontuário</button>
+            <button type="button" class="ab-btn ab-btn-secondary ab-btn-sm" onclick="switchTab('consultas')">Agendar</button>
+          </div>
+        </div>`;
+      document.getElementById('pets-list').appendChild(card);
+      e.target.reset();
+      togglePetForm();
+      showToast(`${name} cadastrado no protótipo! Na aplicação real, envia revisão para a equipe.`);
+    }
+
+    function filterHealth(kind, btn) {
+      btn.parentElement.querySelectorAll('.ab-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#health-timeline [data-kind]').forEach(item => {
+        item.style.display = (kind === 'todos' || item.getAttribute('data-kind') === kind) ? 'grid' : 'none';
+      });
+    }
+
+    function selectSlot(time, btn) {
+      chosenSlot = time;
+      document.querySelectorAll('#slot-grid .slot-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('selected-slot-label').textContent = time;
+    }
+
+    function bookSlot(e) {
+      e.preventDefault();
+      const pet = document.getElementById('a-pet').value;
+      const date = document.getElementById('a-date').value;
+      showToast(`Horário ${chosenSlot} (${date}) reservado para ${pet} com trava anticoncorrência.`);
+    }
+
+    function updateNotifCount() {
+      const count = document.querySelectorAll('#notifs-list .notif-item.unread').length;
+      const badge = document.getElementById('notif-badge');
+      badge.textContent = count;
+      badge.style.display = count > 0 ? 'flex' : 'none';
+    }
+
+    function markOneRead(btn) {
+      const item = btn.closest('.notif-item');
+      item.classList.remove('unread');
+      btn.remove();
+      updateNotifCount();
+      showToast('Notificação marcada como lida.');
+    }
+
+    function markAllRead() {
+      document.querySelectorAll('#notifs-list .notif-item.unread').forEach(i => {
+        i.classList.remove('unread');
+        const b = i.querySelector('button');
+        if (b) b.remove();
+      });
+      updateNotifCount();
+      showToast('Todas as notificações foram marcadas como lidas.');
+    }
+
+    function toggleSwitch(btn, label) {
+      const on = btn.classList.toggle('on');
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      showToast(`Preferência ${label}: ${on ? 'ativada' : 'desativada'}.`);
+    }
+
+    function openOtpDemo() { document.getElementById('otp-modal').classList.add('open'); }
+    function closeOtpDemo() { document.getElementById('otp-modal').classList.remove('open'); }
+
+    (function initFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab) switchTab(tab);
+      if (params.get('otp') === '1') openOtpDemo();
+    })();
+  </script>
+</body>
+</html>
