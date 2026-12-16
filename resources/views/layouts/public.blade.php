@@ -6,14 +6,17 @@
     <meta name="theme-color" content="#163026">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{ branding('clinic_name', 'Amigo Bicho') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Clínica Veterinária & Pet Shop' }} — {{ branding('clinic_name', 'Amigo Bicho') }}</title>
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('img/pwa/apple-touch-icon.png') }}">
     <link rel="icon" type="image/x-icon" href="{{ branding_favicon_url() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/amigobicho-design-system.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pwa.css') }}">
     @stack('styles')
 </head>
 <body class="has-bottom-nav">
@@ -115,6 +118,7 @@
                     <li><a href="{{ route('public.store.index') }}">Loja Virtual Pública</a></li>
                     <li><a href="{{ $navTutor ? route('portal.cart.index') : route('public.store.cart') }}">Meu Carrinho</a></li>
                     <li><a href="{{ $navTutor ? route('portal.dashboard') : route('portal.login') }}">Portal do Tutor (OTP)</a></li>
+                    <li><a href="{{ route('pwa.install') }}">Instalar Aplicativo (PWA)</a></li>
                 </ul>
             </div>
             <div>
@@ -155,6 +159,7 @@
     </a>
 </nav>
 
+<script src="{{ asset('js/pwa.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

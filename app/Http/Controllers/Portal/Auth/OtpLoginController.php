@@ -162,6 +162,7 @@ class OtpLoginController extends Controller
 
         return redirect()
             ->route('portal.login')
+            ->with('portal_logged_out', true)
             ->withCookie($this->sessions->forgetCookie($request));
     }
 }

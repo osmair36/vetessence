@@ -11,6 +11,9 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [\App\Http\Controllers\Public\PublicSiteController::class, 'home'])->name('home');
+Route::get('/offline', [\App\Http\Controllers\Public\PwaController::class, 'offline'])->name('pwa.offline');
+Route::get('/instalar-app', [\App\Http\Controllers\Public\PwaController::class, 'install'])->name('pwa.install');
+Route::get('/pwa/health', [\App\Http\Controllers\Public\PwaController::class, 'health'])->name('pwa.health');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');

@@ -6,9 +6,11 @@
     <meta name="theme-color" content="#163026">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{ branding('clinic_name', 'Amigo Bicho') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Portal do Tutor' }} — {{ branding('clinic_name', 'Amigo Bicho') }}</title>
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('img/pwa/apple-touch-icon.png') }}">
     <link rel="icon" type="image/x-icon" href="{{ branding_favicon_url() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,9 +20,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/amigobicho-design-system.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pwa.css') }}">
     @stack('styles')
 </head>
-<body class="portal-body">
+<body class="portal-body" data-portal-logged-out="{{ session('portal_logged_out') ? '1' : '0' }}">
     <a href="#conteudo-principal" class="ab-skip-link">Pular para o conteúdo principal</a>
     @php
         $clinicName = branding('clinic_name', 'Amigo Bicho');
@@ -187,6 +190,7 @@
                 <a href="{{ route('portal.account.show') }}">Minha Conta</a>
                 <a href="{{ route('portal.preferences.edit') }}">Privacidade e Notificações</a>
                 <a href="{{ route('portal.docs.index') }}">Manual do Tutor</a>
+                <a href="{{ route('pwa.install') }}">Instalar App</a>
             </div>
             <p class="text-xs text-[#FAF8F4]/75">&copy; {{ date('Y') }} {{ $clinicName }}. Todos os direitos reservados.</p>
         </div>
@@ -234,6 +238,7 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ' + text;
         });
     </script>
+    <script src="{{ asset('js/pwa.js') }}" defer></script>
     @stack('scripts')
 </body>
 </html>
