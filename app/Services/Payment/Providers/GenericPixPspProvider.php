@@ -7,7 +7,7 @@ use App\Models\PaymentGateway;
 use App\Services\Payment\Contracts\DynamicPixProvider;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh;
+use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -500,14 +500,14 @@ class GenericPixPspProvider implements DynamicPixProvider
     protected function renderQrBase64(string $emv): ?string
     {
         try {
-            $result = Builder::create()
-                ->writer(new PngWriter())
-                ->data($emv)
-                ->encoding(new Encoding('UTF-8'))
-                ->errorCorrectionLevel(new ErrorCorrectionLevelHigh())
-                ->size(280)
-                ->margin(10)
-                ->build();
+            $result = (new Builder(
+                writer: new PngWriter(),
+                data: $emv,
+                encoding: new Encoding('UTF-8'),
+                errorCorrectionLevel: ErrorCorrectionLevel::High,
+                size: 280,
+                margin: 10,
+            ))->build();
 
             return $result->getDataUri();
         } catch (\Throwable $e) {
