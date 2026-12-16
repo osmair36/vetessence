@@ -1,8 +1,8 @@
 # Fase 2 (Etapa 3) — Guia dos Protótipos Interativos e Decisões de Design
 
 **Projeto:** Amigo Bicho / VetEssence  
-**Branch:** `feature/phase2-visual-prototypes` (baseada em `feature/audit-security-corrections` / `313010c`)  
-**Status:** `AGUARDANDO APROVAÇÃO HUMANA` *(nenhuma tela real do sistema foi alterada)*
+**Branch de origem:** `feature/phase2-visual-prototypes` (baseada em `feature/audit-security-corrections` / `313010c`)  
+**Status:** `PENDENTE DE CONFIRMAÇÃO HUMANA FORMAL` *(proposta de protótipos e decisões de design utilizada como **referência de trabalho** na implementação da Fase 3; aguardando confirmação formal antes de se tornar definitiva para a Fase 4)*
 
 ---
 

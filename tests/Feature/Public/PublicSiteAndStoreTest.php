@@ -10,11 +10,16 @@ use App\Models\Service;
 use App\Models\Tutor;
 use App\Models\TutorLoginCode;
 use App\Models\User;
+use App\Services\OnlineOrders\OnlineCatalogService;
 use App\Services\OnlineOrders\OnlineOrderConfigService;
+use App\Services\OnlineOrders\OnlineOrderNotificationService;
+use App\Services\OnlineOrders\OnlineReservationService;
 use App\Services\Portal\PortalCartService;
+use App\Services\Portal\TutorPortalAuditLogger;
 use App\Services\Public\GuestCartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -318,12 +323,16 @@ class PublicSiteAndStoreTest extends TestCase
 
         $result = $service->mergeIntoTutorCart($request, $tutor);
 
+        $this->assertSame('completed', $result['status']);
+        $this->assertFalse($result['interrupted']);
         $this->assertSame(2, $result['merged']);
         $this->assertSame(0, $result['skipped']);
+        $this->assertSame(0, $result['already_merged']);
         $this->assertSame(0, $result['remaining_count']);
         $this->assertCount(2, $result['merged_items']);
         $this->assertEmpty($result['rejected_items']);
         $this->assertEmpty($service->rawItems($request));
+        $this->assertSame(2, DB::table('guest_cart_merge_claims')->where('tutor_id', $tutor->id)->count());
 
         $this->assertDatabaseHas('portal_cart_items', [
             'tutor_id' => $tutor->id,
@@ -518,13 +527,232 @@ class PublicSiteAndStoreTest extends TestCase
         $result = $service->mergeIntoTutorCart($request, $tutor);
 
         $this->assertSame([
+            'status' => 'empty',
+            'interrupted' => false,
+            'interrupted_reason' => null,
             'merged' => 0,
             'skipped' => 0,
+            'already_merged' => 0,
             'merged_items' => [],
             'rejected_items' => [],
+            'already_merged_items' => [],
             'remaining_count' => 0,
         ], $result);
         $this->assertSame(0, PortalCartItem::where('tutor_id', $tutor->id)->count());
+    }
+
+    public function test_guest_cart_merge_keeps_expired_product_with_reason_without_silent_loss(): void
+    {
+        $tutor = $this->createTutorWithOtp('(44) 99931-1008', '5544999311008');
+        $service = app(GuestCartService::class);
+        $request = $this->makeSessionRequest();
+
+        $service->addProduct($request, $this->onlineProduct->id, 1);
+
+        // Produto vence antes da mesclagem
+        $this->onlineProduct->update(['expiration_date' => now()->subDay()->toDateString()]);
+
+        $result = $service->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertFalse($result['interrupted']);
+        $this->assertSame(0, $result['merged']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(1, $result['remaining_count']);
+        $this->assertStringContainsString('indisponível', mb_strtolower($result['rejected_items'][0]['reason']));
+        $this->assertCount(1, $service->rawItems($request));
+        $this->assertSame(0, PortalCartItem::where('tutor_id', $tutor->id)->count());
+        $this->assertSame(0, DB::table('guest_cart_merge_claims')->where('tutor_id', $tutor->id)->count());
+    }
+
+    public function test_guest_cart_merge_combines_with_existing_authenticated_cart_product_without_duplicating_rows_or_on_replay(): void
+    {
+        $tutor = $this->createTutorWithOtp('(44) 99931-1009', '5544999311009');
+        $portalCart = app(PortalCartService::class);
+        $service = app(GuestCartService::class);
+
+        // Carrinho autenticado já contém 2 unidades do mesmo produto (estoque = 5)
+        $portalCart->addProduct($tutor, $this->onlineProduct->id, 2);
+
+        // Visitante adiciona +1 unidade do mesmo produto
+        $request = $this->makeSessionRequest();
+        $service->addProduct($request, $this->onlineProduct->id, 1);
+        $staleSnapshot = $service->rawItems($request);
+
+        // 1ª mesclagem soma 2 + 1 = 3 na MESMA linha (sem duplicar registros)
+        $first = $service->mergeIntoTutorCart($request, $tutor);
+        $this->assertSame('completed', $first['status']);
+        $this->assertSame(1, $first['merged']);
+        $this->assertEmpty($service->rawItems($request));
+
+        $this->assertSame(1, PortalCartItem::where('tutor_id', $tutor->id)->count());
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 3,
+        ]);
+
+        // Reenvio / falha na limpeza de sessão com o mesmo snapshot -> idempotente (mantém 3, não vira 4!)
+        $replayRequest = $this->makeSessionRequest([GuestCartService::SESSION_KEY => $staleSnapshot]);
+        $replay = $service->mergeIntoTutorCart($replayRequest, $tutor);
+
+        $this->assertSame('already_merged', $replay['status']);
+        $this->assertSame(0, $replay['merged']);
+        $this->assertSame(1, $replay['already_merged']);
+        $this->assertSame(0, $replay['remaining_count']);
+        $this->assertEmpty($service->rawItems($replayRequest));
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 3,
+        ]);
+    }
+
+    public function test_guest_cart_merge_rolls_back_atomically_on_unexpected_failure_after_first_item_and_retry_transfers_without_duplication(): void
+    {
+        $secondProduct = $this->createSecondOnlineProduct();
+        $tutor = $this->createTutorWithOtp('(44) 99931-1010', '5544999311010');
+
+        // Subclasse do PortalCartService real que grava o 1º item no banco e dispara falha inesperada no 2º item na 1ª execução
+        $failOnSecond = true;
+        $flakyPortalCart = new class(
+            app(OnlineCatalogService::class),
+            app(\App\Services\OnlineOrders\OnlineOrderService::class),
+            app(OnlineOrderConfigService::class),
+            app(OnlineReservationService::class),
+            app(OnlineOrderNotificationService::class),
+            app(TutorPortalAuditLogger::class),
+            $secondProduct->id,
+            $failOnSecond
+        ) extends PortalCartService {
+            public int $firstItemRealWrites = 0;
+
+            public function __construct(
+                OnlineCatalogService $catalog,
+                \App\Services\OnlineOrders\OnlineOrderService $orderService,
+                OnlineOrderConfigService $config,
+                OnlineReservationService $reservations,
+                OnlineOrderNotificationService $notifier,
+                TutorPortalAuditLogger $audit,
+                private int $failingProductId,
+                public bool &$shouldFail
+            ) {
+                parent::__construct($catalog, $orderService, $config, $reservations, $notifier, $audit);
+            }
+
+            public function addProduct(Tutor $tutor, int $productId, float $quantity = 1.0, string $pricingMode = 'unit'): PortalCartItem
+            {
+                if ($this->shouldFail && $productId === $this->failingProductId) {
+                    throw new \RuntimeException('Falha inesperada simulada após transferência do primeiro item.');
+                }
+
+                $item = parent::addProduct($tutor, $productId, $quantity, $pricingMode);
+                if ($productId !== $this->failingProductId) {
+                    $this->firstItemRealWrites++;
+                }
+
+                return $item;
+            }
+        };
+
+        $guestCart = new GuestCartService(
+            app(OnlineCatalogService::class),
+            app(OnlineOrderConfigService::class),
+            app(OnlineReservationService::class),
+            app(OnlineOrderNotificationService::class),
+            $flakyPortalCart
+        );
+
+        $request = $this->makeSessionRequest();
+        $guestCart->addProduct($request, $this->onlineProduct->id, 2);
+        $guestCart->addProduct($request, $secondProduct->id, 1);
+
+        // 1ª tentativa: 1º item executa gravação real, 2º item lança RuntimeException inesperada
+        $firstAttempt = $guestCart->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame(1, $flakyPortalCart->firstItemRealWrites, '1º item deve ter sido efetivamente executado antes da falha no 2º.');
+        $this->assertSame('interrupted', $firstAttempt['status']);
+        $this->assertTrue($firstAttempt['interrupted']);
+        $this->assertNotNull($firstAttempt['interrupted_reason']);
+        $this->assertSame(0, $firstAttempt['merged']);
+        $this->assertSame(2, $firstAttempt['remaining_count']);
+
+        // Feedback ao tutor informa claramente que a transferência foi interrompida e os itens preservados
+        $feedback = $guestCart->formatMergeFeedback($firstAttempt);
+        $this->assertArrayHasKey('guest_cart_interrupted', $feedback['errors']);
+
+        // Rollback atômico: NENHUM item e NENHUM claim permaneceram gravados no banco
+        $this->assertSame(0, PortalCartItem::where('tutor_id', $tutor->id)->count());
+        $this->assertSame(0, DB::table('guest_cart_merge_claims')->where('tutor_id', $tutor->id)->count());
+
+        // Sessão do visitante manteve os 2 itens intactos (zero perda silenciosa)
+        $this->assertCount(2, $guestCart->rawItems($request));
+
+        // 2ª tentativa (retentativa após estabilização da falha): ambos transferidos SEM duplicação!
+        $failOnSecond = false;
+        $retryAttempt = $guestCart->mergeIntoTutorCart($request, $tutor);
+
+        $this->assertSame('completed', $retryAttempt['status']);
+        $this->assertFalse($retryAttempt['interrupted']);
+        $this->assertSame(2, $retryAttempt['merged']);
+        $this->assertSame(0, $retryAttempt['skipped']);
+        $this->assertSame(0, $retryAttempt['remaining_count']);
+        $this->assertEmpty($guestCart->rawItems($request));
+
+        // Quantidades exatas no banco (2 e 1, jamais duplicadas!)
+        $this->assertSame(2, PortalCartItem::where('tutor_id', $tutor->id)->count());
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 2,
+        ]);
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $secondProduct->id,
+            'quantity' => 1,
+        ]);
+        $this->assertSame(2, DB::table('guest_cart_merge_claims')->where('tutor_id', $tutor->id)->count());
+    }
+
+    public function test_guest_cart_merge_idempotency_prevents_duplication_across_repeated_requests_even_if_session_was_not_persisted(): void
+    {
+        $secondProduct = $this->createSecondOnlineProduct();
+        $tutor = $this->createTutorWithOtp('(44) 99931-1011', '5544999311011');
+        $service = app(GuestCartService::class);
+
+        $requestA = $this->makeSessionRequest();
+        $service->addProduct($requestA, $this->onlineProduct->id, 2);
+        $service->addProduct($requestA, $secondProduct->id, 1);
+
+        // Snapshot idêntico ao que uma requisição concorrente ou falha pós-commit de sessão enviaria
+        $duplicatedSessionSnapshot = $service->rawItems($requestA);
+
+        // Requisição 1 transfere normalmente e grava claims no banco
+        $r1 = $service->mergeIntoTutorCart($requestA, $tutor);
+        $this->assertSame('completed', $r1['status']);
+        $this->assertSame(2, $r1['merged']);
+
+        // Requisição 2 chega com o mesmo payload de sessão (simulando concorrência / perda de flush de sessão)
+        $requestB = $this->makeSessionRequest([GuestCartService::SESSION_KEY => $duplicatedSessionSnapshot]);
+        $r2 = $service->mergeIntoTutorCart($requestB, $tutor);
+
+        $this->assertSame('already_merged', $r2['status']);
+        $this->assertSame(0, $r2['merged']);
+        $this->assertSame(2, $r2['already_merged']);
+        $this->assertSame(0, $r2['skipped']);
+        $this->assertEmpty($service->rawItems($requestB));
+
+        // Banco permanece exatamente com qty 2 e qty 1 (zero duplicação!)
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $this->onlineProduct->id,
+            'quantity' => 2,
+        ]);
+        $this->assertDatabaseHas('portal_cart_items', [
+            'tutor_id' => $tutor->id,
+            'product_id' => $secondProduct->id,
+            'quantity' => 1,
+        ]);
     }
 
     // -------------------------------------------------------------------------
@@ -603,5 +831,30 @@ class PublicSiteAndStoreTest extends TestCase
                 'code' => '334455',
             ])
             ->assertRedirect(route('portal.dashboard'));
+    }
+
+    public function test_public_health_and_service_links_preserve_intended_destination_across_otp_login(): void
+    {
+        $destinations = [
+            ['phone' => '(44) 99941-2005', 'digits' => '5544999412005', 'code' => '445566', 'url' => route('portal.vaccinations.index')],
+            ['phone' => '(44) 99941-2006', 'digits' => '5544999412006', 'code' => '556677', 'url' => route('portal.exams.index')],
+            ['phone' => '(44) 99941-2007', 'digits' => '5544999412007', 'code' => '667788', 'url' => route('portal.store.index', ['aba' => 'servicos'])],
+        ];
+
+        foreach ($destinations as $case) {
+            $this->createTutorWithOtp($case['phone'], $case['digits'], $case['code']);
+
+            // Visitante acessa rota protegida diretamente -> guard guarda url.intended e envia ao login OTP
+            $this->get($case['url'])->assertRedirect(route('portal.login'));
+
+            // Após OTP, redireciona para o destino original exato
+            $this->post(route('portal.login.verify'), [
+                'phone' => $case['phone'],
+                'code' => $case['code'],
+            ])->assertRedirect($case['url']);
+
+            // Encerra sessão do tutor antes da próxima iteração
+            $this->post(route('portal.logout'))->assertRedirect(route('portal.login'));
+        }
     }
 }

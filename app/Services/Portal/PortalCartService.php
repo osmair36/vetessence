@@ -52,11 +52,16 @@ class PortalCartService
         }
 
         $availableStock = $this->catalog->getAvailableStock($product);
-        $existing = PortalCartItem::where('tutor_id', $tutor->id)
+        $existingQuery = PortalCartItem::where('tutor_id', $tutor->id)
             ->where('item_type', 'product')
             ->where('product_id', $product->id)
-            ->where('pricing_mode', $pricing['pricing_mode'])
-            ->first();
+            ->where('pricing_mode', $pricing['pricing_mode']);
+
+        if (DB::transactionLevel() > 0) {
+            $existingQuery->lockForUpdate();
+        }
+
+        $existing = $existingQuery->first();
 
         $targetQty = round(($existing ? (float) $existing->quantity : 0.0) + $quantity, 3);
 

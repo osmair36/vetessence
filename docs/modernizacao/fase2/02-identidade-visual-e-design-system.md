@@ -1,8 +1,8 @@
 # Fase 2 (Etapa 2) — Proposta de Identidade Visual e Design System Inicial
 
 **Projeto:** Amigo Bicho — Clínica Veterinária & Pet Shop  
-**Branch:** `feature/phase2-visual-prototypes`  
-**Status:** `PROPOSTA PARA APROVAÇÃO HUMANA` *(a paleta e o sistema visual abaixo são uma proposta técnica fundamentada, sujeita a ajustes antes de se tornarem definitivos na Fase 3)*
+**Branch de origem:** `feature/phase2-visual-prototypes`  
+**Status:** `PENDENTE DE CONFIRMAÇÃO HUMANA FORMAL` *(proposta visual documentada na Fase 2 e utilizada como **referência de trabalho** na implementação da Fase 3; sujeita à confirmação humana formal antes de se tornar definitiva para a Fase 4)*
 
 ---
 
@@ -26,23 +26,24 @@ A logo existente (`logo-amigobicho.png`, com o brasão dourado-âmbar e as figur
 ## 2. Proposta de Paleta de Cores (Códigos HEX + Justificativa + Contraste WCAG)
 
 ### 2.1 Verdes Botânicos — Autoridade Clínica & Natureza (Primária)
-| Token CSS | Nome | HEX | Uso Principal | Contraste Verificado |
+| Token CSS | Nome | HEX | Uso Principal | Contraste Verificado (WCAG 2.1) |
 |---|---|---|---|---|
-| `--ab-forest-900` | Verde Floresta Profundo | `#163026` | Títulos de destaque, hero dark, rodapé, texto de ênfase | **14.3:1** sobre `#FAF8F4` (AAA) |
-| `--ab-forest-700` | Verde Botânico Principal | `#264E3F` | Botões primários (CTA), links ativos, ícones de destaque | **9.1:1** sobre `#FFFFFF` (AAA) |
-| `--ab-forest-600` | Verde Botânico Hover | `#316350` | Estado `:hover` de botões primários e bordas focadas | **6.9:1** sobre `#FFFFFF` (AA+) |
+| `--ab-forest-900` | Verde Floresta Profundo | `#163026` | Títulos de destaque, hero dark, rodapé, texto de ênfase | **13.33:1** sobre `#FAF8F4` / **14.14:1** com `#FFFFFF` (AAA) |
+| `--ab-forest-700` | Verde Botânico Principal | `#264E3F` | Botões primários (CTA), links ativos, ícones de destaque | **9.36:1** sobre `#FFFFFF` (AAA) |
+| `--ab-forest-600` | Verde Botânico Hover | `#316350` | Estado `:hover` de botões primários e bordas focadas | **6.93:1** sobre `#FFFFFF` (AA+) |
+| `--ab-sage-500` | Verde Sálvia Texto | `#486B58` | Rótulos de categoria e metadados botânicos | **5.97:1** sobre `#FFFFFF` / **5.63:1** sobre `#FAF8F4` (AA+) |
 | `--ab-sage-400` | Verde Sálvia Suave | `#7C9A88` | Acentos botânicos, ícones secundários, linhas decorativas | Decorativo / gráfico |
-| `--ab-sage-100` | Névoa Sálvia | `#E8EFEA` | Fundo de chips ativos, badges positivos, containers de ícone | Fundo p/ `#163026` (**12.4:1** AAA) |
+| `--ab-sage-100` | Névoa Sálvia | `#E8EFEA` | Fundo de chips ativos, badges positivos, containers de ícone | Fundo p/ `#163026` (**12.10:1** AAA) |
 
 ### 2.2 Neutros Quentes — Respiro Editorial & Leitura Calma (Superfícies)
-| Token CSS | Nome | HEX | Uso Principal | Contraste Verificado |
+| Token CSS | Nome | HEX | Uso Principal | Contraste Verificado (WCAG 2.1) |
 |---|---|---|---|---|
 | `--ab-cream-50` | Linho Off-White | `#FAF8F4` | Fundo padrão global das páginas (Site, Loja e Portal) | Superfície base |
 | `--ab-white` | Branco Puro | `#FFFFFF` | Cartões elevados, barra superior, campos de formulário, modais | Superfície elevada |
 | `--ab-sand-100` | Areia Natural | `#F2ECE1` | Seções alternadas editoriais, resumo de pedido, cards secundários | Superfície secundária |
 | `--ab-sand-200` | Pedra Clara | `#E4DCCE` | Bordas de cartões (`1px`), divisórias, separadores de lista | Borda sutil |
-| `--ab-ink-800` | Grafite Botânico | `#232925` | Texto corrido principal (mais suave e legível que `#000`) | **14.1:1** sobre `#FAF8F4` (AAA) |
-| `--ab-ink-500` | Cinza Musgo | `#5C6760` | Subtítulos, metadados, rótulos secundários, datas | **5.5:1** sobre `#FAF8F4` (AA) |
+| `--ab-ink-800` | Grafite Botânico | `#232925` | Texto corrido principal (mais suave e legível que `#000`) | **13.99:1** sobre `#FAF8F4` (AAA) |
+| `--ab-ink-500` | Cinza Musgo | `#5C6760` | Subtítulos, metadados, rótulos secundários, datas | **5.55:1** sobre `#FAF8F4` / **5.89:1** sobre `#FFFFFF` (AA) |
 
 ### 2.3 Tons Terrosos & Acentos Afetivos (Calor Controlado)
 | Token CSS | Nome | HEX | Uso Principal | Contraste Verificado (WCAG 2.1) |
