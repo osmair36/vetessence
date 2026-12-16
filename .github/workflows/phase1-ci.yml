@@ -8,6 +8,7 @@ on:
       - feature/audit-security-corrections
       - feature/phase3-site-and-public-store
       - feature/phase4-tutor-portal-redesign
+      - feature/phase5-pwa
 
 permissions:
   contents: read
@@ -99,6 +100,14 @@ jobs:
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Portal/PortalPhase4RedesignTest.php
+
+      - name: Run Phase 5 PWA PHPUnit suite
+        run: |
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
+            tests/Feature/Pwa/Phase5PwaTest.php
+
+      - name: Run Phase 5 Service Worker security & cache tests (Node)
+        run: node --test tests/Pwa/service-worker.test.mjs
 
   mysql:
     name: Testes (PHP 8.4 + MySQL 8.0 InnoDB)
@@ -206,3 +215,8 @@ jobs:
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Portal/PortalPhase4RedesignTest.php
+
+      - name: Run Phase 5 PWA PHPUnit suite on MySQL 8.0
+        run: |
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
+            tests/Feature/Pwa/Phase5PwaTest.php

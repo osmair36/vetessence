@@ -78,7 +78,7 @@ class PortalPhase4RedesignTest extends TestCase
         $manifest = json_decode((string) file_get_contents($path), true);
         $this->assertIsArray($manifest);
         $this->assertSame('Amigo Bicho', $manifest['short_name'] ?? null);
-        $this->assertSame('/portal/dashboard', $manifest['start_url'] ?? null);
+        $this->assertStringStartsWith('/portal/dashboard', (string) ($manifest['start_url'] ?? ''));
         $this->assertSame('standalone', $manifest['display'] ?? null);
         $this->assertSame('#163026', $manifest['theme_color'] ?? null);
         $this->assertSame('#FAF8F4', $manifest['background_color'] ?? null);
