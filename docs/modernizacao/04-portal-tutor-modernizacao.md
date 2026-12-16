@@ -4,7 +4,16 @@
 - **Branch de trabalho:** `feature/phase4-tutor-portal-redesign`
 - **Base:** Encerramento técnico das Fases 2 e 3 (`4737df2`)
 - **Identidade Visual aplicada:** Aprovada na Fase 2 (`#163026`, `#264E3F`, `#486B58`, `#FAF8F4`, `#F2ECE1`, `#E4DCCE`, `#9D4F30`, `Fraunces` + `Plus Jakarta Sans`)
-- **Status:** Implementada e em validação para aprovação humana (sem merge em `main` e sem publicação em produção)
+- **Status:** **Fase 4 — Modernização do Portal do Tutor: APROVADA E ENCERRADA EM DESENVOLVIMENTO.**
+- **Commit de referência da Fase 4:** `abac5c5` (`abac5c5eb5752675824a84ffbb4a09380afcaf50`)
+- **Execução de CI GitHub Actions aprovada:** Run `#14` — `https://github.com/osmair36/vetessence/actions/runs/49917011162` (SQLite: `116` testes / `1.325` asserções / `0` falhas / `0` depreciações; MySQL `8.0.46` InnoDB Strict Mode: `116` testes / `1.325` asserções / `0` falhas / `0` depreciações)
+- **Governança:** Nenhum merge na `main` (`905b3eb`), nenhum deploy e nenhuma publicação em produção realizados.
+
+### Ressalvas Preservadas no Encerramento da Fase 4
+1. Dependências externas de CSS, fontes e ícones (Tailwind Play CDN, Font Awesome CDN e Google Fonts no layout do Portal) ainda precisam ser avaliadas e, quando possível, incorporadas localmente.
+2. A inspeção visual manual em dispositivos físicos e navegadores reais (Android, iOS, Windows, macOS) deve continuar na etapa de homologação.
+3. Integrações reais com PSP PIX externo e WhatsApp Cloud API (Meta) permanecem pendentes de credenciais de homologação.
+4. Validação dedicada em MariaDB permanece pendente caso venha a ser adotado como banco de dados de produção no lugar de MySQL 8.0.
 
 ---
 
