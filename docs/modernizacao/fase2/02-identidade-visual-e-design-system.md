@@ -2,7 +2,7 @@
 
 **Projeto:** Amigo Bicho — Clínica Veterinária & Pet Shop  
 **Branch de origem:** `feature/phase2-visual-prototypes`  
-**Status:** `PENDENTE DE CONFIRMAÇÃO HUMANA FORMAL` *(proposta visual documentada na Fase 2 e utilizada como **referência de trabalho** na implementação da Fase 3; sujeita à confirmação humana formal antes de se tornar definitiva para a Fase 4)*
+**Status:** `APROVADO PELO RESPONSÁVEL DO PROJETO` *(identidade visual, paleta, tipografia, design system e protótipos formalmente aprovados pelo responsável humano em 2026-12-16; a aprovação visual/funcional não implica autorização de deploy em produção)*
 
 ---
 

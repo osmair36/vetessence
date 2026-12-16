@@ -9,7 +9,7 @@
         "almasaeed2010/adminlte": "^3.2",
         "aws/aws-sdk-php": "^3.383",
         "barryvdh/laravel-dompdf": "^3.0",
-        "endroid/qr-code": "^4.6",
+        "endroid/qr-code": "^6.0",
         "guzzlehttp/guzzle": "^7.0.1",
         "intervention/image": "^2.7",
         "laravel/framework": "^13.0",
@@ -22,7 +22,6 @@
         "nyholm/psr7": "^1.8",
         "pagseguro/pagseguro-php-sdk": "^4.2",
         "php-http/guzzle7-adapter": "^1.1",
-        "simplesoftwareio/simple-qrcode": "^4.2",
         "spatie/laravel-permission": "^7.0",
         "stripe/stripe-php": "^20.3"
     },

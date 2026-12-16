@@ -2,7 +2,7 @@
 
 **Projeto:** Amigo Bicho / VetEssence  
 **Branch de origem:** `feature/phase2-visual-prototypes` (baseada em `feature/audit-security-corrections` / `313010c`)  
-**Status:** `PENDENTE DE CONFIRMAÇÃO HUMANA FORMAL` *(proposta de protótipos e decisões de design utilizada como **referência de trabalho** na implementação da Fase 3; aguardando confirmação formal antes de se tornar definitiva para a Fase 4)*
+**Status:** `APROVADO PELO RESPONSÁVEL DO PROJETO` *(identidade visual, design system e protótipos formalmente aprovados pelo responsável humano em 2026-12-16, servindo de direção visual oficial para as Fases 3 e 4; sem autorização automática de deploy em produção)*
 
 ---
 

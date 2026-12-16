@@ -7,6 +7,7 @@ use App\Models\PaymentGateway;
 use App\Models\Pet;
 use App\Models\Tutor;
 use App\Services\PaymentService;
+use App\Services\PixService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\TestCase;
@@ -161,5 +162,40 @@ class PaymentServiceTest extends TestCase
         $dupResult = $this->service->processWebhook($pixGateway, json_decode($body, true), $reqNewEvent);
         $this->assertTrue($dupResult['success']);
         $this->assertTrue((bool) ($dupResult['idempotent'] ?? false));
+    }
+
+    public function test_pix_service_generates_valid_emv_payload_and_png_qrcode_on_php84(): void
+    {
+        $gateway = PaymentGateway::create([
+            'name' => 'PIX Clínica QR',
+            'provider' => 'pix',
+            'channel' => 'portal',
+            'is_active' => true,
+            'is_sandbox' => false,
+            'public_key' => 'pix@amigobicho.vet.br',
+            'config' => ['is_unique_payment' => false],
+        ]);
+
+        $pix = new PixService($gateway);
+        $generated = $pix->generateQRCode(149.90, 'PED12345', 240);
+
+        $this->assertArrayHasKey('payload', $generated);
+        $this->assertArrayHasKey('qrcode_base64', $generated);
+        $this->assertStringStartsWith('000201', $generated['payload']);
+        $this->assertStringContainsString('br.gov.bcb.pix', $generated['payload']);
+        $this->assertStringContainsString('149.90', $generated['payload']);
+        $this->assertStringStartsWith('data:image/png;base64,', $generated['qrcode_base64']);
+
+        // Valida assinatura binária PNG real decodificada do base64
+        $pngBytes = base64_decode(substr($generated['qrcode_base64'], strlen('data:image/png;base64,')), true);
+        $this->assertIsString($pngBytes);
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $pngBytes);
+
+        // Valida geração direta a partir de payload existente
+        $fromPayload = $pix->generateQRCodeFromPayload($generated['payload'], 200);
+        $this->assertStringStartsWith('data:image/png;base64,', $fromPayload);
+        $pngFromPayload = base64_decode(substr($fromPayload, strlen('data:image/png;base64,')), true);
+        $this->assertIsString($pngFromPayload);
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $pngFromPayload);
     }
 }

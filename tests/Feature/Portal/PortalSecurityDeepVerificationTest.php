@@ -585,15 +585,27 @@ class PortalSecurityDeepVerificationTest extends TestCase
             'pet_exam_results',
         ];
 
-        // 1. Verifica definição real de schema no SQLite (PRAGMA table_info): NOT NULL (notnull=1) e DEFAULT 0
+        // 1. Verifica definição real de schema no SGBD ativo (SQLite via PRAGMA ou MySQL/MariaDB via information_schema): NOT NULL e DEFAULT 0
+        $driver = DB::connection()->getDriverName();
         foreach ($clinicalTables as $tableName) {
-            $columns = collect(DB::select("PRAGMA table_info('{$tableName}')"))->keyBy('name');
-            $this->assertTrue($columns->has('shared_with_tutor'), "Tabela {$tableName} deve possuir coluna shared_with_tutor.");
+            if ($driver === 'sqlite') {
+                $columns = collect(DB::select("PRAGMA table_info('{$tableName}')"))->keyBy('name');
+                $this->assertTrue($columns->has('shared_with_tutor'), "Tabela {$tableName} deve possuir coluna shared_with_tutor.");
 
-            $col = $columns->get('shared_with_tutor');
-            $this->assertSame(1, (int) $col->notnull, "Tabela {$tableName}.shared_with_tutor deve possuir restrição NOT NULL no banco.");
-            $dflt = trim((string) $col->dflt_value, "'\"");
-            $this->assertSame('0', $dflt, "Tabela {$tableName}.shared_with_tutor deve possuir DEFAULT 0 (false) no banco.");
+                $col = $columns->get('shared_with_tutor');
+                $this->assertSame(1, (int) $col->notnull, "Tabela {$tableName}.shared_with_tutor deve possuir restrição NOT NULL no banco.");
+                $dflt = trim((string) $col->dflt_value, "'\"");
+                $this->assertSame('0', $dflt, "Tabela {$tableName}.shared_with_tutor deve possuir DEFAULT 0 (false) no banco.");
+            } else {
+                $col = DB::selectOne(
+                    'SELECT IS_NULLABLE, COLUMN_DEFAULT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+                    [$tableName, 'shared_with_tutor']
+                );
+                $this->assertNotNull($col, "Tabela {$tableName} deve possuir coluna shared_with_tutor.");
+                $this->assertSame('NO', strtoupper((string) $col->IS_NULLABLE), "Tabela {$tableName}.shared_with_tutor deve possuir restrição NOT NULL no MySQL/MariaDB.");
+                $dflt = trim((string) $col->COLUMN_DEFAULT, "'\"");
+                $this->assertSame('0', $dflt, "Tabela {$tableName}.shared_with_tutor deve possuir DEFAULT 0 (false) no MySQL/MariaDB.");
+            }
         }
 
         // 2. Insere registros sem informar shared_with_tutor e valida: default = 0 no banco + rejeição de NULL (QueryException)
@@ -679,7 +691,7 @@ class PortalSecurityDeepVerificationTest extends TestCase
                 DB::table($tableName)->where('id', $id)->update(['shared_with_tutor' => null]);
             } catch (QueryException $e) {
                 $rejectedNull = true;
-                $this->assertStringContainsStringIgnoringCase('NOT NULL', $e->getMessage());
+                $this->assertMatchesRegularExpression('/not null|cannot be null/i', $e->getMessage());
             }
 
             $this->assertTrue($rejectedNull, "Banco de dados DEVE rejeitar UPDATE shared_with_tutor = NULL em {$tableName}.");

@@ -1,10 +1,11 @@
 # Fase 3 — Site Institucional e Loja Virtual Pública Integrada (Consolidado — Rodada Final de Correções)
 
 **Projeto:** Amigo Bicho / VetEssence (`osmair36/vetessence`)  
-**Branch:** `feature/phase3-site-and-public-store` (baseada em `feature/phase2-visual-prototypes` / `5cf2c51`)  
-**Commit de referência anterior:** `2b70059b83b5a1949c1a6a185943ba3cbea38283`  
-**Status da Fase 3:** `PRONTO PARA REVISÃO HUMANA — AGUARDANDO APROVAÇÃO EXPLÍCITA`  
-**Status da Identidade Visual (Fase 2):** `PENDENTE DE CONFIRMAÇÃO HUMANA FORMAL` *(a Fase 3 utilizou a direção visual documentada na Fase 2 como **referência de trabalho**, harmonizada com `02-identidade-visual-e-design-system.md` e `03-guia-prototipos-e-decisoes.md`, sem declarar aprovação formal inexistente)*
+**Branch da Fase 3 (preservada):** `feature/phase3-site-and-public-store` (`28ed8772401228c0e05018636dbf2f29689ae2ad`)  
+**Status da Fase 2 (Identidade Visual):** `APROVADO PELO RESPONSÁVEL DO PROJETO` (2026-12-16)  
+**Status da Fase 3 (Site Institucional e Loja Pública):** `APROVADO PELO RESPONSÁVEL DO PROJETO` (2026-12-16)  
+**Decisão Operacional — Contato Público:** manter exclusivamente os canais oficiais de contato da clínica (sem formulário fictício ou pré-agendamento público para visitantes não autenticados nesta etapa; agendamentos continuam pelos fluxos autorizados existentes).  
+**Autorização para Produção:** `NÃO AUTORIZADA` *(aprovação funcional/visual e validação automatizada não equivalem a autorização de deploy ou merge na `main`)*
 
 ---
 
