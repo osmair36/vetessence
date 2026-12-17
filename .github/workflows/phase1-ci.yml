@@ -9,6 +9,7 @@ on:
       - feature/phase3-site-and-public-store
       - feature/phase4-tutor-portal-redesign
       - feature/phase5-pwa
+      - feature/phase6-performance-accessibility
 
 permissions:
   contents: read
