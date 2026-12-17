@@ -379,9 +379,6 @@ class PortalSecurityAuditPhase1Test extends TestCase
     {
         $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true]);
         $targetDate = today()->addDays(3);
-        if ($targetDate->isSunday()) {
-            $targetDate = $targetDate->addDay();
-        }
 
         StaffSchedule::create([
             'user_id' => $vet->id,
