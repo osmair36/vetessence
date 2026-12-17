@@ -3,7 +3,7 @@
 @section('content')
 <section class="ab-section" style="padding-top:40px;padding-bottom:64px;">
     <div class="ab-container" style="max-width:980px;">
-        <div style="background:linear-gradient(135deg,#163026 0%,#264E3F 100%);color:#FAF8F4;border-radius:24px;padding:32px 26px;margin-bottom:28px;box-shadow:var(--ab-shadow-md);">
+        <div class="ab-pwa-hero" style="background:linear-gradient(135deg,#163026 0%,#264E3F 100%);color:#FAF8F4;border-radius:24px;padding:32px 26px;margin-bottom:28px;box-shadow:var(--ab-shadow-md);">
             <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between;">
                 <div style="max-width:600px;">
                     <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;background:rgba(250,248,244,0.14);font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#CFE0D5;">

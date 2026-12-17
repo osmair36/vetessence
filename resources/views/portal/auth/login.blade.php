@@ -80,9 +80,9 @@
                     Acesso sem senha via WhatsApp
                 </span>
 
-                <h2 class="font-display text-3xl leading-tight text-[#FAF8F4] mb-4">
+                <p class="font-display text-3xl leading-tight text-[#FAF8F4] mb-4">
                     A saúde do seu pet acompanhada com cuidado e clareza.
-                </h2>
+                </p>
                 <p class="text-sm text-[#FAF8F4]/85 leading-relaxed mb-8">
                     Consulte carteiras de vacinação, exames liberados em PDF, agendamentos, pedidos e receitas veterinárias em um ambiente exclusivo da {{ $clinicName }}.
                 </p>
@@ -121,7 +121,7 @@
         <div class="p-7 sm:p-10 flex flex-col justify-center">
             <div class="text-center md:text-left mb-6">
                 @if($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="{{ $clinicName }}" class="mx-auto md:mx-0 mb-3 object-contain" style="max-height: 54px; max-width: 160px;">
+                    <img src="{{ $logoUrl }}" alt="" width="160" height="54" decoding="async" class="mx-auto md:mx-0 mb-3 object-contain" style="max-height: 54px; max-width: 160px;">
                 @else
                     <i class="fas fa-paw text-4xl mb-3 text-[#163026]" aria-hidden="true"></i>
                 @endif
@@ -199,7 +199,7 @@
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="portal-label mb-0" for="verify-phone">WhatsApp cadastrado</label>
-                            <button type="button" id="btn-change-phone" class="portal-link text-xs">
+                            <button type="button" id="btn-change-phone" class="portal-link text-xs min-h-[44px] inline-flex items-center px-1">
                                 Alterar número
                             </button>
                         </div>
@@ -251,7 +251,7 @@
                             type="submit"
                             id="btn-resend-otp"
                             data-retry-after="{{ $retryAfter }}"
-                            class="portal-link disabled:opacity-50 disabled:cursor-not-allowed min-h-[36px] px-1"
+                            class="portal-link disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] inline-flex items-center px-2"
                         >
                             Reenviar código
                         </button>

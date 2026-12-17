@@ -131,10 +131,14 @@
                         @endif
                     </a>
 
+                    @php
+                        $accountNavActive = str_starts_with($currentRoute, 'portal.account') || str_starts_with($currentRoute, 'portal.preferences');
+                    @endphp
                     <a href="{{ route('portal.account.show') }}"
-                       class="portal-user-pill {{ str_starts_with($currentRoute, 'portal.account') || str_starts_with($currentRoute, 'portal.preferences') ? 'active' : '' }}"
+                       class="portal-user-pill {{ $accountNavActive ? 'active' : '' }}"
+                       @if($accountNavActive) aria-current="page" @endif
                        title="Minha Conta e Segurança"
-                       aria-label="Minha Conta e Segurança">
+                       aria-label="Minha Conta e Segurança — {{ $portalTutor->name }}">
                         <span class="portal-user-avatar" aria-hidden="true">{{ $tutorInitials }}</span>
                         <span class="hidden sm:inline max-w-[130px] truncate">{{ $portalTutor->name }}</span>
                     </a>
@@ -165,7 +169,7 @@
     </header>
 
     {{-- Main content --}}
-    <main id="conteudo-principal" class="portal-main {{ $isAuthPage ? 'portal-main--auth' : '' }}">
+    <main id="conteudo-principal" tabindex="-1" class="portal-main {{ $isAuthPage ? 'portal-main--auth' : '' }}">
         @if (!$isAuthPage)
             @if (session('status'))
                 <div class="mb-6 portal-alert portal-alert--success portal-fade-in" role="status">

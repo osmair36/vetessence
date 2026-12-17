@@ -175,7 +175,7 @@ body.portal-body {
   align-items: center;
   gap: 0.45rem;
   padding: 0.5rem 0.85rem;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: var(--ab-radius-pill, 9999px);
   font-size: 0.875rem;
   font-weight: 600;
@@ -204,7 +204,7 @@ body.portal-body {
   border-radius: 9999px;
   color: var(--portal-primary);
   background: var(--ab-white, #FFFFFF);
-  border: 1px solid var(--portal-border);
+  border: 1px solid var(--ab-control-border, #8F8575);
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
 
@@ -534,7 +534,7 @@ body.portal-body {
 
 .portal-btn-outline {
   background-color: var(--ab-white, #FFFFFF);
-  border-color: var(--portal-border-strong);
+  border-color: var(--ab-control-border, #8F8575);
   color: var(--portal-primary);
 }
 
@@ -662,12 +662,12 @@ body.portal-body {
 .portal-input {
   width: 100%;
   padding: 0.7rem 0.95rem;
-  border: 1px solid var(--portal-border-strong);
+  border: 1px solid var(--ab-control-border, #8F8575);
   border-radius: var(--ab-radius-sm, 12px);
   background: var(--ab-white, #FFFFFF);
   color: var(--portal-ink);
   font-size: 0.96875rem;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
   min-height: var(--portal-touch-lg);
 }
@@ -799,7 +799,8 @@ body.portal-body {
 }
 
 .portal-footer :focus-visible,
-.portal-hero :focus-visible {
+.portal-hero :focus-visible,
+.auth-aside :focus-visible {
   outline: 2.5px solid #FAF8F4;
   outline-offset: 2px;
 }
@@ -837,6 +838,11 @@ body.portal-body {
   color: var(--portal-ink);
 }
 
+.portal-body .border-gray-300 {
+  border-color: var(--ab-control-border, #8F8575);
+}
+
+.portal-body .text-gray-400,
 .portal-body .text-gray-500,
 .portal-body .text-gray-600 {
   color: var(--portal-ink-muted);
@@ -865,7 +871,8 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .portal-fade-in,
   .portal-card,
-  .portal-kpi {
+  .portal-kpi,
+  .fa-spin {
     animation: none !important;
     transition: none !important;
     transform: none !important;

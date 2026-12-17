@@ -8,8 +8,8 @@
 @endphp
 
 <div class="mb-5">
-    <a href="{{ route('portal.appointments.index') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5" style="color: {{ $primary }}">
-        <i class="fas fa-arrow-left"></i> Voltar para Agendamentos
+    <a href="{{ route('portal.appointments.index') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5 min-h-[44px]" style="color: {{ $primary }}">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar para Agendamentos
     </a>
 </div>
 
@@ -18,10 +18,10 @@
         <div class="flex items-start justify-between gap-4 pb-5 border-b border-gray-100">
             <div class="flex items-center gap-4">
                 @if($appointment->pet && $appointment->pet->photo_url)
-                    <img src="{{ $appointment->pet->photo_url }}" alt="{{ $appointment->pet->name }}" class="w-16 h-16 rounded-full object-cover border shrink-0">
+                    <img src="{{ $appointment->pet->photo_url }}" alt="{{ $appointment->pet->name }}" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 rounded-full object-cover border shrink-0">
                 @else
-                    <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                        <i class="fas fa-paw text-2xl" style="color: {{ $primary }}"></i>
+                    <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center shrink-0" aria-hidden="true">
+                        <i class="fas fa-paw text-2xl" style="color: {{ $primary }}" aria-hidden="true"></i>
                     </div>
                 @endif
                 <div>
@@ -76,7 +76,7 @@
 
         @if(in_array($appointment->status, ['scheduled', 'confirmed'], true))
             <div class="mt-5 rounded-xl bg-blue-50 border border-blue-100 p-4 text-xs text-blue-900">
-                <p class="font-semibold mb-1"><i class="fas fa-info-circle mr-1"></i> Orientações pré-atendimento</p>
+                <p class="font-semibold mb-1"><i class="fas fa-info-circle mr-1" aria-hidden="true"></i> Orientações pré-atendimento</p>
                 <p>Chegue com 10 minutos de antecedência, traga a carteira de vacinação do pet e mantenha cães na guia ou gatos em caixa de transporte.</p>
             </div>
         @endif
@@ -86,20 +86,20 @@
                 @if($canConfirm)
                     <form method="POST" action="{{ route('portal.appointments.confirm', $appointment->id) }}" class="m-0">
                         @csrf
-                        <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-95 transition" style="background: {{ $primary }}">
-                            <i class="fas fa-check-circle"></i> Confirmar Presença
+                        <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-95 transition" style="background: {{ $primary }}">
+                            <i class="fas fa-check-circle" aria-hidden="true"></i> Confirmar Presença
                         </button>
                     </form>
                 @endif
 
                 @if($canModify)
-                    <button type="button" onclick="document.getElementById('reschedulePanel').classList.toggle('hidden')"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition">
-                        <i class="fas fa-calendar-alt"></i> Reagendar
+                    <button type="button" id="toggleRescheduleBtn" aria-expanded="false" aria-controls="reschedulePanel"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition">
+                        <i class="fas fa-calendar-alt" aria-hidden="true"></i> Reagendar
                     </button>
-                    <button type="button" onclick="document.getElementById('cancelPanel').classList.toggle('hidden')"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100 transition">
-                        <i class="fas fa-times-circle"></i> Cancelar
+                    <button type="button" id="toggleCancelBtn" aria-expanded="false" aria-controls="cancelPanel"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100 transition">
+                        <i class="fas fa-times-circle" aria-hidden="true"></i> Cancelar
                     </button>
                 @endif
             </div>
@@ -114,7 +114,7 @@
         {{-- Painel de Reagendamento --}}
         <div id="reschedulePanel" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <i class="fas fa-calendar-alt" style="color: {{ $primary }}"></i> Reagendar Atendimento
+                <i class="fas fa-calendar-alt" style="color: {{ $primary }}" aria-hidden="true"></i> Reagendar Atendimento
             </h2>
             <form method="POST" action="{{ route('portal.appointments.reschedule', $appointment->id) }}" class="space-y-4">
                 @csrf
@@ -125,17 +125,17 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1" for="reschedule_date">Nova data *</label>
                         <input type="date" name="date" id="reschedule_date" required
                                min="{{ today()->toDateString() }}" max="{{ $maxAdvanceDate }}"
-                               class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+                               class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 min-h-[44px] text-sm">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1" for="reschedule_time">Novo horário *</label>
-                        <select name="time" id="reschedule_time" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                        <select name="time" id="reschedule_time" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 min-h-[44px] text-sm bg-white">
                             <option value="">Selecione primeiro uma data</option>
                         </select>
                     </div>
                 </div>
                 <div class="flex justify-end gap-2">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-white text-sm font-semibold" style="background: {{ $primary }}">
+                    <button type="submit" class="px-5 py-2.5 min-h-[44px] rounded-xl text-white text-sm font-semibold" style="background: {{ $primary }}">
                         Salvar Novo Horário
                     </button>
                 </div>
@@ -145,18 +145,18 @@
         {{-- Painel de Cancelamento --}}
         <div id="cancelPanel" class="hidden bg-white rounded-2xl shadow-sm border border-red-100 p-6">
             <h2 class="text-lg font-bold text-red-700 mb-3 flex items-center gap-2">
-                <i class="fas fa-times-circle"></i> Cancelar Agendamento
+                <i class="fas fa-times-circle" aria-hidden="true"></i> Cancelar Agendamento
             </h2>
             <form method="POST" action="{{ route('portal.appointments.cancel', $appointment->id) }}" class="space-y-4">
                 @csrf
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1" for="cancel_reason">Motivo do cancelamento *</label>
                     <input type="text" name="reason" id="cancel_reason" required minlength="3" maxlength="255"
-                           class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm"
+                           class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 min-h-[44px] text-sm"
                            placeholder="Ex.: Imprevisto pessoal, vou reagendar para próxima semana">
                 </div>
                 <div class="flex justify-end">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+                    <button type="submit" class="px-5 py-2.5 min-h-[44px] rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
                         Confirmar Cancelamento
                     </button>
                 </div>
@@ -170,6 +170,31 @@
 @if($canModify)
 <script>
 (function () {
+    const panels = [
+        { btn: document.getElementById('toggleRescheduleBtn'), panel: document.getElementById('reschedulePanel'), focusEl: document.getElementById('reschedule_date') },
+        { btn: document.getElementById('toggleCancelBtn'), panel: document.getElementById('cancelPanel'), focusEl: document.getElementById('cancel_reason') }
+    ];
+    panels.forEach(function (item) {
+        if (!item.btn || !item.panel) return;
+        item.btn.addEventListener('click', function () {
+            const isHidden = item.panel.classList.toggle('hidden');
+            item.btn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+            if (!isHidden && item.focusEl) item.focusEl.focus();
+        });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        panels.forEach(function (item) {
+            if (item.panel && !item.panel.classList.contains('hidden')) {
+                item.panel.classList.add('hidden');
+                if (item.btn) {
+                    item.btn.setAttribute('aria-expanded', 'false');
+                    item.btn.focus();
+                }
+            }
+        });
+    });
+
     const dateInput = document.getElementById('reschedule_date');
     const timeSelect = document.getElementById('reschedule_time');
     const vetId = document.getElementById('reschedule_vet_id')?.value;

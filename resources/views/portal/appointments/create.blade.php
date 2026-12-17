@@ -88,12 +88,13 @@
                     </div>
                 </div>
 
-                <div id="slotsContainer" class="hidden mt-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Horários disponíveis *</label>
+                <fieldset id="slotsContainer" class="hidden mt-4 border-0 p-0">
+                    <legend class="block text-sm font-medium text-gray-700 mb-2">Horários disponíveis *</legend>
+                    <div id="slotsLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
                     <div id="slotsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
-                </div>
+                </fieldset>
 
-                <div id="noSlotsMessage" class="hidden mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+                <div id="noSlotsMessage" role="status" aria-live="polite" class="hidden mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
                     Nenhum horário disponível para esta data e profissional.
                 </div>
             </div>

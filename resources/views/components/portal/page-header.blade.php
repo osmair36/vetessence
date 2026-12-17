@@ -10,7 +10,7 @@
 <div {{ $attributes->merge(['class' => 'mb-6 portal-fade-in']) }}>
     @if($backUrl)
         <a href="{{ $backUrl }}"
-           class="inline-flex items-center gap-2 text-sm font-semibold text-[#486B58] hover:text-[#163026] mb-3 min-h-[36px] transition">
+           class="inline-flex items-center gap-2 text-sm font-semibold text-[#486B58] hover:text-[#163026] mb-3 min-h-[44px] transition">
             <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i>
             <span>{{ $backLabel }}</span>
         </a>

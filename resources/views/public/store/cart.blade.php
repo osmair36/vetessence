@@ -77,15 +77,15 @@
             <aside class="ab-card ab-card-pad">
                 <h2 class="font-display" style="margin: 0 0 14px; font-size: 22px; color: var(--ab-forest-900);">Resumo do Pedido</h2>
 
-                <div class="fulfill-grid">
+                <div class="fulfill-grid" role="group" aria-label="Modalidade de recebimento">
                     @if(!empty($storeConfig['pickup_enabled']))
-                        <a href="{{ route('public.store.cart', ['modalidade' => 'pickup']) }}" class="fulfill-link {{ $fulfillment === 'pickup' ? 'active' : '' }}">
+                        <a href="{{ route('public.store.cart', ['modalidade' => 'pickup']) }}" class="fulfill-link {{ $fulfillment === 'pickup' ? 'active' : '' }}" @if($fulfillment === 'pickup') aria-current="true" @endif>
                             <div style="font-weight: 700; color: var(--ab-forest-900);">Retirada na Clínica</div>
                             <div style="font-size: 12px; color: var(--ab-success-text);">Grátis · PIX imediato</div>
                         </a>
                     @endif
                     @if(!empty($storeConfig['delivery_enabled']))
-                        <a href="{{ route('public.store.cart', ['modalidade' => 'delivery']) }}" class="fulfill-link {{ $fulfillment === 'delivery' ? 'active' : '' }}">
+                        <a href="{{ route('public.store.cart', ['modalidade' => 'delivery']) }}" class="fulfill-link {{ $fulfillment === 'delivery' ? 'active' : '' }}" @if($fulfillment === 'delivery') aria-current="true" @endif>
                             <div style="font-weight: 700; color: var(--ab-forest-900);">Entrega Local</div>
                             <div style="font-size: 12px; color: var(--ab-ink-500);">Taxa fixa R$ {{ number_format((float) ($storeConfig['delivery_fee'] ?? 0), 2, ',', '.') }}</div>
                         </a>

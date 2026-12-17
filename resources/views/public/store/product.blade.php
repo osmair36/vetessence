@@ -15,11 +15,13 @@
 @section('content')
 <div class="ab-container detail-wrap">
     <nav aria-label="Breadcrumb" style="font-size: 13.5px; color: var(--ab-ink-500); margin-bottom: 20px;">
-        <a href="{{ route('home') }}" style="color: var(--ab-forest-700); font-weight: 500;">Início</a>
-        <span style="margin: 0 6px;">/</span>
-        <a href="{{ route('public.store.index') }}" style="color: var(--ab-forest-700); font-weight: 500;">Loja Virtual</a>
-        <span style="margin: 0 6px;">/</span>
-        <span>{{ $product->name }}</span>
+        <ol style="list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+            <li><a href="{{ route('home') }}" style="color: var(--ab-forest-700); font-weight: 500;">Início</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href="{{ route('public.store.index') }}" style="color: var(--ab-forest-700); font-weight: 500;">Loja Virtual</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">{{ $product->name }}</li>
+        </ol>
     </nav>
 
     <div class="detail-grid">
@@ -120,7 +122,7 @@
                         </h3>
                         <div style="margin-top: auto; padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
                             <strong class="font-display tabular" style="font-size: 19px; color: var(--ab-forest-900);">R$ {{ number_format($rel['unit_price'], 2, ',', '.') }}</strong>
-                            <a href="{{ route('public.store.product', $rel['id']) }}" class="ab-btn ab-btn-secondary ab-btn-sm">Ver</a>
+                            <a href="{{ route('public.store.product', $rel['id']) }}" class="ab-btn ab-btn-secondary ab-btn-sm" aria-label="Ver detalhes de {{ $rel['name'] }}">Ver</a>
                         </div>
                     </article>
                 @endforeach

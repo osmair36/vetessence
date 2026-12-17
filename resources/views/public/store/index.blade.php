@@ -81,21 +81,21 @@
             </div>
         </form>
 
-        <div class="ab-chip-row" style="margin-bottom: 12px;">
-            <a href="{{ route('public.store.index', array_filter(['q' => $search, 'categoria' => $categoryId, 'aba' => 'todos'])) }}" class="ab-chip {{ $tab === 'todos' ? 'active' : '' }}">Todos ({{ $products->count() + $services->count() }})</a>
-            <a href="{{ route('public.store.index', array_filter(['q' => $search, 'categoria' => $categoryId, 'aba' => 'produtos'])) }}" class="ab-chip {{ $tab === 'produtos' ? 'active' : '' }}">Produtos ({{ $products->count() }})</a>
-            <a href="{{ route('public.store.index', array_filter(['q' => $search, 'categoria' => $categoryId, 'aba' => 'servicos'])) }}" class="ab-chip {{ $tab === 'servicos' ? 'active' : '' }}">Serviços ({{ $services->count() }})</a>
-        </div>
+        <nav class="ab-chip-row" aria-label="Filtrar por tipo de item" style="margin-bottom: 12px;">
+            <a href="{{ route('public.store.index', array_filter(['q' => $search, 'categoria' => $categoryId, 'aba' => 'todos'])) }}" class="ab-chip {{ $tab === 'todos' ? 'active' : '' }}" @if($tab === 'todos') aria-current="page" @endif>Todos ({{ $products->count() + $services->count() }})</a>
+            <a href="{{ route('public.store.index', array_filter(['q' => $search, 'categoria' => $categoryId, 'aba' => 'produtos'])) }}" class="ab-chip {{ $tab === 'produtos' ? 'active' : '' }}" @if($tab === 'produtos') aria-current="page" @endif>Produtos ({{ $products->count() }})</a>
+            <a href="{{ route('public.store.index', array_filter(['q' => $search, 'categoria' => $categoryId, 'aba' => 'servicos'])) }}" class="ab-chip {{ $tab === 'servicos' ? 'active' : '' }}" @if($tab === 'servicos') aria-current="page" @endif>Serviços ({{ $services->count() }})</a>
+        </nav>
 
         @if(!empty($categories))
-            <div class="ab-chip-row">
-                <a href="{{ route('public.store.index', array_filter(['q' => $search, 'aba' => $tab])) }}" class="ab-chip {{ !$categoryId ? 'active' : '' }}">Todas as categorias</a>
+            <nav class="ab-chip-row" aria-label="Filtrar por categoria">
+                <a href="{{ route('public.store.index', array_filter(['q' => $search, 'aba' => $tab])) }}" class="ab-chip {{ !$categoryId ? 'active' : '' }}" @if(!$categoryId) aria-current="page" @endif>Todas as categorias</a>
                 @foreach($categories as $catId => $catName)
-                    <a href="{{ route('public.store.index', array_filter(['q' => $search, 'aba' => $tab, 'categoria' => $catId])) }}" class="ab-chip {{ (int) $categoryId === (int) $catId ? 'active' : '' }}">
+                    <a href="{{ route('public.store.index', array_filter(['q' => $search, 'aba' => $tab, 'categoria' => $catId])) }}" class="ab-chip {{ (int) $categoryId === (int) $catId ? 'active' : '' }}" @if((int) $categoryId === (int) $catId) aria-current="page" @endif>
                         {{ $catName }}
                     </a>
                 @endforeach
-            </div>
+            </nav>
         @endif
     </section>
 
@@ -118,7 +118,7 @@
                 <div class="products-grid">
                     @foreach($products as $prod)
                         <article class="ab-card ab-card-hover prod-card">
-                            <a href="{{ route('public.store.product', $prod['id']) }}" class="prod-thumb">
+                            <a href="{{ route('public.store.product', $prod['id']) }}" class="prod-thumb" tabindex="-1" aria-hidden="true">
                                 @if(!empty($prod['image']))
                                     <img src="{{ asset($prod['image']) }}" alt="{{ $prod['name'] }}" width="400" height="300" loading="lazy" decoding="async">
                                 @else
@@ -143,7 +143,7 @@
                                         </div>
                                     </div>
                                     <div style="display: flex; gap: 6px; align-items: center;">
-                                        <a href="{{ route('public.store.product', $prod['id']) }}" class="ab-btn ab-btn-secondary ab-btn-sm">Ver</a>
+                                        <a href="{{ route('public.store.product', $prod['id']) }}" class="ab-btn ab-btn-secondary ab-btn-sm" aria-label="Ver detalhes de {{ $prod['name'] }}">Ver</a>
                                         <form method="POST" action="{{ route('public.store.cart.add') }}" style="margin: 0;">
                                             @csrf
                                             <input type="hidden" name="product_id" value="{{ $prod['id'] }}">

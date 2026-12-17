@@ -2,8 +2,8 @@
 
 @section('content')
 <div class="mb-6">
-    <a href="{{ route('portal.invoices.index') }}" class="text-base text-blue-600 hover:text-blue-700 touch-target-sm inline-flex items-center gap-1">
-        <i class="fas fa-arrow-left"></i>Faturas
+    <a href="{{ route('portal.invoices.index') }}" class="text-base text-[#163026] hover:underline touch-target-sm inline-flex items-center gap-1.5 font-semibold">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Faturas
     </a>
 </div>
 
@@ -20,8 +20,8 @@
             </span>
         </div>
         <a href="{{ route('portal.invoices.download', $invoice->id) }}"
-           class="portal-btn bg-blue-50 hover:bg-blue-100 text-blue-700 text-base">
-            <i class="fas fa-download"></i>
+           class="portal-btn portal-btn-secondary text-base min-h-[44px]">
+            <i class="fas fa-download" aria-hidden="true"></i>
             Download PDF
         </a>
     </div>
@@ -50,6 +50,8 @@
     </div>
 
     @if(in_array($invoice->status, ['pending', 'overdue']))
+    <div id="payment-feedback" role="status" aria-live="polite" class="hidden mb-4 portal-alert portal-alert--success"></div>
+    <div id="payment-error" role="alert" class="hidden mb-4 portal-alert portal-alert--danger"></div>
     <div id="payment-root">
         @if($hasPixPortal && $invoice->pix_code)
             @include('portal.invoices._pix', ['invoice' => $invoice])
@@ -57,9 +59,9 @@
 
         @if($hasPortalGateway ?? false)
         <div class="mt-4 text-center">
-            <button onclick="startCheckout()" id="checkout-btn"
-                class="portal-btn bg-green-600 hover:bg-green-700 text-white font-semibold text-lg px-8 py-3">
-                <i class="fas fa-credit-card"></i> Pagar Online
+            <button type="button" onclick="startCheckout()" id="checkout-btn"
+                class="portal-btn portal-btn-primary text-white font-semibold text-lg px-8 py-3 min-h-[48px]">
+                <i class="fas fa-credit-card" aria-hidden="true"></i> Pagar Online
             </button>
         </div>
         @endif
@@ -70,12 +72,26 @@
 
 @push('scripts')
 <script>
+function showPaymentMessage(type, message) {
+    const okEl = document.getElementById('payment-feedback');
+    const errEl = document.getElementById('payment-error');
+    if (okEl) { okEl.classList.add('hidden'); okEl.textContent = ''; }
+    if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+    const target = type === 'error' ? errEl : okEl;
+    if (target) {
+        target.textContent = message;
+        target.classList.remove('hidden');
+    }
+}
+
 function copyPix() {
-    const pixDiv = document.querySelector('.bg-blue-50');
-    const img = pixDiv.querySelector('img');
-    if (img && img.alt) {
-        navigator.clipboard.writeText(img.alt).then(() => {
-            alert('Código PIX copiado!');
+    const pixDiv = document.querySelector('[data-pix-code]');
+    const code = pixDiv ? pixDiv.getAttribute('data-pix-code') : '';
+    if (code && navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(() => {
+            showPaymentMessage('success', 'Código PIX copiado para a área de transferência.');
+        }).catch(() => {
+            showPaymentMessage('error', 'Não foi possível copiar automaticamente o código PIX.');
         });
     }
 }
@@ -83,7 +99,7 @@ function copyPix() {
 function startCheckout() {
     const btn = document.getElementById('checkout-btn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Processando...';
 
     fetch('{{ route('portal.invoices.checkout', $invoice->id) }}', {
         method: 'POST',
@@ -95,17 +111,18 @@ function startCheckout() {
             window.location.href = data.redirect_url;
         } else if (data.pix_code) {
             document.getElementById('payment-root').innerHTML = data.pix_code;
+            showPaymentMessage('success', 'QR Code PIX gerado com sucesso.');
         } else {
-            alert(data.message || 'Erro ao processar pagamento.');
+            showPaymentMessage('error', data.message || 'Erro ao processar pagamento.');
             btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-credit-card"></i> Pagar Online';
+            btn.innerHTML = '<i class="fas fa-credit-card" aria-hidden="true"></i> Pagar Online';
         }
     })
     .catch(err => {
-        alert('Erro ao processar pagamento. Tente novamente.');
+        showPaymentMessage('error', 'Erro ao processar pagamento. Tente novamente.');
         console.error(err);
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-credit-card"></i> Pagar Online';
+        btn.innerHTML = '<i class="fas fa-credit-card" aria-hidden="true"></i> Pagar Online';
     });
 }
 </script>

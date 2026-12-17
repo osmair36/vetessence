@@ -150,11 +150,11 @@
 .ab-pwa-btn--ghost {
   background: transparent;
   color: inherit;
-  border-color: rgba(250, 248, 244, 0.35);
+  border-color: rgba(250, 248, 244, 0.45);
 }
 
 .ab-pwa-toast--light .ab-pwa-btn--ghost {
-  border-color: #D2C7B5;
+  border-color: #8F8575;
   color: #414B45;
 }
 

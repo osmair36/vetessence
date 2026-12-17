@@ -93,7 +93,7 @@
     </div>
 @endif
 
-<main id="conteudo-principal">
+<main id="conteudo-principal" tabindex="-1">
     @yield('content')
 </main>
 
@@ -122,7 +122,7 @@
                 </p>
             </div>
             <div>
-                <h4>Navegação</h4>
+                <h2 class="ab-footer-heading">Navegação</h2>
                 <ul>
                     <li><a href="{{ route('home') }}">Página Inicial</a></li>
                     <li><a href="{{ route('home') }}#servicos">Serviços Clínicos</a></li>
@@ -131,7 +131,7 @@
                 </ul>
             </div>
             <div>
-                <h4>Experiência Digital</h4>
+                <h2 class="ab-footer-heading">Experiência Digital</h2>
                 <ul>
                     <li><a href="{{ route('public.store.index') }}">Loja Virtual Pública</a></li>
                     <li><a href="{{ $navTutor ? route('portal.cart.index') : route('public.store.cart') }}">Meu Carrinho</a></li>
@@ -140,7 +140,7 @@
                 </ul>
             </div>
             <div>
-                <h4>Equipe &amp; Acesso</h4>
+                <h2 class="ab-footer-heading">Equipe &amp; Acesso</h2>
                 <ul>
                     <li><a href="{{ route('login') }}">Área da Equipe</a></li>
                     <li><a href="{{ route('online-store.identify') }}">Acesso via Link WhatsApp</a></li>

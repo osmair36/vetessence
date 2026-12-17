@@ -185,7 +185,7 @@
                 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
                     <span style="font-size: 13px; font-weight: 600; color: var(--ab-ink-500);">Disponíveis para reserva online:</span>
                     @foreach($featuredServices as $svc)
-                        <a href="{{ route('public.store.index', ['aba' => 'servicos']) }}" class="ab-badge ab-badge-sand">
+                        <a href="{{ route('public.store.index', ['aba' => 'servicos']) }}" class="ab-badge ab-badge-sand" style="min-height: 44px; padding: 8px 14px;">
                             {{ $svc['name'] }} · R$ {{ number_format($svc['unit_price'], 2, ',', '.') }}
                         </a>
                     @endforeach
@@ -221,7 +221,7 @@
                                 $initials = strtoupper(mb_substr($parts[0] ?? 'V', 0, 1) . mb_substr(end($parts) ?: '', 0, 1));
                             @endphp
                             <div class="vet-card">
-                                <div class="vet-avatar">{{ $initials }}</div>
+                                <div class="vet-avatar" aria-hidden="true">{{ $initials }}</div>
                                 <div>
                                     <div style="font-weight: 700; color: var(--ab-forest-900);">{{ $vet->name }}</div>
                                     <div style="font-size: 13px; color: var(--ab-ink-500);">
@@ -264,7 +264,7 @@
                                 <strong class="font-display tabular" style="font-size: 20px; color: var(--ab-forest-900);">
                                     R$ {{ number_format($prod['unit_price'], 2, ',', '.') }}
                                 </strong>
-                                <a href="{{ route('public.store.product', $prod['id']) }}" class="ab-btn ab-btn-secondary ab-btn-sm">Detalhes</a>
+                                <a href="{{ route('public.store.product', $prod['id']) }}" class="ab-btn ab-btn-secondary ab-btn-sm" aria-label="Ver detalhes de {{ $prod['name'] }}">Detalhes</a>
                             </div>
                         </article>
                     @endforeach
@@ -277,26 +277,26 @@
         <div class="ab-container">
             <div class="eco-banner">
                 <div>
-                    <span class="ab-badge" style="background: rgba(212,162,83,0.18); color: var(--ab-amber-400); border-color: rgba(212,162,83,0.35);">
+                    <span class="ab-badge" style="background: rgba(212,162,83,0.18); color: #F3D396; border-color: rgba(243,211,150,0.42);">
                         Experiência Integrada
                     </span>
                     <h2 class="font-display" style="font-size: clamp(1.6rem, 3vw, 2.25rem); margin: 14px 0 12px; color: #fff;">
                         Loja Virtual e Portal do Tutor conectados ao prontuário
                     </h2>
-                    <p style="color: rgba(250,248,244,0.82); margin: 0; max-width: 54ch;">
+                    <p style="color: rgba(250,248,244,0.88); margin: 0; max-width: 54ch;">
                         Explore o catálogo público livremente, monte seu carrinho e finalize com identificação segura por código OTP no WhatsApp e pagamento via PIX.
                     </p>
                     <div class="eco-features">
                         <div class="eco-feature-item">
-                            <span class="eco-pill-check">&#10003;</span>
+                            <span class="eco-pill-check" aria-hidden="true">&#10003;</span>
                             <span>Acesso exclusivo por código OTP no WhatsApp (sem senhas para decorar)</span>
                         </div>
                         <div class="eco-feature-item">
-                            <span class="eco-pill-check">&#10003;</span>
+                            <span class="eco-pill-check" aria-hidden="true">&#10003;</span>
                             <span>Preços e estoque sempre validados em tempo real no servidor da clínica</span>
                         </div>
                         <div class="eco-feature-item">
-                            <span class="eco-pill-check">&#10003;</span>
+                            <span class="eco-pill-check" aria-hidden="true">&#10003;</span>
                             <span>Retirada rápida na clínica ou entrega com taxa fixa e conferência</span>
                         </div>
                     </div>

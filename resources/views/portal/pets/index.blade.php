@@ -37,11 +37,11 @@
 @else
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         @foreach($pets as $pet)
-            <article class="portal-card portal-card--interactive overflow-hidden flex flex-col {{ !$pet->is_active ? 'opacity-80' : '' }}">
+            <article class="portal-card portal-card--interactive overflow-hidden flex flex-col {{ !$pet->is_active ? 'bg-[#FAF8F4] border-dashed' : '' }}">
                 <a href="{{ route('portal.pets.show', $pet->id) }}" class="p-5 flex-1 block">
                     <div class="flex items-center gap-4 mb-4">
                         @if($pet->photo_url)
-                            <img src="{{ $pet->photo_url }}" alt="{{ $pet->name }}"
+                            <img src="{{ $pet->photo_url }}" alt="{{ $pet->name }}" width="64" height="64" loading="lazy" decoding="async"
                                  class="w-16 h-16 rounded-2xl object-cover border border-[#E4DCCE] shrink-0">
                         @else
                             <div class="w-16 h-16 rounded-2xl bg-[#E8EFEA] text-[#163026] flex items-center justify-center shrink-0">
@@ -88,15 +88,15 @@
 
                 <div class="px-5 py-3 bg-[#FAF8F4] border-t border-[#E4DCCE] flex items-center justify-between gap-2 text-xs font-semibold">
                     <div class="flex items-center gap-3">
-                        <a href="{{ route('portal.pets.show', $pet->id) }}" class="portal-link inline-flex items-center gap-1 min-h-[36px]">
+                        <a href="{{ route('portal.pets.show', $pet->id) }}" class="portal-link inline-flex items-center gap-1 min-h-[44px]" aria-label="Ver ficha completa de {{ $pet->name }}">
                             Ver ficha completa <i class="fas fa-chevron-right text-[10px]" aria-hidden="true"></i>
                         </a>
-                        <a href="{{ route('portal.pets.health', $pet->id) }}" class="text-[#486B58] hover:text-[#163026] inline-flex items-center gap-1 min-h-[36px]">
+                        <a href="{{ route('portal.pets.health', $pet->id) }}" class="text-[#486B58] hover:text-[#163026] inline-flex items-center gap-1 min-h-[44px]" aria-label="Ver saúde de {{ $pet->name }}">
                             <i class="fas fa-heartbeat text-[11px]" aria-hidden="true"></i> Saúde
                         </a>
                     </div>
                     @if(($pet->pivot->is_primary ?? false) || ($pet->pivot->can_edit ?? false))
-                        <a href="{{ route('portal.pets.edit', $pet->id) }}" class="text-[#5C6760] hover:text-[#163026] inline-flex items-center gap-1 min-h-[36px]">
+                        <a href="{{ route('portal.pets.edit', $pet->id) }}" class="text-[#5C6760] hover:text-[#163026] inline-flex items-center gap-1 min-h-[44px]" aria-label="Editar {{ $pet->name }}">
                             <i class="fas fa-edit" aria-hidden="true"></i> Editar
                         </a>
                     @endif

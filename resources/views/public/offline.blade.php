@@ -116,7 +116,7 @@
 <body>
 <a href="#conteudo-offline" class="ab-skip-link">Pular para o conteúdo principal</a>
 
-<main id="conteudo-offline" class="offline-wrap">
+<main id="conteudo-offline" tabindex="-1" class="offline-wrap">
     <section class="offline-card" aria-labelledby="offline-heading">
         <div class="offline-header">
             <img src="{{ asset('img/pwa/icon-192.png') }}" alt="{{ $clinicName }}" class="offline-logo" width="52" height="52">

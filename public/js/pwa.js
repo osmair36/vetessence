@@ -54,7 +54,6 @@
       stack = document.createElement('div');
       stack.id = 'ab-pwa-stack';
       stack.className = 'ab-pwa-stack';
-      stack.setAttribute('aria-live', 'polite');
       document.body.appendChild(stack);
     }
     return stack;
@@ -72,7 +71,12 @@
       ribbon.innerHTML =
         '<span>Você está sem conexão. Consultas, agendamentos, exames e pagamentos exigem internet.</span>' +
         '<a href="/offline">Ver orientações offline</a>';
-      document.body.insertBefore(ribbon, document.body.firstChild);
+      const skipLink = document.querySelector('.ab-skip-link');
+      if (skipLink) {
+        skipLink.insertAdjacentElement('afterend', ribbon);
+      } else {
+        document.body.insertBefore(ribbon, document.body.firstChild);
+      }
     }
     return ribbon;
   }
@@ -87,6 +91,7 @@
     }
     el.className = 'ab-pwa-toast ' + (options.variant || '');
     el.setAttribute('role', options.role || 'status');
+    el.setAttribute('aria-atomic', 'true');
     el.hidden = false;
     el.innerHTML =
       '<div class="ab-pwa-toast-icon" aria-hidden="true">' + (options.icon || '✦') + '</div>' +
@@ -120,6 +125,16 @@
     const el = document.getElementById(id);
     if (el) el.hidden = true;
   }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    ['ab-pwa-install-toast', 'ab-pwa-online-toast', 'ab-pwa-update-toast'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && !el.hidden) {
+        el.hidden = true;
+      }
+    });
+  });
 
   function updateInstallPageState() {
     const nativeBtn = document.getElementById('pwa-install-native-btn');
