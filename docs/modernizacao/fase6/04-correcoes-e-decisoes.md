@@ -11,6 +11,8 @@
 | `3faeafa` | Backend: `Setting` memoizado por requisição, `SchemaCache`, N+1, consultas em lote de disponibilidade, migration de índices |
 | `1b943cb` | Correção de regressão: remoção do cache por instância em `OnlineOrderConfigService` |
 | `c0780a0` | Acessibilidade WCAG 2.2 AA (CSS, views, `pwa.js`) |
+| `61c5755` | Documentos 04–05 e inclusão de `feature/phase6-performance-accessibility` no gatilho `push` do CI |
+| `d2656c4` | Correção MySQL 8.0 InnoDB na migration `2026_12_17_150000`: garante índice de suporte para FK antes de `dropIndex()` em `down()` (`ensureSupportingForeignKeyIndex`) |
 
 ## 2. Decisões e justificativas
 
