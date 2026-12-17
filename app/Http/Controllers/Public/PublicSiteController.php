@@ -38,8 +38,8 @@ class PublicSiteController extends Controller
             ->limit(6)
             ->get(['id', 'name', 'crmv', 'job_title']);
 
-        $featuredProducts = $this->catalog->getAvailableProducts()->take(4);
-        $featuredServices = $this->catalog->getAvailableServices()->take(4);
+        $featuredProducts = $this->catalog->getAvailableProducts(null, null, 4);
+        $featuredServices = $this->catalog->getAvailableServices(null, null, null, 4);
         $storeConfig = $this->orderConfig->all();
 
         $tutor = Auth::guard('tutor')->user();

@@ -25,7 +25,7 @@ class PetController extends Controller
         $showInactive = $request->boolean('inativos', false);
 
         $allPets = $tutor->pets()
-            ->with(['weightRecords' => fn ($q) => $q->orderByDesc('measurement_date')->orderByDesc('id')])
+            ->with('latestWeightRecord')
             ->orderByDesc('pets.is_active')
             ->orderBy('pets.name')
             ->get();
@@ -62,18 +62,15 @@ class PetController extends Controller
     public function show($id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $pet = Pet::with([
-            'tutors',
-            'weightRecords' => fn ($q) => $q->orderByDesc('measurement_date')->orderByDesc('id'),
-        ])->findOrFail($id);
+        $pet = Pet::with(['tutors', 'latestWeightRecord'])->findOrFail($id);
 
         abort_unless(Gate::forUser($tutor)->allows('view', $pet), 404);
 
         $canEdit = Gate::forUser($tutor)->allows('update', $pet);
         $canDeactivate = Gate::forUser($tutor)->allows('deactivate', $pet);
 
-        $upcomingAppointments = $pet->appointments()->where('date', '>=', today())->orderBy('date')->orderBy('time')->get();
-        $pastAppointments = $pet->appointments()->where('date', '<', today())->orderBy('date', 'desc')->orderBy('time', 'desc')->take(10)->get();
+        $upcomingAppointments = $pet->appointments()->where('date', '>=', today()->toDateString())->orderBy('date')->orderBy('time')->limit(20)->get();
+        $pastAppointments = $pet->appointments()->where('date', '<', today()->toDateString())->orderBy('date', 'desc')->orderBy('time', 'desc')->take(10)->get();
         $vaccinations = $pet->vaccinations()->orderBy('date', 'desc')->take(10)->get();
 
         return view('portal.pets.show', compact(
@@ -164,9 +161,7 @@ class PetController extends Controller
     public function health(Request $request, $id, \App\Services\Portal\PortalHealthService $healthService)
     {
         $tutor = Auth::guard('tutor')->user();
-        $pet = Pet::with([
-            'weightRecords' => fn ($q) => $q->orderByDesc('measurement_date')->orderByDesc('id'),
-        ])->findOrFail($id);
+        $pet = Pet::with('tutors')->findOrFail($id);
 
         abort_unless(Gate::forUser($tutor)->allows('view', $pet), 404);
 

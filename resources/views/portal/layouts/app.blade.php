@@ -36,8 +36,13 @@
         $portalCartCount = 0;
 
         if ($portalTutor) {
-            $portalUnreadNotifs = app(\App\Services\Portal\PortalNotificationService::class)->unreadCount($portalTutor);
-            if (\Illuminate\Support\Facades\Schema::hasTable('portal_cart_items')) {
+            $portalUnreadNotifs = isset($unreadNotificationsCount)
+                ? (int) $unreadNotificationsCount
+                : (isset($unreadCount) ? (int) $unreadCount : app(\App\Services\Portal\PortalNotificationService::class)->unreadCount($portalTutor));
+
+            if (isset($cartItemsCount)) {
+                $portalCartCount = (int) $cartItemsCount;
+            } elseif (\App\Support\SchemaCache::hasTable('portal_cart_items')) {
                 $portalCartCount = (int) \App\Models\PortalCartItem::where('tutor_id', $portalTutor->id)->sum('quantity');
             }
         }

@@ -15,7 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 use RuntimeException;
 
 class OnlineReservationService
@@ -309,8 +309,12 @@ class OnlineReservationService
      *
      * @return int Quantidade de pedidos expirados
      */
-    public function expireStaleOrders(?OnlineOrderNotificationService $notifier = null): int
+    public function expireStaleOrders(?OnlineOrderNotificationService $notifier = null, bool $throttled = false): int
     {
+        if ($throttled && !app()->runningUnitTests() && !Cache::add('online_orders:expire_stale_throttle', 1, 15)) {
+            return 0;
+        }
+
         $now = now();
 
         // Limpa reservas órfãs expiradas primeiro

@@ -8,7 +8,7 @@ use App\Models\Pet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class MedicalRecordController extends Controller
 {

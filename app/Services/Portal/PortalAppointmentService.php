@@ -12,7 +12,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 use Illuminate\Validation\ValidationException;
 
 class PortalAppointmentService
@@ -306,9 +306,11 @@ class PortalAppointmentService
         $slotStart = Carbon::parse($date . ' ' . $time);
         $slotEnd = $slotStart->copy()->addMinutes($duration);
 
+        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+
         $existing = Appointment::withoutBranch()
             ->where('vet_id', $vetId)
-            ->whereDate('date', $date)
+            ->when($isSqlite, fn ($q) => $q->whereDate('date', $date), fn ($q) => $q->where('date', $date))
             ->whereIn('status', ['scheduled', 'confirmed', 'in_progress', 'checked_in', 'waiting'])
             ->when($excludeAppointmentId !== null, fn ($q) => $q->where('id', '!=', $excludeAppointmentId))
             ->get();
@@ -329,7 +331,7 @@ class PortalAppointmentService
                 ->where(function ($q) use ($vetId) {
                     $q->where('professional_id', $vetId)->orWhereNull('professional_id');
                 })
-                ->whereDate('date', $date)
+                ->when($isSqlite, fn ($q) => $q->whereDate('date', $date), fn ($q) => $q->where('date', $date))
                 ->get();
 
             foreach ($reservations as $res) {

@@ -50,7 +50,11 @@ class RestoreTutorPortalSession
                     ->withCookie($this->sessions->forgetCookie($request));
             }
 
-            $persistentSession->forceFill(['last_used_at' => now()])->save();
+            $request->attributes->set('tutor_portal_session', $persistentSession);
+
+            if ($persistentSession->last_used_at === null || $persistentSession->last_used_at->lt(now()->subMinutes(5))) {
+                $persistentSession->forceFill(['last_used_at' => now()])->save();
+            }
 
             return $next($request);
         }

@@ -8,21 +8,22 @@ use App\Models\Role;
 use App\Models\StaffSchedule;
 use App\Models\StaffTimeOff;
 use App\Models\User;
+use App\Support\SchemaCache as Schema;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 class VetAvailabilityService
 {
-    public function getAvailableVets(string $date, ?int $branchId = null)
+    public function getAvailableVets(string $date, ?int $branchId = null, int $duration = 30, int $minLeadMinutes = 0)
     {
         $vets = User::where('is_active', true)
             ->where(fn($q) => $q->whereHas('role', fn($q) => $q->where('slug', 'veterinario'))->orWhere('is_veterinarian', true))
             ->orderBy('name')
             ->get();
 
-        return $vets->filter(function ($vet) use ($date, $branchId) {
+        return $vets->filter(function ($vet) use ($date, $branchId, $duration, $minLeadMinutes) {
             return $this->hasShiftOnDate($vet->id, $date, $branchId)
-                && $this->hasAvailableSlots($vet->id, $date, 30, $branchId);
+                && !empty($this->getSlotsForVet($vet->id, $date, $duration, $branchId, true, $minLeadMinutes));
         })->values();
     }
 
@@ -252,5 +253,116 @@ class VetAvailabilityService
             ->orderBy('work_date')
             ->orderBy('start_time')
             ->get();
+    }
+
+    /**
+     * Calcula datas com horários livres em lote (4 consultas fixas no período em vez de 5×N dias).
+     *
+     * @return array<int, array{date: string, label: string, day_name: string, slots_count: int}>
+     */
+    public function getAvailableDatesForVet(
+        int $vetId,
+        string $startDate,
+        string $endDate,
+        int $duration = 30,
+        int $minLeadMinutes = 0
+    ): array {
+        $shifts = $this->getVetShiftsForPeriod($vetId, $startDate, $endDate);
+        if ($shifts->isEmpty()) {
+            return [];
+        }
+
+        $endExclusive = Carbon::parse($endDate)->addDay()->toDateString();
+
+        $appointmentsByDate = Appointment::withoutBranch()
+            ->where('vet_id', $vetId)
+            ->where('date', '>=', $startDate)
+            ->where('date', '<', $endExclusive)
+            ->whereIn('status', ['scheduled', 'confirmed', 'in_progress', 'checked_in', 'waiting'])
+            ->get()
+            ->groupBy(fn ($apt) => $apt->date->format('Y-m-d'));
+
+        $reservationsByDate = Schema::hasTable('online_slot_reservations')
+            ? OnlineSlotReservation::activeUnexpired()
+                ->where(fn ($q) => $q->where('professional_id', $vetId)->orWhereNull('professional_id'))
+                ->where('date', '>=', $startDate)
+                ->where('date', '<', $endExclusive)
+                ->get()
+                ->groupBy(fn ($res) => $res->date instanceof \Carbon\CarbonInterface ? $res->date->format('Y-m-d') : substr((string) $res->date, 0, 10))
+            : collect();
+
+        $timeOffs = StaffTimeOff::where('user_id', $vetId)
+            ->where('status', 'approved')
+            ->where('start_date', '<', $endExclusive)
+            ->where('end_date', '>=', $startDate)
+            ->get();
+
+        $cutoff = now()->addMinutes(max(0, $minLeadMinutes));
+        $shiftsByDate = $shifts->groupBy(fn ($s) => $s->work_date->format('Y-m-d'));
+        $results = [];
+
+        foreach ($shiftsByDate as $dateStr => $dayShifts) {
+            $hasTimeOff = $timeOffs->contains(function ($off) use ($dateStr) {
+                $s = $off->start_date instanceof \Carbon\CarbonInterface ? $off->start_date->format('Y-m-d') : substr((string) $off->start_date, 0, 10);
+                $e = $off->end_date instanceof \Carbon\CarbonInterface ? $off->end_date->format('Y-m-d') : substr((string) $off->end_date, 0, 10);
+
+                return $dateStr >= $s && $dateStr <= $e;
+            });
+
+            if ($hasTimeOff) {
+                continue;
+            }
+
+            $dayAppointments = $appointmentsByDate->get($dateStr, collect());
+            $dayReservations = $reservationsByDate->get($dateStr, collect());
+            $slotsCount = 0;
+
+            foreach ($dayShifts as $shift) {
+                $start = Carbon::parse($dateStr . ' ' . $shift->start_time);
+                $end = Carbon::parse($dateStr . ' ' . $shift->end_time);
+
+                while ($start->copy()->addMinutes($duration)->lte($end)) {
+                    $slotEnd = $start->copy()->addMinutes($duration);
+                    if ($start->lte($cutoff)) {
+                        $start->addMinutes($duration);
+                        continue;
+                    }
+
+                    $hasConflict = $dayAppointments->contains(function ($apt) use ($start, $slotEnd) {
+                        $aptStart = Carbon::parse($apt->date->format('Y-m-d') . ' ' . $apt->time->format('H:i'));
+                        $aptEnd = $aptStart->copy()->addMinutes($apt->duration ?? 30);
+
+                        return $start->lt($aptEnd) && $slotEnd->gt($aptStart);
+                    });
+
+                    if (!$hasConflict && $dayReservations->isNotEmpty()) {
+                        $hasConflict = $dayReservations->contains(function ($res) use ($dateStr, $start, $slotEnd) {
+                            $resStart = Carbon::parse($dateStr . ' ' . substr((string) $res->start_time, 0, 5));
+                            $resEnd = Carbon::parse($dateStr . ' ' . substr((string) $res->end_time, 0, 5));
+
+                            return $start->lt($resEnd) && $slotEnd->gt($resStart);
+                        });
+                    }
+
+                    if (!$hasConflict) {
+                        $slotsCount++;
+                    }
+
+                    $start->addMinutes($duration);
+                }
+            }
+
+            if ($slotsCount > 0) {
+                $workDate = $dayShifts->first()->work_date;
+                $results[] = [
+                    'date' => $dateStr,
+                    'label' => $workDate->format('d/m/Y'),
+                    'day_name' => $workDate->translatedFormat('l'),
+                    'slots_count' => $slotsCount,
+                ];
+            }
+        }
+
+        return $results;
     }
 }

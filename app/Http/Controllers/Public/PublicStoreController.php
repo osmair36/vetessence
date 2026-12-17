@@ -27,7 +27,7 @@ class PublicStoreController extends Controller
 
     public function index(Request $request)
     {
-        $this->reservations->expireStaleOrders($this->notifier);
+        $this->reservations->expireStaleOrders($this->notifier, true);
 
         $search = $request->filled('q') ? trim((string) $request->query('q')) : null;
         $categoryId = $request->filled('categoria') && ctype_digit((string) $request->query('categoria'))
@@ -38,23 +38,20 @@ class PublicStoreController extends Controller
             $tab = 'todos';
         }
 
-        $allProducts = $this->catalog->getAvailableProducts();
-        $allServices = $this->catalog->getAvailableServices();
-
-        $categories = $allProducts
-            ->concat($allServices)
-            ->filter(fn (array $item) => !empty($item['category_id']))
-            ->mapWithKeys(fn (array $item) => [(int) $item['category_id'] => (string) $item['category_name']])
-            ->sort()
-            ->all();
-
-        $products = ($search !== null || $categoryId !== null)
-            ? $this->catalog->getAvailableProducts($search, $categoryId)
-            : $allProducts;
-
-        $services = ($search !== null || $categoryId !== null)
-            ? $this->catalog->getAvailableServices(null, $search, $categoryId)
-            : $allServices;
+        if ($search !== null || $categoryId !== null) {
+            $categories = $this->catalog->getAvailableCategories();
+            $products = $this->catalog->getAvailableProducts($search, $categoryId);
+            $services = $this->catalog->getAvailableServices(null, $search, $categoryId);
+        } else {
+            $products = $this->catalog->getAvailableProducts();
+            $services = $this->catalog->getAvailableServices();
+            $categories = $products
+                ->concat($services)
+                ->filter(fn (array $item) => !empty($item['category_id']))
+                ->mapWithKeys(fn (array $item) => [(int) $item['category_id'] => (string) $item['category_name']])
+                ->sort()
+                ->all();
+        }
 
         $storeConfig = $this->orderConfig->all();
         $tutor = Auth::guard('tutor')->user();
@@ -77,14 +74,15 @@ class PublicStoreController extends Controller
 
     public function showProduct(Request $request, int $product)
     {
-        $this->reservations->expireStaleOrders($this->notifier);
+        $this->reservations->expireStaleOrders($this->notifier, true);
 
+        $today = now()->toDateString();
         $model = Product::query()
             ->with('category')
             ->availableOnline()
-            ->where(function ($q) {
+            ->where(function ($q) use ($today) {
                 $q->whereNull('expiration_date')
-                    ->orWhereDate('expiration_date', '>=', now()->toDateString());
+                    ->orWhere('expiration_date', '>=', $today);
             })
             ->where('stock', '>', 0)
             ->find($product);
@@ -99,9 +97,7 @@ class PublicStoreController extends Controller
             abort(404);
         }
 
-        $relatedProducts = $this->catalog->getAvailableProducts(null, $model->category_id)
-            ->reject(fn (array $item) => (int) $item['id'] === (int) $model->id)
-            ->take(3);
+        $relatedProducts = $this->catalog->getAvailableProducts(null, $model->category_id, 3, (int) $model->id);
 
         $storeConfig = $this->orderConfig->all();
         $tutor = Auth::guard('tutor')->user();

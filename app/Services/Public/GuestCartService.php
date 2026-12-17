@@ -149,7 +149,7 @@ class GuestCartService
      */
     public function summarize(Request $request, string $fulfillmentType = OnlineOrder::FULFILLMENT_PICKUP): array
     {
-        $this->reservations->expireStaleOrders($this->notifier);
+        $this->reservations->expireStaleOrders($this->notifier, true);
 
         $raw = $this->rawItems($request);
         if (empty($raw)) {
@@ -164,6 +164,7 @@ class GuestCartService
 
         $productIds = array_values(array_unique(array_map(fn (array $row) => (int) $row['product_id'], $raw)));
         $products = Product::with('category')->whereIn('id', $productIds)->get()->keyBy('id');
+        $reservedByProduct = $this->catalog->getReservedQuantitiesByProductIds($productIds);
 
         $items = [];
         $subtotal = 0.0;
@@ -180,7 +181,9 @@ class GuestCartService
                 && $product->available_online
                 && (!$product->expiration_date || $product->expiration_date->gte(today()));
 
-            $availableStock = $product ? $this->catalog->getAvailableStock($product) : 0.0;
+            $availableStock = $product
+                ? max(0.0, round((float) $product->stock - (float) ($reservedByProduct[$product->id] ?? 0.0), 3))
+                : 0.0;
             $pricing = $product
                 ? $this->catalog->resolveProductPricing($product, $qty, $mode)
                 : ['unit_price' => 0.0, 'subtotal' => 0.0, 'unit' => 'un', 'pricing_mode' => $mode];
@@ -359,12 +362,12 @@ class GuestCartService
                                 'updated_at' => $now,
                             ]);
 
-                            $this->portalCart->addProduct(
+                            $this->portalCart->runWithoutPerItemExpire(fn () => $this->portalCart->addProduct(
                                 $tutor,
                                 $productId,
                                 $quantity,
                                 $pricingMode
-                            );
+                            ));
 
                             $priceChanged = $seenUnitPrice !== null
                                 && $currentUnitPrice > 0

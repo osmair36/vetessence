@@ -8,7 +8,7 @@ use App\Models\Tutor;
 use App\Models\TutorNotification;
 use App\Services\Notification\NotificationService;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class PortalNotificationService
 {

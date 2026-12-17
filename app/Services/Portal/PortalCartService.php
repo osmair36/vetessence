@@ -27,9 +27,24 @@ class PortalCartService
         protected TutorPortalAuditLogger $audit
     ) {}
 
+    protected bool $skipExpireInBatch = false;
+
+    public function runWithoutPerItemExpire(callable $callback): mixed
+    {
+        $prev = $this->skipExpireInBatch;
+        $this->skipExpireInBatch = true;
+        try {
+            return $callback();
+        } finally {
+            $this->skipExpireInBatch = $prev;
+        }
+    }
+
     public function addProduct(Tutor $tutor, int $productId, float $quantity = 1.0, string $pricingMode = 'unit'): PortalCartItem
     {
-        $this->reservations->expireStaleOrders($this->notifier);
+        if (!$this->skipExpireInBatch) {
+            $this->reservations->expireStaleOrders($this->notifier);
+        }
 
         $product = Product::query()->availableOnline()->find($productId);
         if (!$product) {
@@ -179,12 +194,15 @@ class PortalCartService
      */
     public function summarize(Tutor $tutor, ?int $branchId = null, string $fulfillmentType = OnlineOrder::FULFILLMENT_PICKUP): array
     {
-        $this->reservations->expireStaleOrders($this->notifier);
+        $this->reservations->expireStaleOrders($this->notifier, true);
 
         $rows = PortalCartItem::with(['product', 'service.priceTiers', 'pet', 'professional'])
             ->where('tutor_id', $tutor->id)
             ->orderBy('id')
             ->get();
+
+        $productIds = $rows->where('item_type', 'product')->pluck('product_id')->filter()->unique()->values()->all();
+        $reservedByProduct = $this->catalog->getReservedQuantitiesByProductIds($productIds);
 
         $items = [];
         $subtotal = 0.0;
@@ -201,7 +219,9 @@ class PortalCartService
                     && $product->available_online
                     && (!$product->expiration_date || $product->expiration_date->gte(today()));
 
-                $availableStock = $product ? $this->catalog->getAvailableStock($product) : 0.0;
+                $availableStock = $product
+                    ? max(0.0, round((float) $product->stock - (float) ($reservedByProduct[$product->id] ?? 0.0), 3))
+                    : 0.0;
                 $qty = (float) $row->quantity;
                 $issue = null;
 

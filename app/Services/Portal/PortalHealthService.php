@@ -13,7 +13,7 @@ use App\Models\Prescription;
 use App\Models\Tutor;
 use App\Models\Vaccination;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class PortalHealthService
 {
@@ -315,6 +315,7 @@ class PortalHealthService
 
         return Prescription::withoutBranch()
             ->with($relations)
+            ->withExists('controlledSubstanceLogs')
             ->where(function ($q) use ($petIds, $hasPetIdCol) {
                 $q->whereHas('medicalRecord', fn ($mq) => $mq->withoutBranch()->whereIn('pet_id', $petIds));
                 if ($hasPetIdCol) {

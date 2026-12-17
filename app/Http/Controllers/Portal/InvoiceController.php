@@ -24,22 +24,22 @@ class InvoiceController extends Controller
     public function show($id, \Illuminate\Http\Request $request, PaymentService $paymentService)
     {
         $tutor = Auth::guard('tutor')->user();
-        $invoice = Invoice::withoutBranch()->findOrFail($id);
+        $invoice = Invoice::withoutBranch()->with(['pet', 'items'])->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
-        $hasPixPortal = false;
-        if ($invoice->branch_id) {
-            $hasPixPortal = PaymentGateway::withoutBranch()->active()->where('provider', 'pix')
-                ->whereIn('channel', ['portal', 'both'])
-                ->where('branch_id', $invoice->branch_id)
-                ->exists();
-        }
-        if (!$hasPixPortal) {
-            $hasPixPortal = PaymentGateway::withoutBranch()->active()->where('provider', 'pix')
-                ->whereIn('channel', ['portal', 'both'])
-                ->whereNull('branch_id')
-                ->exists();
-        }
+        $portalGateways = PaymentGateway::withoutBranch()
+            ->active()
+            ->whereIn('channel', ['portal', 'both'])
+            ->where(function ($q) use ($invoice) {
+                $q->whereNull('branch_id');
+                if ($invoice->branch_id) {
+                    $q->orWhere('branch_id', $invoice->branch_id);
+                }
+            })
+            ->get(['id', 'provider', 'branch_id']);
+
+        $hasPixPortal = $portalGateways->contains(fn ($gw) => $gw->provider === 'pix');
+        $hasPortalGateway = $portalGateways->isNotEmpty();
 
         if ($invoice->status === 'pending' && !$invoice->pix_code && $hasPixPortal) {
             $invoice->generatePixCode();
@@ -48,18 +48,6 @@ class InvoiceController extends Controller
 
         // Segurança (Fase 1): confirmações de pagamento ocorrem EXCLUSIVAMENTE via webhook autenticado (POST)
         // ou consulta autenticada no servidor — nunca via parâmetro GET ?payment_id= na visualização da fatura.
-
-        $hasPortalGateway = PaymentGateway::withoutBranch()->active()
-            ->whereIn('channel', ['portal', 'both'])
-            ->whereNull('branch_id')
-            ->exists();
-
-        if (!$hasPortalGateway && $invoice->branch_id) {
-            $hasPortalGateway = PaymentGateway::withoutBranch()->active()
-                ->whereIn('channel', ['portal', 'both'])
-                ->where('branch_id', $invoice->branch_id)
-                ->exists();
-        }
 
         return view('portal.invoices.show', compact('invoice', 'hasPortalGateway', 'hasPixPortal'));
     }
@@ -92,7 +80,7 @@ class InvoiceController extends Controller
     public function download($id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $invoice = Invoice::withoutBranch()->with('items')->findOrFail($id);
+        $invoice = Invoice::withoutBranch()->with(['items', 'pet', 'tutor'])->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $invoice), 404);
 
         $filename = 'fatura-' . ($invoice->invoice_number ?? $invoice->id) . '.pdf';

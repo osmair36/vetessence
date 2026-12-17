@@ -111,6 +111,12 @@ class Prescription extends Model
         if (($this->prescription_type ?? self::TYPE_SIMPLE) === self::TYPE_CONTROLLED) {
             return true;
         }
+        if (array_key_exists('controlled_substance_logs_exists', $this->attributes)) {
+            return (bool) $this->attributes['controlled_substance_logs_exists'];
+        }
+        if ($this->relationLoaded('controlledSubstanceLogs')) {
+            return $this->controlledSubstanceLogs->isNotEmpty();
+        }
         return $this->controlledSubstanceLogs()->exists();
     }
 

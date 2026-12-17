@@ -9,14 +9,20 @@ class OnlineOrderConfigService
 {
     public const KEY_PREFIX = 'online_orders.';
 
+    protected ?array $memoizedAll = null;
+
     public function all(): array
     {
+        if ($this->memoizedAll !== null) {
+            return $this->memoizedAll;
+        }
+
         $allBranchIds = Branch::where('is_active', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         $pickupBranches = $this->decodeIntArray(Setting::get(self::KEY_PREFIX . 'pickup_branch_ids'));
         $deliveryBranches = $this->decodeIntArray(Setting::get(self::KEY_PREFIX . 'delivery_branch_ids'));
 
-        return [
+        return $this->memoizedAll = [
             'pickup_enabled' => $this->boolSetting('pickup_enabled', true),
             'delivery_enabled' => $this->boolSetting('delivery_enabled', true),
             'delivery_fee' => max(0.0, (float) Setting::get(self::KEY_PREFIX . 'delivery_fee', 10.00)),
@@ -33,6 +39,7 @@ class OnlineOrderConfigService
 
     public function save(array $data): void
     {
+        $this->memoizedAll = null;
         Setting::set(self::KEY_PREFIX . 'pickup_enabled', !empty($data['pickup_enabled']) ? '1' : '0');
         Setting::set(self::KEY_PREFIX . 'delivery_enabled', !empty($data['delivery_enabled']) ? '1' : '0');
         Setting::set(self::KEY_PREFIX . 'delivery_fee', number_format(max(0, (float) ($data['delivery_fee'] ?? 0)), 2, '.', ''));
