@@ -159,11 +159,12 @@ function createSwHarness({ initialCaches = {}, fetchImpl } = {}) {
   };
 }
 
-test('install precaches ONLY static public assets and stateless /offline; activate purges legacy v1.0.0 caches', async () => {
+test('install precaches ONLY static public assets and stateless /offline; activate purges legacy v1.0.0/v1.1.0 caches', async () => {
   let MockResp;
   const harness = createSwHarness({
     initialCaches: {
       'ab-pwa-static-v1.0.0': { '/old.css': 'old' },
+      'ab-pwa-static-v1.1.0': { '/img/editorial/hero-clinic.jpg': 'heavy-legacy' },
       'ab-pwa-public-v1.0.0': { '/': '<meta name="csrf-token" content="leaked">' },
       'external-unrelated-cache': { '/keep': 'preserve-me' },
     },
@@ -184,10 +185,12 @@ test('install precaches ONLY static public assets and stateless /offline; activa
   MockResp = harness.MockResponse;
 
   await harness.dispatchLifecycle('install');
-  const staticBucket = harness.store.get('ab-pwa-static-v1.1.0');
-  assert.ok(staticBucket, 'Expected ab-pwa-static-v1.1.0');
+  const staticBucket = harness.store.get('ab-pwa-static-v1.2.0');
+  assert.ok(staticBucket, 'Expected ab-pwa-static-v1.2.0');
   assert.ok(staticBucket.has('/offline'));
   assert.ok(staticBucket.has('/css/pwa.css'));
+  assert.ok(staticBucket.has('/css/portal-tailwind.css'));
+  assert.ok(staticBucket.has('/vendor/fontawesome/css/all.min.css'));
   assert.ok(staticBucket.has('/manifest.webmanifest'));
   assert.equal(staticBucket.has('/'), false, 'Home HTML must never be precached');
   assert.equal(staticBucket.has('/loja'), false, 'Store HTML must never be precached');
@@ -196,6 +199,7 @@ test('install precaches ONLY static public assets and stateless /offline; activa
 
   await harness.dispatchLifecycle('activate');
   assert.equal(harness.store.has('ab-pwa-static-v1.0.0'), false);
+  assert.equal(harness.store.has('ab-pwa-static-v1.1.0'), false, 'Legacy v1.1.0 static cache must be purged on activate');
   assert.equal(harness.store.has('ab-pwa-public-v1.0.0'), false, 'Legacy public HTML cache must be purged on activate');
   assert.equal(harness.store.has('external-unrelated-cache'), true, 'Must never delete unrelated caches');
   assert.equal(harness.clientsClaimed, true);
@@ -304,8 +308,8 @@ test('public static assets (/css, /js, /img, /manifest.webmanifest) are cached i
   assert.equal(await r1.response.text(), 'body{background:#FAF8F4}');
   assert.equal(networkCalls, 1);
 
-  const cached = harness.store.get('ab-pwa-static-v1.1.0')?.get('/css/amigobicho-design-system.css');
-  assert.ok(cached, 'Static CSS asset must be stored in ab-pwa-static-v1.1.0');
+  const cached = harness.store.get('ab-pwa-static-v1.2.0')?.get('/css/amigobicho-design-system.css');
+  assert.ok(cached, 'Static CSS asset must be stored in ab-pwa-static-v1.2.0');
 
   // Segunda leitura vem direto do cache (zero chamada de rede)
   const r2 = await harness.dispatchFetch(new harness.MockRequest('/css/amigobicho-design-system.css', { mode: 'no-cors' }));
@@ -357,7 +361,7 @@ test('offline navigation to private or public session routes (/, /loja, /portal/
 
   const harness = createSwHarness({
     initialCaches: {
-      'ab-pwa-static-v1.1.0': { '/offline': offlineResp },
+      'ab-pwa-static-v1.2.0': { '/offline': offlineResp },
     },
     fetchImpl: async () => { throw new Error('Network offline'); },
   });
@@ -372,7 +376,7 @@ test('offline navigation to private or public session routes (/, /loja, /portal/
 test('CLEAR_PRIVATE_STATE purges any non-static ab-pwa-* caches on logout and SKIP_WAITING activates only on explicit message', async () => {
   const harness = createSwHarness({
     initialCaches: {
-      'ab-pwa-static-v1.1.0': { '/offline': 'ok' },
+      'ab-pwa-static-v1.2.0': { '/offline': 'ok' },
       'ab-pwa-unexpected-runtime': { '/leaked': 'bad' },
       'other-origin-cache': { '/untouched': 'keep' },
     },
@@ -381,9 +385,43 @@ test('CLEAR_PRIVATE_STATE purges any non-static ab-pwa-* caches on logout and SK
   assert.equal(harness.skipWaitingCalled, false);
   await harness.dispatchLifecycle('message', { type: 'CLEAR_PRIVATE_STATE' });
   assert.equal(harness.store.has('ab-pwa-unexpected-runtime'), false);
-  assert.equal(harness.store.has('ab-pwa-static-v1.1.0'), true);
+  assert.equal(harness.store.has('ab-pwa-static-v1.2.0'), true);
   assert.equal(harness.store.has('other-origin-cache'), true);
 
   await harness.dispatchLifecycle('message', { type: 'SKIP_WAITING' });
   assert.equal(harness.skipWaitingCalled, true);
+});
+
+test('self-hosted /vendor/fontawesome/ assets are cached cache-first while HTML/private responses under /vendor are still rejected', async () => {
+  let MockResp;
+  let calls = 0;
+  const harness = createSwHarness({
+    fetchImpl: async (req) => {
+      calls++;
+      const pathname = new URL(req.url).pathname;
+      if (pathname.endsWith('.html')) {
+        return new MockResp('<html>forbidden</html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public' },
+        });
+      }
+      return new MockResp('WOFF2_BINARY', {
+        status: 200,
+        headers: { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000' },
+      });
+    },
+  });
+  MockResp = harness.MockResponse;
+
+  const fontReq = new harness.MockRequest('/vendor/fontawesome/webfonts/fa-solid-900.woff2', { mode: 'cors' });
+  const r1 = await harness.dispatchFetch(fontReq);
+  assert.equal(await r1.response.text(), 'WOFF2_BINARY');
+  assert.equal(calls, 1);
+
+  const r2 = await harness.dispatchFetch(fontReq);
+  assert.equal(await r2.response.text(), 'WOFF2_BINARY');
+  assert.equal(calls, 1, 'Second font read must come from static cache');
+
+  await harness.dispatchFetch(new harness.MockRequest('/vendor/fontawesome/evil.html', { mode: 'cors' }));
+  assert.equal(harness.store.get('ab-pwa-static-v1.2.0')?.has('/vendor/fontawesome/evil.html'), false);
 });

@@ -7,7 +7,8 @@
                     "watch-poll":  "mix watch -- --watch-options-poll=1000",
                     "hot":  "mix watch --hot",
                     "prod":  "npm run production",
-                    "production":  "mix --production"
+                    "production":  "mix --production && npm run build:portal",
+                    "build:portal":  "tailwindcss -c ./tailwind.portal.config.js -i ./resources/css/portal-tailwind.css -o ./public/css/portal-tailwind.css --minify && node -e \"const fs=require('fs');fs.mkdirSync('public/vendor/fontawesome/css',{recursive:true});fs.cpSync('node_modules/@fortawesome/fontawesome-free/css/all.min.css','public/vendor/fontawesome/css/all.min.css');fs.cpSync('node_modules/@fortawesome/fontawesome-free/webfonts','public/vendor/fontawesome/webfonts',{recursive:true});\""
                 },
     "devDependencies":  {
                             "@playwright/test":  "^1.59.1",

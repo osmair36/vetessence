@@ -51,7 +51,7 @@ class PwaController extends Controller
             ->json([
                 'ok' => true,
                 'service' => 'amigo-bicho-pwa',
-                'version' => 'v1.1.0',
+                'version' => 'v1.2.0',
             ])
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }

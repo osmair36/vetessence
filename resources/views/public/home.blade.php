@@ -1,6 +1,7 @@
 @extends('layouts.public', ['title' => 'Início'])
 
 @push('styles')
+<link rel="preload" as="image" type="image/webp" href="{{ asset('img/editorial/hero-clinic.webp') }}" imagesrcset="{{ asset('img/editorial/hero-clinic-768.webp') }} 768w, {{ asset('img/editorial/hero-clinic.webp') }} 1344w" imagesizes="(max-width: 959px) 100vw, 50vw" fetchpriority="high">
 <style>
     .hero { padding: 28px 0 56px; }
     @media (min-width: 960px) { .hero { padding: 48px 0 80px; } }
@@ -115,7 +116,10 @@
 
             <div class="hero-media-wrap">
                 <div class="hero-photo">
-                    <img src="{{ asset('img/editorial/hero-clinic.jpg') }}" alt="Atendimento veterinário acolhedor no {{ branding('clinic_name', 'Amigo Bicho') }}">
+                    <picture>
+                        <source srcset="{{ asset('img/editorial/hero-clinic-768.webp') }} 768w, {{ asset('img/editorial/hero-clinic.webp') }} 1344w" sizes="(max-width: 959px) 100vw, 50vw" type="image/webp">
+                        <img src="{{ asset('img/editorial/hero-clinic.jpg') }}" alt="Atendimento veterinário acolhedor no {{ branding('clinic_name', 'Amigo Bicho') }}" width="1344" height="756" fetchpriority="high" decoding="async">
+                    </picture>
                 </div>
                 <div class="hero-float-card">
                     <div>
@@ -193,7 +197,10 @@
     <section id="clinica" class="section">
         <div class="ab-container split-grid">
             <div class="media-card">
-                <img src="{{ asset('img/editorial/pet-spa.jpg') }}" alt="Ambiente acolhedor do {{ branding('clinic_name', 'Amigo Bicho') }}">
+                <picture>
+                    <source srcset="{{ asset('img/editorial/pet-spa.webp') }}" type="image/webp">
+                    <img src="{{ asset('img/editorial/pet-spa.jpg') }}" alt="Ambiente acolhedor do {{ branding('clinic_name', 'Amigo Bicho') }}" width="1152" height="864" loading="lazy" decoding="async">
+                </picture>
             </div>
 
             <div>
@@ -303,7 +310,10 @@
                     </div>
                 </div>
                 <div style="border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); aspect-ratio: 4/3;">
-                    <img src="{{ asset('img/editorial/store-editorial.jpg') }}" alt="Produtos veterinários curados da Loja Virtual" style="width: 100%; height: 100%; object-fit: cover;">
+                    <picture>
+                        <source srcset="{{ asset('img/editorial/store-editorial.webp') }}" type="image/webp">
+                        <img src="{{ asset('img/editorial/store-editorial.jpg') }}" alt="Produtos veterinários curados da Loja Virtual" width="1152" height="864" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;">
+                    </picture>
                 </div>
             </div>
         </div>

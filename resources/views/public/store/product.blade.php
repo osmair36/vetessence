@@ -25,7 +25,7 @@
     <div class="detail-grid">
         <div class="detail-media">
             @if(!empty($product->online_image))
-                <img src="{{ asset($product->online_image) }}" alt="{{ $product->name }}">
+                <img src="{{ asset($product->online_image) }}" alt="{{ $product->name }}" width="800" height="600" fetchpriority="high" decoding="async">
             @else
                 <div style="text-align: center; padding: 32px; color: var(--ab-forest-700);">
                     <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>

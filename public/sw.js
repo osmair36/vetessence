@@ -10,7 +10,7 @@
    - Mutações (POST, PUT, PATCH, DELETE) nunca são interceptadas ou cacheadas.
    ========================================================================== */
 
-const PWA_VERSION = 'v1.1.0';
+const PWA_VERSION = 'v1.2.0';
 const CACHE_PREFIX = 'ab-pwa-';
 const STATIC_CACHE = `${CACHE_PREFIX}static-${PWA_VERSION}`;
 
@@ -20,22 +20,25 @@ const STATIC_PRECACHE_URLS = [
   OFFLINE_URL,
   '/manifest.webmanifest',
   '/css/amigobicho-design-system.css',
+  '/css/portal-tailwind.css',
   '/css/portal.css',
   '/css/pwa.css',
+  '/vendor/fontawesome/css/all.min.css',
   '/js/pwa.js',
-  '/img/logo-amigobicho.png',
+  '/img/logo-amigobicho-sm.webp',
   '/img/pwa/icon-192.png',
   '/img/pwa/icon-512.png',
   '/img/pwa/apple-touch-icon.png',
-  '/img/editorial/hero-clinic.jpg',
-  '/img/editorial/pet-spa.jpg',
-  '/img/editorial/store-editorial.jpg',
+  '/img/editorial/hero-clinic.webp',
+  '/img/editorial/pet-spa.webp',
+  '/img/editorial/store-editorial.webp',
 ];
 
 const STATIC_ASSET_PREFIXES = [
   '/css/',
   '/js/',
   '/img/',
+  '/vendor/fontawesome/',
 ];
 
 const STATIC_EXACT_FILES = new Set([

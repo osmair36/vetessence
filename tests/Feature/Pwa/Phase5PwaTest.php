@@ -154,7 +154,7 @@ class Phase5PwaTest extends TestCase
         $this->assertFileExists(public_path('css/pwa.css'));
 
         $swContent = (string) file_get_contents(public_path('sw.js'));
-        $this->assertStringContainsString('v1.1.0', $swContent);
+        $this->assertStringContainsString('v1.2.0', $swContent);
         $this->assertStringNotContainsString('PUBLIC_CACHE', $swContent);
         $this->assertStringContainsString('csrf-token', $swContent);
         $this->assertStringContainsString('text/html', $swContent);
@@ -276,7 +276,7 @@ class Phase5PwaTest extends TestCase
     {
         $res = $this->getJson(route('pwa.health'));
         $res->assertOk()
-            ->assertJson(['ok' => true, 'service' => 'amigo-bicho-pwa', 'version' => 'v1.1.0']);
+            ->assertJson(['ok' => true, 'service' => 'amigo-bicho-pwa', 'version' => 'v1.2.0']);
 
         $cc = strtolower((string) $res->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', $cc);

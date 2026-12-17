@@ -23,7 +23,9 @@
 <a href="#conteudo-principal" class="ab-skip-link">Pular para o conteúdo principal</a>
 @php
     $clinicName = branding('clinic_name', 'Amigo Bicho');
-    $logoUrl = branding_logo_url();
+    $customLogoPath = branding('logo_path');
+    $logoUrl = $customLogoPath ? asset($customLogoPath) : asset('img/logo-amigobicho-sm.png');
+    $useDefaultLogoWebp = !$customLogoPath;
     $currentRoute = request()->route()?->getName() ?? '';
     $navTutor = $tutor ?? Auth::guard('tutor')->user();
     $navCartCount = (int) ($cartCount ?? 0);
@@ -33,7 +35,14 @@
     <div class="ab-container ab-navbar-inner">
         <a href="{{ route('home') }}" class="ab-brand">
             <span class="ab-brand-mark">
-                <img src="{{ $logoUrl }}" alt="{{ $clinicName }}">
+                @if($useDefaultLogoWebp)
+                    <picture>
+                        <source srcset="{{ asset('img/logo-amigobicho-sm.webp') }}" type="image/webp">
+                        <img src="{{ $logoUrl }}" alt="" width="42" height="42" decoding="async">
+                    </picture>
+                @else
+                    <img src="{{ $logoUrl }}" alt="" width="42" height="42" decoding="async">
+                @endif
             </span>
             <span class="ab-brand-text">
                 <span class="ab-brand-name">{{ $clinicName }}</span>
@@ -93,7 +102,16 @@
         <div class="ab-footer-grid">
             <div>
                 <div class="ab-brand" style="margin-bottom: 14px;">
-                    <span class="ab-brand-mark"><img src="{{ $logoUrl }}" alt="{{ $clinicName }}"></span>
+                    <span class="ab-brand-mark">
+                        @if($useDefaultLogoWebp)
+                            <picture>
+                                <source srcset="{{ asset('img/logo-amigobicho-sm.webp') }}" type="image/webp">
+                                <img src="{{ $logoUrl }}" alt="" width="42" height="42" loading="lazy" decoding="async">
+                            </picture>
+                        @else
+                            <img src="{{ $logoUrl }}" alt="" width="42" height="42" loading="lazy" decoding="async">
+                        @endif
+                    </span>
                     <span class="ab-brand-text">
                         <span class="ab-brand-name" style="color: #fff;">{{ $clinicName }}</span>
                         <span class="ab-brand-sub" style="color: rgba(250,248,244,0.65);">Clínica Veterinária &amp; Pet Shop</span>

@@ -16,8 +16,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>{!! branding_css_vars() !!}</style>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/portal-tailwind.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/amigobicho-design-system.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pwa.css') }}">
@@ -64,8 +64,13 @@
             <div class="flex items-center gap-5 min-w-0">
                 <a href="{{ $portalTutor ? route('portal.dashboard') : route('home') }}" class="portal-brand">
                     <span class="portal-brand-mark">
-                        @if($hasLogo)
-                            <img src="{{ $logoUrl }}" alt="{{ $clinicName }}">
+                        @if(branding('logo_path'))
+                            <img src="{{ $logoUrl }}" alt="" width="40" height="40" decoding="async">
+                        @elseif($hasLogo)
+                            <picture>
+                                <source srcset="{{ asset('img/logo-amigobicho-sm.webp') }}" type="image/webp">
+                                <img src="{{ asset('img/logo-amigobicho-sm.png') }}" alt="" width="40" height="40" decoding="async">
+                            </picture>
                         @else
                             <i class="fas fa-paw text-[#163026] text-lg" aria-hidden="true"></i>
                         @endif
