@@ -59,15 +59,54 @@ return new class extends Migration
 
     public function down(): void
     {
+        $driver = DB::connection()->getDriverName();
+
         foreach (array_reverse($this->indexes) as $def) {
             if (!Schema::hasTable($def['table']) || !$this->indexExists($def['table'], $def['name'])) {
                 continue;
+            }
+
+            // No MySQL/MariaDB InnoDB, índices compostos adicionados sobre colunas FK absorvem
+            // o índice implícito da FK; antes de remover o índice composto, garantimos um índice
+            // de suporte na coluna líder para não violar o erro 1553 (needed in a foreign key constraint).
+            if (in_array($driver, ['mysql', 'mariadb'], true) && !empty($def['columns'])) {
+                $this->ensureSupportingForeignKeyIndex($def['table'], $def['columns'][0], $def['name']);
             }
 
             Schema::table($def['table'], function (Blueprint $table) use ($def) {
                 $table->dropIndex($def['name']);
             });
         }
+    }
+
+    private function ensureSupportingForeignKeyIndex(string $table, string $column, string $droppingIndex): void
+    {
+        $hasForeignKey = DB::selectOne(
+            'SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL LIMIT 1',
+            [$table, $column]
+        );
+
+        if (!$hasForeignKey) {
+            return;
+        }
+
+        $otherLeadingIndex = DB::selectOne(
+            'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND SEQ_IN_INDEX = 1 AND COLUMN_NAME = ? AND INDEX_NAME <> ? LIMIT 1',
+            [$table, $column, $droppingIndex]
+        );
+
+        if ($otherLeadingIndex) {
+            return;
+        }
+
+        $supportName = substr("{$table}_{$column}", 0, 55) . '_foreign';
+        if ($this->indexExists($table, $supportName)) {
+            return;
+        }
+
+        Schema::table($table, function (Blueprint $blueprint) use ($column, $supportName) {
+            $blueprint->index($column, $supportName);
+        });
     }
 
     /**
