@@ -27,18 +27,33 @@ Executa o código real de `public/sw.js` em sandbox `vm` e inspeciona **efetivam
 7. Navegação offline para `/portal/dashboard`, `/portal/exams`, `/`, `/loja` e `/offline` retorna **exclusivamente** a página estática pública `/offline`.
 8. `CLEAR_PRIVATE_STATE` expurga caches não-estáticos `ab-pwa-*` no logout e `SKIP_WAITING` só é acionado mediante mensagem explícita.
 
-### 1.3 Regressão Completa das Fases Anteriores
-- **Fase 1 (15 arquivos):** `91` testes, `953` asserções (SQLite + MySQL 8.0 InnoDB).
-- **Fase 3 (2 arquivos):** `21` testes, `208` asserções (SQLite + MySQL 8.0 InnoDB).
-- **Fase 4 (1 arquivo):** `4` testes, `172` asserções (SQLite + MySQL 8.0 InnoDB).
+### 1.3 Regressão Completa das Fases Anteriores e Execução Real de CI
+- **Commit verificado em CI:** `897eddba6544df865c948aa03df1c4445989af98` (`897eddba`) na branch `feature/phase5-pwa`
+- **Workflow Run `#16` (`Success`, `3m 52s`, `0` anotações, `0` falhas, `0` erros, `0` depreciações PHP 8.4):** `https://github.com/osmair36/vetessence/actions/runs/49947726030`
+- **Job SQLite + Node.js SW (`Succeeded`, `51s`):** `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539483`
+  - Fase 1 (15 arquivos): `OK (91 tests, 953 assertions)`
+  - Fase 3 (2 arquivos): `OK (21 tests, 208 assertions)`
+  - Fase 4 (1 arquivo): `OK (4 tests, 172 assertions)`
+  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)`
+  - Fase 5 Node.js Service Worker (`tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)**
+  - **Total SQLite + SW:** `125` testes PHPUnit (`1.593` asserções) + `8` testes Node SW = **`133` aprovados**.
+- **Job MySQL 8.0.46 InnoDB Strict Mode (`Succeeded`, `3m 49s`):** `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539022`
+  - Validação completa de migrations (`migrate:fresh` + `rollback --step=2` + `migrate`): **Succeeded (`35s`)**
+  - Fase 1 (15 arquivos): `OK (91 tests, 953 assertions)`
+  - Fase 3 (2 arquivos): `OK (21 tests, 208 assertions)`
+  - Fase 4 (1 arquivo): `OK (4 tests, 172 assertions)`
+  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)`
+  - **Total MySQL 8.0 InnoDB:** **`125` testes PHPUnit (`1.593` asserções), `0` falhas, `0` erros, `0` depreciações**.
 
 ---
 
-## 2. Checklist Obrigatório de Homologação Manual (Pendente de Ambiente HTTPS + Dispositivos Reais)
+## 2. Checklist Obrigatório de Homologação Operacional (Pendente — Não Concluído)
 
-- [ ] Testar instalação via `beforeinstallprompt` em Android Chrome físico (HTTPS).
-- [ ] Testar instalação manual (*Adicionar à Tela de Início*) e ícone `180x180` em iPhone Safari físico (HTTPS).
-- [ ] Testar instalação em janela standalone no Windows Edge/Chrome e macOS Chrome/Safari.
-- [ ] Executar modo avião no dispositivo real: confirmar que `/offline` carrega instantaneamente com estilos e ícones locais, que nenhuma página com sessão/CSRF é servida offline e que a reconexão não reenvia operações.
-- [ ] Testar login Tutor A → visitar `/` e `/portal/dashboard` → logout → login Tutor B no mesmo celular e validar no DevTools Application/Cache Storage ausência total de HTML de sessão ou dados do Tutor A.
-- [ ] Medir Lighthouse PWA / Performance / Accessibility em servidor HTTPS real.
+- [ ] Homologação em dispositivos físicos Android, iOS e desktop (Windows e macOS).
+- [ ] Testes em ambiente real com **HTTPS** válido.
+- [ ] Verificação prática de instalação, atualização de versão, modo offline, retorno da conexão, logout e troca de tutor no mesmo dispositivo.
+- [ ] Avaliação e eventual substituição/compilação local das dependências externas de CDN do Portal (Tailwind Play CDN e Font Awesome CDN).
+- [ ] Homologação real do provedor PIX externo (PSP) com credenciais reais.
+- [ ] Homologação real da integração WhatsApp Cloud API (Meta) com credenciais e templates aprovados.
+- [ ] Configuração e teste de notificações Push (Web Push) com credenciais **VAPID** e payload genérico sem dados clínicos.
+- [ ] Homologação dedicada em **MariaDB** caso esse banco venha a ser adotado em produção.
