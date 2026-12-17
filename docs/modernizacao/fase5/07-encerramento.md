@@ -4,6 +4,7 @@
 - **Data do encerramento técnico:** 2026-12-16
 - **Branch preservada:** `feature/phase5-pwa` (criada a partir da Fase 4 aprovada em `abac5c5`)
 - **Commit técnico de referência (correção de segurança do Service Worker `v1.1.0`):** `897eddba6544df865c948aa03df1c4445989af98` (`897eddba`)
+- **Commit documental de encerramento (preservado no histórico):** `0900b0a7886346baa60992e0ad62a8930e17b727` (`0900b0a`)
 - **Autorização para produção / deploy / merge em `main`:** **NÃO AUTORIZADA.**
 - **Fase 6:** **NÃO INICIADA E NÃO AUTORIZADA.**
 
@@ -42,22 +43,29 @@ No commit **`897eddba6544df865c948aa03df1c4445989af98`**, essa superfície de ri
 
 ---
 
-## 4. Resultados de CI Verificados (`897eddba`)
+## 4. Resultados de CI Comprovados pelos Logs (Sem Duplicidade)
 
-- **Workflow Run `#16` (`Success`, `3m 52s`, `0` anotações, `0` falhas, `0` erros, `0` depreciações PHP 8.4):**
-  `https://github.com/osmair36/vetessence/actions/runs/49947726030`
-- **Job SQLite + Node.js SW (`Succeeded`, `51s`):**
-  `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539483`
-  - Fase 1 (`15` arquivos): `OK (91 tests, 953 assertions)`
-  - Fase 3 (`2` arquivos): `OK (21 tests, 208 assertions)`
-  - Fase 4 (`1` arquivo): `OK (4 tests, 172 assertions)`
-  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)`
-  - Fase 5 Node.js Service Worker (`tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)**
-  - **Total SQLite + SW:** `125` testes PHPUnit (`1.593` asserções) + `8` testes Node SW = **`133` aprovados**.
-- **Job MySQL 8.0.46 InnoDB Strict Mode (`Succeeded`, `3m 49s`):**
-  `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539022`
-  - Validação completa de migrations (`migrate:fresh` + `rollback --step=2` + `migrate`): **Succeeded (`35s`)**
-  - Fase 1 + Fase 3 + Fase 4 + Fase 5 PHPUnit: **`125` testes (`1.593` asserções), `0` falhas, `0` erros, `0` depreciações**.
+> **Reconciliação de histórico:** Os números `124` testes PHPUnit / `1.541` asserções / `7` testes Node.js pertenciam ao **Run `#15`** (`13fb6d3`, `v1.0.0`, anterior à correção de segurança). No commit técnico **`897eddba`** (`v1.1.0`), foram adicionados `+1` teste PHPUnit (`+52` asserções) e `+1` teste Node.js SW, passando a **`125` testes PHPUnit (`1.593` asserções)** por job e **`8` testes Node.js SW** (somente no Job SQLite), comprovados nos logs dos Runs `#16` e `#17`:
+
+### 4.1 Run `#16` — Commit técnico `897eddba6544df865c948aa03df1c4445989af98` (`897eddba`)
+- **Workflow Run:** `https://github.com/osmair36/vetessence/actions/runs/49947726030` (`Success`, `3m 52s`, `0` anotações, `0` falhas, `0` erros, `0` depreciações PHP 8.4)
+- **Job 1 — `Testes (PHP 8.4 + SQLite)`** (`succeeded`, `51s`): `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539483`
+  - Fase 1 (`15` arqs): `91` testes / `953` asserções · Fase 3 (`2` arqs): `21` testes / `208` asserções · Fase 4 (`1` arq): `4` testes / `172` asserções · Fase 5 (`1` arq): `9` testes / `260` asserções → **Subtotal PHPUnit: `125` testes (`1.593` asserções)**
+  - Node.js Service Worker (`tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)**
+- **Job 2 — `Testes (PHP 8.4 + MySQL 8.0 InnoDB)`** (`succeeded`, `3m 49s`): `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539022`
+  - Migrations (`migrate:fresh` + `rollback --step=2` + re-`migrate`, `STRICT_TRANS_TABLES`, `ENGINE=InnoDB`): **Succeeded (`35s`)**
+  - Fase 1: `91` / `953` · Fase 3: `21` / `208` · Fase 4: `4` / `172` · Fase 5: `9` / `260` → **Subtotal PHPUnit: `125` testes (`1.593` asserções)**
+  - **Node.js SW neste job:** não executado (exclusivo do Job 1).
+
+### 4.2 Run `#17` — Commit documental `0900b0a7886346baa60992e0ad62a8930e17b727` (`0900b0a`)
+- **Workflow Run:** `https://github.com/osmair36/vetessence/actions/runs/49950182965` (`Success`, `3m 40s`, `0` anotações, `0` falhas, `0` erros, `0` depreciações PHP 8.4)
+- **Job 1 — `Testes (PHP 8.4 + SQLite)`** (`succeeded`, `49s`): `https://github.com/osmair36/vetessence/actions/runs/49950182965/job/153959829126`
+  - Fase 1: `91` / `953` · Fase 3: `21` / `208` · Fase 4: `4` / `172` · Fase 5: `9` / `260` → **Subtotal PHPUnit: `125` testes (`1.593` asserções)**
+  - Node.js Service Worker (`tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)**
+- **Job 2 — `Testes (PHP 8.4 + MySQL 8.0 InnoDB)`** (`succeeded`, `3m 35s`): `https://github.com/osmair36/vetessence/actions/runs/49950182965/job/153959829474`
+  - Migrations (`migrate:fresh` + `rollback --step=2` + re-`migrate`, `STRICT_TRANS_TABLES`, `ENGINE=InnoDB`): **Succeeded (`37s`)**
+  - Fase 1: `91` / `953` · Fase 3: `21` / `208` · Fase 4: `4` / `172` · Fase 5: `9` / `260` → **Subtotal PHPUnit: `125` testes (`1.593` asserções)**
+  - **Node.js SW neste job:** não executado (exclusivo do Job 1).
 
 ---
 

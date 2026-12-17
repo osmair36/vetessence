@@ -27,23 +27,51 @@ Executa o código real de `public/sw.js` em sandbox `vm` e inspeciona **efetivam
 7. Navegação offline para `/portal/dashboard`, `/portal/exams`, `/`, `/loja` e `/offline` retorna **exclusivamente** a página estática pública `/offline`.
 8. `CLEAR_PRIVATE_STATE` expurga caches não-estáticos `ab-pwa-*` no logout e `SKIP_WAITING` só é acionado mediante mensagem explícita.
 
-### 1.3 Regressão Completa das Fases Anteriores e Execução Real de CI
-- **Commit verificado em CI:** `897eddba6544df865c948aa03df1c4445989af98` (`897eddba`) na branch `feature/phase5-pwa`
-- **Workflow Run `#16` (`Success`, `3m 52s`, `0` anotações, `0` falhas, `0` erros, `0` depreciações PHP 8.4):** `https://github.com/osmair36/vetessence/actions/runs/49947726030`
-- **Job SQLite + Node.js SW (`Succeeded`, `51s`):** `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539483`
-  - Fase 1 (15 arquivos): `OK (91 tests, 953 assertions)`
-  - Fase 3 (2 arquivos): `OK (21 tests, 208 assertions)`
-  - Fase 4 (1 arquivo): `OK (4 tests, 172 assertions)`
-  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)`
-  - Fase 5 Node.js Service Worker (`tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)**
-  - **Total SQLite + SW:** `125` testes PHPUnit (`1.593` asserções) + `8` testes Node SW = **`133` aprovados**.
-- **Job MySQL 8.0.46 InnoDB Strict Mode (`Succeeded`, `3m 49s`):** `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539022`
-  - Validação completa de migrations (`migrate:fresh` + `rollback --step=2` + `migrate`): **Succeeded (`35s`)**
-  - Fase 1 (15 arquivos): `OK (91 tests, 953 assertions)`
-  - Fase 3 (2 arquivos): `OK (21 tests, 208 assertions)`
-  - Fase 4 (1 arquivo): `OK (4 tests, 172 assertions)`
-  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)`
-  - **Total MySQL 8.0 InnoDB:** **`125` testes PHPUnit (`1.593` asserções), `0` falhas, `0` erros, `0` depreciações**.
+### 1.3 Reconciliação Histórica e Evidências Reais de CI (GitHub Actions)
+
+> **Esclarecimento sobre a evolução dos números de testes:**
+> - **Run `#15`** (`13fb6d3`, `v1.0.0`, antes da correção de segurança de cache): `124` testes PHPUnit (`1.541` asserções) por job + `7` testes Node.js SW no job SQLite (`https://github.com/osmair36/vetessence/actions/runs/49923430051`).
+> - **Commit `897eddba` (`v1.1.0`)**: adicionou `+1` teste PHPUnit (`+52` asserções) para rotas HTML públicas com CSRF/sessão e `+1` teste Node.js SW validando recusa de `/offline` caso contenha CSRF/`Set-Cookie`, elevando os totais para **`125` testes PHPUnit (`1.593` asserções)** por job e **`8` testes Node.js SW** (executados somente no job SQLite).
+
+#### Execução A — Run `#16` (Commit técnico `897eddba6544df865c948aa03df1c4445989af98`)
+- **URL do Run:** `https://github.com/osmair36/vetessence/actions/runs/49947726030`
+- **Branch / Status / Duração / Anotações:** `feature/phase5-pwa` · `Success` · `3m 52s` · `0` anotações (`0` falhas, `0` erros, `0` avisos, `0` depreciações PHP 8.4)
+- **Job 1 — `Testes (PHP 8.4 + SQLite)`** (`succeeded`, `51s`): `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539483`
+  - Fase 1 (`15` arquivos): `OK (91 tests, 953 assertions)` (`21.790s`)
+  - Fase 3 (`2` arquivos): `OK (21 tests, 208 assertions)` (`1.775s`)
+  - Fase 4 (`1` arquivo): `OK (4 tests, 172 assertions)` (`1.266s`)
+  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)` (`1.400s`)
+  - **Subtotal PHPUnit (Job 1 SQLite):** `125` testes, `1.593` asserções (`0` falhas, `0` erros, `0` depreciações)
+  - Fase 5 Node.js Service Worker (`node --test tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)** (`709.12ms`)
+- **Job 2 — `Testes (PHP 8.4 + MySQL 8.0 InnoDB)`** (`succeeded`, `3m 49s`): `https://github.com/osmair36/vetessence/actions/runs/49947726030/job/153951539022`
+  - `Verify full migrations up/down compatibility on MySQL 8.0` (`35s`): `migrate:fresh` OK, `rollback --step=2` OK, re-`migrate` OK · `SQL_MODE=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION` · `ENGINE=InnoDB`
+  - Fase 1 (`15` arquivos): `OK (91 tests, 953 assertions)` (`1m 02s`)
+  - Fase 3 (`2` arquivos): `OK (21 tests, 208 assertions)` (`29.986s`)
+  - Fase 4 (`1` arquivo): `OK (4 tests, 172 assertions)` (`43.921s`)
+  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)` (`33.495s`)
+  - **Subtotal PHPUnit (Job 2 MySQL 8.0):** `125` testes, `1.593` asserções (`0` falhas, `0` erros, `0` depreciações)
+  - **Testes Node.js SW no Job 2:** **Não executados neste job** (executam apenas no Job 1).
+
+#### Execução B — Run `#17` (Commit documental `0900b0a7886346baa60992e0ad62a8930e17b727`)
+- **URL do Run:** `https://github.com/osmair36/vetessence/actions/runs/49950182965`
+- **Branch / Status / Duração / Anotações:** `feature/phase5-pwa` · `Success` · `3m 40s` · `0` anotações (`0` falhas, `0` erros, `0` avisos, `0` depreciações PHP 8.4)
+- **Job 1 — `Testes (PHP 8.4 + SQLite)`** (`succeeded`, `49s`): `https://github.com/osmair36/vetessence/actions/runs/49950182965/job/153959829126`
+  - Fase 1 (`15` arquivos): `OK (91 tests, 953 assertions)` (`20.808s`)
+  - Fase 3 (`2` arquivos): `OK (21 tests, 208 assertions)` (`1.727s`)
+  - Fase 4 (`1` arquivo): `OK (4 tests, 172 assertions)` (`1.255s`)
+  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)` (`1.379s`)
+  - **Subtotal PHPUnit (Job 1 SQLite):** `125` testes, `1.593` asserções (`0` falhas, `0` erros, `0` depreciações)
+  - Fase 5 Node.js Service Worker (`node --test tests/Pwa/service-worker.test.mjs`): **`8 / 8 pass` (`0` fail)** (`579.98ms`)
+- **Job 2 — `Testes (PHP 8.4 + MySQL 8.0 InnoDB)`** (`succeeded`, `3m 35s`): `https://github.com/osmair36/vetessence/actions/runs/49950182965/job/153959829474`
+  - `Verify full migrations up/down compatibility on MySQL 8.0` (`37s`): `migrate:fresh` OK, `rollback --step=2` OK, re-`migrate` OK · `SQL_MODE=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION` · `ENGINE=InnoDB`
+  - Fase 1 (`15` arquivos): `OK (91 tests, 953 assertions)` (`1m 05.451s`)
+  - Fase 3 (`2` arquivos): `OK (21 tests, 208 assertions)` (`30.977s`)
+  - Fase 4 (`1` arquivo): `OK (4 tests, 172 assertions)` (`30.836s`)
+  - Fase 5 PHPUnit (`Phase5PwaTest.php`): `OK (9 tests, 260 assertions)` (`31.216s`)
+  - **Subtotal PHPUnit (Job 2 MySQL 8.0):** `125` testes, `1.593` asserções (`0` falhas, `0` erros, `0` depreciações)
+  - **Testes Node.js SW no Job 2:** **Não executados neste job** (executam apenas no Job 1).
+
+> **Observação de contagem sem duplicidade:** A suíte consolidada da base atual possui **`125` testes PHPUnit (`1.593` asserções)** (executados em ambos os bancos SQLite e MySQL 8.0 InnoDB, não somados entre jobs) e **`8` testes Node.js do Service Worker** (executados exclusivamente no Job 1).
 
 ---
 
