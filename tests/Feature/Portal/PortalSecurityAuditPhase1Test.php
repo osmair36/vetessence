@@ -379,6 +379,9 @@ class PortalSecurityAuditPhase1Test extends TestCase
     {
         $vet = User::factory()->create(['is_veterinarian' => true, 'is_active' => true]);
         $targetDate = today()->addDays(3);
+        if ($targetDate->isSunday()) {
+            $targetDate = $targetDate->addDay();
+        }
 
         StaffSchedule::create([
             'user_id' => $vet->id,
@@ -386,6 +389,7 @@ class PortalSecurityAuditPhase1Test extends TestCase
             'work_date' => $targetDate->toDateString(),
             'start_time' => '08:00:00',
             'end_time' => '18:00:00',
+            'is_vet_shift' => true,
         ]);
 
         $tutorA = Tutor::create(['name' => 'Tutor Slot A', 'phone' => '(44) 99903-0001']);
