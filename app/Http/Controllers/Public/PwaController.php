@@ -9,6 +9,9 @@ use Illuminate\Http\Response;
 
 class PwaController extends Controller
 {
+    /**
+     * Página /offline: 100% pública, estática, sem CSRF, sem sessão e sem dados de usuário.
+     */
     public function offline(): Response
     {
         $branch = Branch::query()
@@ -26,6 +29,10 @@ class PwaController extends Controller
             ->header('Cache-Control', 'public, max-age=3600');
     }
 
+    /**
+     * Guia de instalação: utiliza layouts.public (com CSRF e estado de sessão no cabeçalho),
+     * portanto nunca deve ser armazenado em cache público ou pelo Service Worker.
+     */
     public function install(): Response
     {
         return response()
@@ -33,7 +40,9 @@ class PwaController extends Controller
                 'title' => 'Instalar Aplicativo (PWA)',
                 'clinicName' => branding('clinic_name', 'Amigo Bicho'),
             ])
-            ->header('Cache-Control', 'public, max-age=600');
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
     }
 
     public function health(): JsonResponse
@@ -42,7 +51,7 @@ class PwaController extends Controller
             ->json([
                 'ok' => true,
                 'service' => 'amigo-bicho-pwa',
-                'version' => 'v1.0.0',
+                'version' => 'v1.1.0',
             ])
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }

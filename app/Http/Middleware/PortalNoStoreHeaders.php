@@ -8,7 +8,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Impede cache em navegador, proxies compartilhados ou Service Worker para
- * páginas autenticadas, dados clínicos, documentos, faturas, carrinho e fluxos de sessão do Portal do Tutor.
+ * rotas autenticadas do Portal do Tutor, carrinho e páginas públicas que
+ * renderizam token CSRF ou estado dependente de sessão (layouts.public).
+ *
+ * Exceção intencional: /offline é página estática pública sem CSRF nem sessão.
  */
 class PortalNoStoreHeaders
 {
@@ -17,11 +20,17 @@ class PortalNoStoreHeaders
         /** @var Response $response */
         $response = $next($request);
 
+        if ($request->is('offline')) {
+            return $response;
+        }
+
         if (
-            $request->is('portal')
+            $request->is('/')
+            || $request->is('loja')
+            || $request->is('loja/*')
+            || $request->is('instalar-app')
+            || $request->is('portal')
             || $request->is('portal/*')
-            || $request->is('loja/carrinho')
-            || $request->is('loja/carrinho/*')
         ) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private');
             $response->headers->set('Pragma', 'no-cache');

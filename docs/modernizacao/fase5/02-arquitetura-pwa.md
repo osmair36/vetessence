@@ -12,12 +12,12 @@
 Navegador (Android / iOS / Windows / macOS)
  ├── public/manifest.webmanifest          → Identidade instalável + 10 ícones PNG (any + maskable)
  ├── public/img/pwa/*                     → Ícones 72..512px, maskable 192/512px, apple-touch-icon 180px
- ├── public/sw.js                         → Service Worker v1.0.0 (privacidade first, zero cache privado)
+ ├── public/sw.js                         → Service Worker v1.1.0 (zero cache HTML de sessão/CSRF; apenas estáticos + /offline stateless)
  ├── public/css/pwa.css                   → UI de instalação, atualização e conectividade (zero CDN)
  ├── public/js/pwa.js                     → Controlador de registro SW, install prompt, online/offline, logout
  └── Laravel Backend
-      ├── app/Http/Middleware/PortalNoStoreHeaders.php  → Cache-Control: no-store, private global p/ /portal/* e /loja/carrinho
-      ├── app/Http/Controllers/Public/PwaController.php → GET /offline, GET /instalar-app, GET /pwa/health
+      ├── app/Http/Middleware/PortalNoStoreHeaders.php  → Cache-Control: no-store, private global p/ /, /loja*, /instalar-app e /portal/*
+      ├── app/Http/Controllers/Public/PwaController.php → GET /offline (stateless/public), GET /instalar-app (no-store), GET /pwa/health (no-store)
       ├── resources/views/public/offline.blade.php      → Página offline estática, pública, 100% zero-CDN
       ├── resources/views/public/install.blade.php      → Guia multiplataforma honesto de instalação
       ├── resources/views/layouts/public.blade.php      → Site + Loja conectados ao manifesto, SW e pwa.js

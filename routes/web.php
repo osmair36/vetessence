@@ -11,7 +11,15 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [\App\Http\Controllers\Public\PublicSiteController::class, 'home'])->name('home');
-Route::get('/offline', [\App\Http\Controllers\Public\PwaController::class, 'offline'])->name('pwa.offline');
+Route::get('/offline', [\App\Http\Controllers\Public\PwaController::class, 'offline'])
+    ->withoutMiddleware([
+        \App\Http\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \App\Http\Middleware\VerifyCsrfToken::class,
+    ])
+    ->name('pwa.offline');
 Route::get('/instalar-app', [\App\Http\Controllers\Public\PwaController::class, 'install'])->name('pwa.install');
 Route::get('/pwa/health', [\App\Http\Controllers\Public\PwaController::class, 'health'])->name('pwa.health');
 

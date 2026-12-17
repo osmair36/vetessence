@@ -137,9 +137,9 @@
             <div class="offline-box">
                 <h2>Disponível sem conexão</h2>
                 <ul>
-                    <li>Estrutura visual e página de orientações do aplicativo.</li>
-                    <li>Guia de instalação no celular ou computador.</li>
-                    <li>Páginas institucionais públicas visitadas recentemente (podem estar desatualizadas).</li>
+                    <li>Estrutura visual, ícones e estilos locais do aplicativo.</li>
+                    <li>Esta página pública de orientações e canais oficiais da clínica.</li>
+                    <li>Verificação automática de retorno da conexão com o servidor.</li>
                 </ul>
             </div>
 
