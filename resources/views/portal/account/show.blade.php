@@ -50,20 +50,29 @@
                     <div>
                         <label for="email" class="portal-label">E-mail</label>
                         <input id="email" type="email" name="email" value="{{ old('email', $tutor->email) }}"
-                               class="portal-input" placeholder="seu@email.com">
+                               autocomplete="email"
+                               @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
+                               class="portal-input @error('email') border-[#9B2C2C] @enderror" placeholder="seu@email.com">
+                        @error('email')<p id="email-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="birth_date" class="portal-label">Data de Nascimento</label>
                         <input id="birth_date" type="date" name="birth_date"
+                               autocomplete="bday"
                                value="{{ old('birth_date', $tutor->birth_date ? $tutor->birth_date->format('Y-m-d') : '') }}"
-                               class="portal-input">
+                               @error('birth_date') aria-invalid="true" aria-describedby="birth_date-error" @enderror
+                               class="portal-input @error('birth_date') border-[#9B2C2C] @enderror">
+                        @error('birth_date')<p id="birth_date-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
                 <div>
                     <label for="profession" class="portal-label">Profissão</label>
                     <input id="profession" type="text" name="profession" value="{{ old('profession', $tutor->profession) }}"
-                           class="portal-input" placeholder="Opcional">
+                           autocomplete="organization-title"
+                           @error('profession') aria-invalid="true" aria-describedby="profession-error" @enderror
+                           class="portal-input @error('profession') border-[#9B2C2C] @enderror" placeholder="Opcional">
+                    @error('profession')<p id="profession-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
 
                 <hr class="border-[#E4DCCE] my-5">
@@ -76,12 +85,18 @@
                     <div>
                         <label for="zipcode" class="portal-label">CEP</label>
                         <input id="zipcode" type="text" name="zipcode" value="{{ old('zipcode', $tutor->zipcode) }}"
-                               class="portal-input portal-tabular" placeholder="00000-000">
+                               autocomplete="postal-code"
+                               @error('zipcode') aria-invalid="true" aria-describedby="zipcode-error" @enderror
+                               class="portal-input portal-tabular @error('zipcode') border-[#9B2C2C] @enderror" placeholder="00000-000">
+                        @error('zipcode')<p id="zipcode-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label for="address" class="portal-label">Logradouro</label>
                         <input id="address" type="text" name="address" value="{{ old('address', $tutor->address) }}"
-                               class="portal-input" placeholder="Rua, Avenida...">
+                               autocomplete="address-line1"
+                               @error('address') aria-invalid="true" aria-describedby="address-error" @enderror
+                               class="portal-input @error('address') border-[#9B2C2C] @enderror" placeholder="Rua, Avenida...">
+                        @error('address')<p id="address-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -89,12 +104,17 @@
                     <div>
                         <label for="number" class="portal-label">Número</label>
                         <input id="number" type="text" name="number" value="{{ old('number', $tutor->number) }}"
-                               class="portal-input" placeholder="Nº">
+                               @error('number') aria-invalid="true" aria-describedby="number-error" @enderror
+                               class="portal-input @error('number') border-[#9B2C2C] @enderror" placeholder="Nº">
+                        @error('number')<p id="number-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label for="complement" class="portal-label">Complemento</label>
                         <input id="complement" type="text" name="complement" value="{{ old('complement', $tutor->complement) }}"
-                               class="portal-input" placeholder="Apto, bloco, referência...">
+                               autocomplete="address-line2"
+                               @error('complement') aria-invalid="true" aria-describedby="complement-error" @enderror
+                               class="portal-input @error('complement') border-[#9B2C2C] @enderror" placeholder="Apto, bloco, referência...">
+                        @error('complement')<p id="complement-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -102,17 +122,26 @@
                     <div>
                         <label for="neighborhood" class="portal-label">Bairro</label>
                         <input id="neighborhood" type="text" name="neighborhood" value="{{ old('neighborhood', $tutor->neighborhood) }}"
-                               class="portal-input">
+                               autocomplete="address-level3"
+                               @error('neighborhood') aria-invalid="true" aria-describedby="neighborhood-error" @enderror
+                               class="portal-input @error('neighborhood') border-[#9B2C2C] @enderror">
+                        @error('neighborhood')<p id="neighborhood-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="city" class="portal-label">Cidade</label>
                         <input id="city" type="text" name="city" value="{{ old('city', $tutor->city) }}"
-                               class="portal-input">
+                               autocomplete="address-level2"
+                               @error('city') aria-invalid="true" aria-describedby="city-error" @enderror
+                               class="portal-input @error('city') border-[#9B2C2C] @enderror">
+                        @error('city')<p id="city-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="state" class="portal-label">UF</label>
                         <input id="state" type="text" name="state" maxlength="2" value="{{ old('state', $tutor->state) }}"
-                               class="portal-input uppercase" placeholder="PR">
+                               autocomplete="address-level1"
+                               @error('state') aria-invalid="true" aria-describedby="state-error" @enderror
+                               class="portal-input uppercase @error('state') border-[#9B2C2C] @enderror" placeholder="PR">
+                        @error('state')<p id="state-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -173,7 +202,7 @@
                                   onsubmit="return confirm('{{ $sess['is_current'] ? 'Encerrar a sessão atual fará logout deste dispositivo. Continuar?' : 'Encerrar esta sessão?' }}');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="portal-btn text-xs px-3.5 min-h-[40px] bg-[#FBEAEA] text-[#9B2C2C] border border-[#F3CACA] hover:bg-[#9B2C2C] hover:text-white">
+                                <button type="submit" class="portal-btn text-xs px-3.5 min-h-[44px] bg-[#FBEAEA] text-[#9B2C2C] border border-[#F3CACA] hover:bg-[#9B2C2C] hover:text-white">
                                     <i class="fas fa-times-circle" aria-hidden="true"></i>
                                     <span>{{ $sess['is_current'] ? 'Sair deste' : 'Encerrar' }}</span>
                                 </button>
@@ -205,8 +234,11 @@
                 <div>
                     <label for="new_phone" class="portal-label">Novo WhatsApp (com DDD)</label>
                     <input id="new_phone" type="tel" name="new_phone"
+                           autocomplete="tel"
                            value="{{ old('new_phone', $pendingNewPhone) }}"
-                           class="portal-input" placeholder="(44) 99999-9999" required>
+                           @error('new_phone') aria-invalid="true" aria-describedby="new_phone-error" @enderror
+                           class="portal-input @error('new_phone') border-[#9B2C2C] @enderror" placeholder="(44) 99999-9999" required>
+                    @error('new_phone')<p id="new_phone-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
                 <button type="submit" class="portal-btn portal-btn-primary w-full text-sm" data-loading-text="Enviando código...">
                     <i class="fab fa-whatsapp" aria-hidden="true"></i>
@@ -225,8 +257,10 @@
                     <div>
                         <label for="otp_code" class="portal-label">Código de 6 dígitos</label>
                         <input id="otp_code" type="text" name="code" inputmode="numeric" maxlength="6"
-                               class="portal-input text-center tracking-widest text-lg font-bold portal-tabular"
+                               @error('code') aria-invalid="true" aria-describedby="otp_code-error" @enderror
+                               class="portal-input text-center tracking-widest text-lg font-bold portal-tabular @error('code') border-[#9B2C2C] @enderror"
                                placeholder="000000" required autocomplete="one-time-code">
+                        @error('code')<p id="otp_code-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <button type="submit" class="portal-btn portal-btn-accent w-full text-sm" data-loading-text="Confirmando...">
                         <i class="fas fa-check-circle" aria-hidden="true"></i>

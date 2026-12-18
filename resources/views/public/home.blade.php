@@ -6,19 +6,22 @@
     .hero { padding: 28px 0 56px; }
     @media (min-width: 960px) { .hero { padding: 48px 0 80px; } }
     .hero-grid { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center; }
+    .hero-grid > *, .split-grid > *, .contact-grid > *, .services-grid > *, .branches-stack > * { min-width: 0; }
     @media (min-width: 960px) { .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 56px; } }
     .hero-title {
         font-family: var(--ab-font-display);
-        font-size: clamp(2.1rem, 4.5vw, 3.35rem);
+        font-size: clamp(1.85rem, 4.5vw, 3.35rem);
         line-height: 1.1;
         color: var(--ab-forest-900);
         margin: 16px 0 18px;
         font-weight: 500;
+        overflow-wrap: anywhere;
     }
     .hero-title em { font-style: italic; color: var(--ab-forest-700); }
     .hero-lead { font-size: 16px; line-height: 1.65; color: var(--ab-ink-500); max-width: 52ch; margin: 0 0 28px; }
     .hero-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
-    .hero-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-top: 24px; border-top: 1px solid var(--ab-sand-200); }
+    .hero-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 24px; border-top: 1px solid var(--ab-sand-200); }
+    @media (max-width: 380px) { .hero-metrics { grid-template-columns: 1fr; gap: 10px; } }
     .hero-metric-val { font-family: var(--ab-font-display); font-size: 26px; color: var(--ab-forest-900); line-height: 1.1; }
     .hero-metric-lbl { font-size: 12.5px; color: var(--ab-ink-500); margin-top: 4px; }
     .hero-media-wrap { position: relative; }
@@ -62,11 +65,14 @@
     .eco-pill-check { width: 24px; height: 24px; border-radius: 50%; background: rgba(212, 162, 83, 0.22); color: var(--ab-amber-400); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .contact-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
     @media (min-width: 960px) { .contact-grid { grid-template-columns: 1.05fr 1fr; gap: 32px; } }
-    .branches-stack { display: grid; gap: 18px; }
+    .branches-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .contact-panel-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .contact-channel-box {
         padding: 18px 20px; border-radius: var(--ab-radius-md);
         border: 1px solid var(--ab-sand-200); background: var(--ab-cream-50);
+        min-width: 0; max-width: 100%; overflow-wrap: anywhere;
     }
+    .contact-channel-box .ab-btn { max-width: 100%; white-space: normal; text-align: center; }
     .info-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ab-sand-100); }
     .info-row:last-child { border-bottom: none; padding-bottom: 0; }
     .info-row-icon {
@@ -407,7 +413,7 @@
                     @endforelse
                 </div>
 
-                <div class="ab-card ab-card-pad" style="display: grid; gap: 18px;">
+                <div class="ab-card ab-card-pad contact-panel-card">
                     <div>
                         <h3 style="margin: 0 0 6px; font-size: 19px; color: var(--ab-forest-900);">Agendamento e Atendimento</h3>
                         <p style="margin: 0; font-size: 14px; color: var(--ab-ink-500);">

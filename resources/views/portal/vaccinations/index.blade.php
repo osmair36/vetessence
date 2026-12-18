@@ -57,7 +57,7 @@
         @php $active = $selectedTab === $tabKey; @endphp
         <a href="{{ route('portal.vaccinations.index', array_filter(['pet_id' => $selectedPetId, 'filtro' => $tabKey])) }}"
            @if($active) aria-current="page" @endif
-           class="inline-flex items-center justify-center px-4 min-h-[40px] rounded-full text-xs font-bold transition {{ $active ? 'bg-[#163026] text-white' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
+           class="inline-flex items-center justify-center px-4 min-h-[44px] rounded-full text-xs font-bold transition {{ $active ? 'bg-[#163026] text-white' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
             {{ $tabLabel }}
         </a>
     @endforeach

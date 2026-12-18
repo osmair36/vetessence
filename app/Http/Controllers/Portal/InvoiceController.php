@@ -16,7 +16,8 @@ class InvoiceController extends Controller
     {
         $invoices = Auth::guard('tutor')->user()->invoices()
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return view('portal.invoices.index', compact('invoices'));
     }

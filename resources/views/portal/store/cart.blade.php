@@ -59,8 +59,8 @@
                                 @method('PATCH')
                                 <label for="cart-qty-{{ $item['id'] }}" class="sr-only">Quantidade</label>
                                 <input id="cart-qty-{{ $item['id'] }}" type="number" name="quantity" value="{{ (float) $item['quantity'] }}" min="1" step="1"
-                                       class="portal-input w-16 min-h-[42px] px-2 py-1 text-sm text-center portal-tabular">
-                                <button type="submit" class="portal-btn portal-btn-outline text-xs px-3 min-h-[42px]">OK</button>
+                                       class="portal-input w-16 min-h-[44px] px-2 py-1 text-sm text-center portal-tabular">
+                                <button type="submit" class="portal-btn portal-btn-outline text-xs px-3 min-h-[44px]" aria-label="Atualizar quantidade de {{ $item['name'] }}">OK</button>
                             </form>
                         @endif
 
@@ -68,7 +68,7 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit"
-                                    class="inline-flex items-center justify-center w-[42px] h-[42px] rounded-xl border border-[#F3CACA] bg-[#FBEAEA] text-[#9B2C2C] hover:bg-[#9B2C2C] hover:text-white transition"
+                                    class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-xl border border-[#F3CACA] bg-[#FBEAEA] text-[#9B2C2C] hover:bg-[#9B2C2C] hover:text-white transition"
                                     title="Remover"
                                     aria-label="Remover {{ $item['name'] }} do carrinho">
                                 <i class="fas fa-trash text-xs" aria-hidden="true"></i>
@@ -90,16 +90,21 @@
 
                 <div>
                     <label class="portal-label" for="branch_id">Unidade *</label>
-                    <select name="branch_id" id="branch_id" required class="portal-input text-sm">
+                    <select name="branch_id" id="branch_id" required
+                            @error('branch_id') aria-invalid="true" aria-describedby="branch_id-error" @enderror
+                            class="portal-input text-sm @error('branch_id') border-[#9B2C2C] @enderror">
                         @foreach($branches as $b)
                             <option value="{{ $b->id }}" {{ (int) old('branch_id', $defaultBranchId) === (int) $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
                         @endforeach
                     </select>
+                    @error('branch_id')<p id="branch_id-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
 
                 <div>
                     <label class="portal-label" for="fulfillment_type">Recebimento *</label>
-                    <select name="fulfillment_type" id="fulfillment_type" required class="portal-input text-sm"
+                    <select name="fulfillment_type" id="fulfillment_type" required
+                            @error('fulfillment_type') aria-invalid="true" aria-describedby="fulfillment_type-error" @enderror
+                            class="portal-input text-sm @error('fulfillment_type') border-[#9B2C2C] @enderror"
                             onchange="document.getElementById('deliveryFields').classList.toggle('hidden', this.value !== 'delivery')">
                         @if($pickupEnabled)
                             <option value="pickup" {{ old('fulfillment_type', $fulfillment) === 'pickup' ? 'selected' : '' }}>Retirar na clínica (Grátis)</option>
@@ -110,13 +115,17 @@
                             </option>
                         @endif
                     </select>
+                    @error('fulfillment_type')<p id="fulfillment_type-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
 
                 <div id="deliveryFields" class="{{ old('fulfillment_type', $fulfillment) === 'delivery' ? '' : 'hidden' }} space-y-3">
                     <div>
                         <label class="portal-label" for="delivery_address">Endereço de Entrega *</label>
-                        <textarea name="delivery_address" id="delivery_address" rows="2" class="portal-input text-sm min-h-[76px]"
+                        <textarea name="delivery_address" id="delivery_address" rows="2" autocomplete="street-address"
+                                  @error('delivery_address') aria-invalid="true" aria-describedby="delivery_address-error" @enderror
+                                  class="portal-input text-sm min-h-[76px] @error('delivery_address') border-[#9B2C2C] @enderror"
                                   placeholder="Rua, número, bairro, cidade, CEP...">{{ old('delivery_address', $savedAddress) }}</textarea>
+                        @error('delivery_address')<p id="delivery_address-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div class="portal-alert portal-alert--warning text-xs py-2.5 px-3">
                         <i class="fas fa-info-circle mt-0.5 shrink-0" aria-hidden="true"></i>

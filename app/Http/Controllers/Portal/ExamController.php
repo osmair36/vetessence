@@ -43,7 +43,8 @@ class ExamController extends Controller
                 ->where('shared_with_tutor', true)
                 ->orderByDesc('exam_date')
                 ->orderByDesc('id')
-                ->get();
+                ->paginate(15)
+                ->withQueryString();
 
             foreach ($examResults as $er) {
                 if ($er->examable_type === Exam::class && $er->examable_id) {

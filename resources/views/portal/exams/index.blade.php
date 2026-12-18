@@ -66,11 +66,11 @@
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     <a href="{{ route('portal.exams.attachments.view', $att->id) }}" target="_blank" rel="noopener"
-                                       class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[40px]">
+                                       class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[44px]">
                                         <i class="fas fa-eye" aria-hidden="true"></i> Visualizar
                                     </a>
                                     <a href="{{ route('portal.exams.attachments.download', $att->id) }}"
-                                       class="portal-btn portal-btn-primary text-xs px-3.5 min-h-[40px]">
+                                       class="portal-btn portal-btn-primary text-xs px-3.5 min-h-[44px]">
                                         <i class="fas fa-download" aria-hidden="true"></i> Baixar PDF
                                     </a>
                                 </div>
@@ -81,6 +81,9 @@
             </article>
         @endforeach
     </div>
+    @if(method_exists($examResults, 'links'))
+        <div class="mt-4 mb-8">{{ $examResults->links() }}</div>
+    @endif
 @endif
 
 @if($exams->isNotEmpty())

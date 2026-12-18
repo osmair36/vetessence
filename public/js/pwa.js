@@ -14,6 +14,7 @@
   let waitingWorker = null;
   let isFormDirty = false;
   let reloadingForUpdate = false;
+  let updateRequestedByUser = false;
 
   function isStandaloneMode() {
     return (
@@ -249,6 +250,7 @@
               return;
             }
             if (waitingWorker) {
+              updateRequestedByUser = true;
               waitingWorker.postMessage({ type: 'SKIP_WAITING' });
             } else {
               window.location.reload();
@@ -327,6 +329,8 @@
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
 
+    const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+
     window.addEventListener('load', function () {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/' })
@@ -352,6 +356,10 @@
         });
 
       navigator.serviceWorker.addEventListener('controllerchange', function () {
+        // Na primeira visita sem controlador prévio, clients.claim() apenas anexa o SW sem recarregar a página.
+        if (!hadControllerAtBoot && !updateRequestedByUser) {
+          return;
+        }
         if (reloadingForUpdate) return;
         reloadingForUpdate = true;
         window.location.reload();

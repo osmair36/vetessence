@@ -4,7 +4,7 @@ namespace App\Services\Portal;
 
 use App\Models\AuditLog;
 use App\Models\Tutor;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class TutorPortalAuditLogger
 {

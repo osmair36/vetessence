@@ -124,7 +124,7 @@
                                 <p class="text-gray-500 mt-0.5">{{ $h->notes }}</p>
                             @endif
                         </div>
-                        <span class="text-gray-400 whitespace-nowrap">{{ $h->created_at?->format('d/m/Y H:i') }}</span>
+                        <span class="text-[#5C6760] whitespace-nowrap">{{ $h->created_at?->format('d/m/Y H:i') }}</span>
                     </div>
                 @endforeach
             </div>

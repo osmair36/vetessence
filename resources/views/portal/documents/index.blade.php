@@ -65,13 +65,13 @@
                 <div class="flex items-center gap-2 shrink-0">
                     @if(!empty($doc['view_url']))
                         <a href="{{ $doc['view_url'] }}" target="_blank" rel="noopener"
-                           class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[40px]">
+                           class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[44px]">
                             <i class="fas fa-eye" aria-hidden="true"></i> Visualizar
                         </a>
                     @endif
                     @if(!empty($doc['download_url']))
                         <a href="{{ $doc['download_url'] }}"
-                           class="portal-btn portal-btn-primary text-xs px-3.5 min-h-[40px]">
+                           class="portal-btn portal-btn-primary text-xs px-3.5 min-h-[44px]">
                             <i class="fas fa-download" aria-hidden="true"></i> Baixar PDF
                         </a>
                     @endif

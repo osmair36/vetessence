@@ -49,19 +49,19 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 text-sm">
             @if($r->chief_complaint)
                 <div>
-                    <span class="text-xs uppercase tracking-wide text-gray-400 block">Motivo da Consulta</span>
+                    <span class="text-xs uppercase tracking-wide text-[#5C6760] block">Motivo da Consulta</span>
                     <p class="text-gray-700 mt-0.5">{{ strip_tags((string) $r->chief_complaint) }}</p>
                 </div>
             @endif
             @if($r->diagnosis)
                 <div>
-                    <span class="text-xs uppercase tracking-wide text-gray-400 block">Diagnóstico / Avaliação</span>
+                    <span class="text-xs uppercase tracking-wide text-[#5C6760] block">Diagnóstico / Avaliação</span>
                     <p class="text-gray-800 font-medium mt-0.5">{{ strip_tags((string) $r->diagnosis) }}</p>
                 </div>
             @endif
             @if($r->treatment)
                 <div class="sm:col-span-2">
-                    <span class="text-xs uppercase tracking-wide text-gray-400 block">Conduta e Recomendações</span>
+                    <span class="text-xs uppercase tracking-wide text-[#5C6760] block">Conduta e Recomendações</span>
                     <p class="text-gray-700 mt-0.5">{{ strip_tags((string) $r->treatment) }}</p>
                 </div>
             @endif
@@ -86,4 +86,8 @@
         <p class="text-gray-600 font-medium">Nenhum prontuário publicado encontrado.</p>
     </div>
 @endforelse
+
+@if(method_exists($records, 'links'))
+    <div class="mt-6">{{ $records->links() }}</div>
+@endif
 @endsection

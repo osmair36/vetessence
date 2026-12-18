@@ -425,3 +425,55 @@ test('self-hosted /vendor/fontawesome/ assets are cached cache-first while HTML/
   await harness.dispatchFetch(new harness.MockRequest('/vendor/fontawesome/evil.html', { mode: 'cors' }));
   assert.equal(harness.store.get('ab-pwa-static-v1.2.0')?.has('/vendor/fontawesome/evil.html'), false);
 });
+
+test('pwa.js suppresses automatic location.reload() on initial controllerchange without user update action', async () => {
+  const pwaPath = path.resolve(process.cwd(), 'public', 'js', 'pwa.js');
+  const pwaSource = fs.readFileSync(pwaPath, 'utf8');
+
+  const swListeners = {};
+  const winListeners = {};
+  let reloadCount = 0;
+
+  const sandbox = {
+    window: {
+      location: { pathname: '/', reload() { reloadCount += 1; } },
+      matchMedia: () => ({ matches: false }),
+      addEventListener: (ev, cb) => { winListeners[ev] = cb; },
+    },
+    document: {
+      documentElement: {},
+      body: null,
+      addEventListener: () => {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      createElement: () => ({ style: {}, setAttribute() {}, appendChild() {}, addEventListener() {} }),
+    },
+    navigator: {
+      onLine: true,
+      userAgent: 'node-test',
+      serviceWorker: {
+        controller: null,
+        addEventListener: (ev, cb) => { swListeners[ev] = cb; },
+        register: () => Promise.resolve({ addEventListener() {} }),
+      },
+    },
+    setTimeout,
+    clearTimeout,
+    URL,
+    Event: class {},
+  };
+  sandbox.self = sandbox.window;
+  sandbox.globalThis = sandbox;
+
+  vm.createContext(sandbox);
+  vm.runInContext(pwaSource, sandbox, { filename: 'pwa.js' });
+
+  assert.equal(typeof winListeners.load, 'function');
+  winListeners.load();
+  await Promise.resolve();
+
+  assert.equal(typeof swListeners.controllerchange, 'function');
+  swListeners.controllerchange();
+  assert.equal(reloadCount, 0, 'First-visit clients.claim() must not trigger window.location.reload()');
+});

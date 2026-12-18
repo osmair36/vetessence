@@ -31,19 +31,19 @@
     <div class="flex items-center gap-2 flex-wrap">
         <a href="{{ route('portal.notifications.index', array_filter(['categoria' => $category])) }}"
            @if(!$onlyUnread) aria-current="page" @endif
-           class="inline-flex items-center justify-center px-4 min-h-[40px] rounded-full text-xs font-bold transition {{ !$onlyUnread ? 'bg-[#163026] text-white' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
+           class="inline-flex items-center justify-center px-4 min-h-[44px] rounded-full text-xs font-bold transition {{ !$onlyUnread ? 'bg-[#163026] text-white' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
             Todas
         </a>
         <a href="{{ route('portal.notifications.index', array_filter(['nao_lidas' => 1, 'categoria' => $category])) }}"
            @if($onlyUnread) aria-current="page" @endif
-           class="inline-flex items-center justify-center px-4 min-h-[40px] rounded-full text-xs font-bold transition {{ $onlyUnread ? 'bg-[#163026] text-white' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
+           class="inline-flex items-center justify-center px-4 min-h-[44px] rounded-full text-xs font-bold transition {{ $onlyUnread ? 'bg-[#163026] text-white' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
             Não lidas ({{ $unreadCount }})
         </a>
 
         <form method="GET" action="{{ route('portal.notifications.index') }}" class="ml-auto">
             @if($onlyUnread)<input type="hidden" name="nao_lidas" value="1">@endif
             <label for="notif-category-select" class="sr-only">Filtrar por categoria</label>
-            <select id="notif-category-select" name="categoria" class="portal-input min-h-[40px] py-1.5 text-xs w-auto min-w-[180px]" onchange="this.form.submit()">
+            <select id="notif-category-select" name="categoria" class="portal-input min-h-[44px] py-1.5 text-xs w-auto min-w-[180px]" onchange="this.form.submit()">
                 <option value="">Todas as categorias</option>
                 @foreach($categories as $cKey => $cLabel)
                     <option value="{{ $cKey }}" {{ $category === $cKey ? 'selected' : '' }}>{{ $cLabel }}</option>
@@ -83,7 +83,7 @@
                 <div class="flex items-center gap-2 shrink-0">
                     <form method="POST" action="{{ route('portal.notifications.read', $notif->id) }}" class="m-0">
                         @csrf
-                        <button type="submit" class="portal-btn text-xs px-4 min-h-[40px] {{ $notif->action_url ? 'portal-btn-primary' : 'portal-btn-outline' }}">
+                        <button type="submit" class="portal-btn text-xs px-4 min-h-[44px] {{ $notif->action_url ? 'portal-btn-primary' : 'portal-btn-outline' }}">
                             <span>{{ $notif->action_label ?: ($notif->isRead() ? 'Lida' : 'Marcar como lida') }}</span>
                             @if($notif->action_url)<i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>@endif
                         </button>

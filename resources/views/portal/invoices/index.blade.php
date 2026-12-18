@@ -57,5 +57,8 @@
             </a>
         @endforeach
     </div>
+    @if(method_exists($invoices, 'links'))
+        <div class="mt-6">{{ $invoices->links() }}</div>
+    @endif
 @endif
 @endsection

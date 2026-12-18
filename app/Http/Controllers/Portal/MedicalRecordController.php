@@ -33,7 +33,8 @@ class MedicalRecordController extends Controller
                 ->where('shared_with_tutor', true)
                 ->orderByDesc('date')
                 ->orderByDesc('created_at')
-                ->get();
+                ->paginate(20)
+                ->withQueryString();
         }
 
         return view('portal.medical-records.index', compact('records', 'pets', 'selectedPetId'));

@@ -8,7 +8,7 @@ use App\Traits\BranchScoped;
 use App\Traits\DigitalSignable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class Prescription extends Model
 {

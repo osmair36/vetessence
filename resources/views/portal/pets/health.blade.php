@@ -22,16 +22,16 @@
     :back-label="'Ficha de ' . $pet->name"
 >
     <x-slot:actions>
-        <a href="{{ route('portal.vaccinations.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[40px]">
+        <a href="{{ route('portal.vaccinations.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[44px]">
             <i class="fas fa-syringe" aria-hidden="true"></i> Vacinas
         </a>
-        <a href="{{ route('portal.exams.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[40px]">
+        <a href="{{ route('portal.exams.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[44px]">
             <i class="fas fa-flask" aria-hidden="true"></i> Exames
         </a>
-        <a href="{{ route('portal.prescriptions.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[40px]">
+        <a href="{{ route('portal.prescriptions.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[44px]">
             <i class="fas fa-prescription" aria-hidden="true"></i> Receitas
         </a>
-        <a href="{{ route('portal.documents.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[40px]">
+        <a href="{{ route('portal.documents.index', ['pet_id' => $pet->id]) }}" class="portal-btn portal-btn-outline text-xs px-3.5 min-h-[44px]">
             <i class="fas fa-folder-open" aria-hidden="true"></i> Documentos
         </a>
     </x-slot:actions>
@@ -65,7 +65,7 @@
             @php $active = ($selectedCategory ?? '') === $key; @endphp
             <a href="{{ route('portal.pets.health', array_filter(['id' => $pet->id, 'tipo' => $key ?: null])) }}"
                @if($active) aria-current="page" @endif
-               class="inline-flex items-center justify-center px-3.5 min-h-[38px] rounded-full text-xs font-bold transition {{ $active ? 'bg-[#163026] text-white shadow-sm' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
+               class="inline-flex items-center justify-center px-3.5 min-h-[44px] rounded-full text-xs font-bold transition {{ $active ? 'bg-[#163026] text-white shadow-sm' : 'bg-[#F2ECE1] text-[#414B45] hover:bg-[#E4DCCE]' }}">
                 {{ $label }}
             </a>
         @endforeach
@@ -107,7 +107,7 @@
                     <div class="shrink-0">
                         <a href="{{ $event['action_url'] }}"
                            @if(!empty($event['action_target'])) target="{{ $event['action_target'] }}" rel="noopener" @endif
-                           class="portal-btn portal-btn-primary text-xs px-4 min-h-[40px]">
+                           class="portal-btn portal-btn-primary text-xs px-4 min-h-[44px]">
                             <span>{{ $event['action_label'] }}</span>
                             <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
                         </a>

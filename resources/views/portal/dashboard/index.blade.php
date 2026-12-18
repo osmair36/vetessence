@@ -169,12 +169,12 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <a href="{{ route('portal.pets.health', $pet->id) }}" title="Saúde e histórico"
-                           class="inline-flex items-center justify-center px-3 min-h-[38px] rounded-xl text-xs font-semibold bg-white border border-[#D2C7B5] text-[#163026] hover:bg-[#F2ECE1] transition">
+                        <a href="{{ route('portal.pets.health', $pet->id) }}" title="Saúde e histórico de {{ $pet->name }}" aria-label="Saúde de {{ $pet->name }}"
+                           class="inline-flex items-center justify-center px-3 min-h-[44px] rounded-xl text-xs font-semibold bg-white border border-[#D2C7B5] text-[#163026] hover:bg-[#F2ECE1] transition">
                             Saúde
                         </a>
-                        <a href="{{ route('portal.pets.show', $pet->id) }}" title="Ficha do pet"
-                           class="inline-flex items-center justify-center px-3 min-h-[38px] rounded-xl text-xs font-semibold bg-[#163026] text-white hover:bg-[#264E3F] transition">
+                        <a href="{{ route('portal.pets.show', $pet->id) }}" title="Ficha do pet {{ $pet->name }}" aria-label="Ficha de {{ $pet->name }}"
+                           class="inline-flex items-center justify-center px-3 min-h-[44px] rounded-xl text-xs font-semibold bg-[#163026] text-white hover:bg-[#264E3F] transition">
                             Ficha
                         </a>
                     </div>
@@ -301,7 +301,7 @@
                             </p>
                         </div>
                         <a href="{{ route('portal.appointments.create', ['pet_id' => $vac->pet_id, 'reason' => 'Vacinação - ' . ($vac->vaccine ?? 'Vacina')]) }}"
-                           class="inline-flex items-center justify-center px-3.5 min-h-[38px] rounded-xl text-xs font-bold text-white whitespace-nowrap transition {{ $isOverdue ? 'bg-[#9B2C2C] hover:bg-[#7D2222]' : 'bg-[#9D4F30] hover:bg-[#8F4B2F]' }}">
+                           class="inline-flex items-center justify-center px-3.5 min-h-[44px] rounded-xl text-xs font-bold text-white whitespace-nowrap transition {{ $isOverdue ? 'bg-[#9B2C2C] hover:bg-[#7D2222]' : 'bg-[#9D4F30] hover:bg-[#8F4B2F]' }}">
                             Agendar
                         </a>
                     </div>

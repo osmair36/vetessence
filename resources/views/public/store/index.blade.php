@@ -1,6 +1,7 @@
 @extends('layouts.public', ['title' => 'Loja Virtual'])
 
 @push('styles')
+<link rel="preload" as="image" type="image/webp" href="{{ asset('img/editorial/store-editorial.webp') }}" fetchpriority="high">
 <style>
     .store-hero { padding: 28px 0 24px; }
     .store-banner {
@@ -8,9 +9,14 @@
         border-radius: var(--ab-radius-xl); padding: 24px;
         display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center;
     }
+    .store-banner > *, .store-toolbar > *, .products-grid > * { min-width: 0; }
+    .store-search-row { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .store-search-row .ab-input { min-width: 0; flex: 1 1 180px; }
     @media (min-width: 900px) { .store-banner { grid-template-columns: 1.25fr 0.85fr; padding: 36px 40px; } }
-    .store-banner-img { border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 10; border: 1px solid var(--ab-sand-200); }
-    .store-banner-img img { width: 100%; height: 100%; object-fit: cover; }
+    .store-banner-title { font-size: clamp(1.65rem, 3.2vw, 2.5rem); margin: 12px 0 10px; color: var(--ab-forest-900); line-height: 1.15; min-height: 2.3em; }
+    .store-banner-img { border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; border: 1px solid var(--ab-sand-200); background: var(--ab-sand-200); }
+    .store-banner-img picture { display: block; width: 100%; height: 100%; }
+    .store-banner-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .store-toolbar { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 24px 0 18px; }
     @media (min-width: 768px) { .store-toolbar { grid-template-columns: 1fr auto; align-items: center; } }
     .products-grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 20px; }
@@ -36,7 +42,7 @@
         <div class="store-banner">
             <div>
                 <span class="ab-eyebrow">Catálogo Público Integrado</span>
-                <h1 class="font-display" style="font-size: clamp(1.75rem, 3.2vw, 2.5rem); margin: 12px 0 10px; color: var(--ab-forest-900); line-height: 1.15;">
+                <h1 class="font-display store-banner-title">
                     Farmácia, nutrição curada e serviços online
                 </h1>
                 <p style="margin: 0 0 18px; color: var(--ab-ink-500); font-size: 15px;">
@@ -63,7 +69,7 @@
 
     <section aria-label="Busca e filtros do catálogo">
         <form method="GET" action="{{ route('public.store.index') }}" class="store-toolbar">
-            <div style="display: flex; gap: 8px;">
+            <div class="store-search-row">
                 <input type="hidden" name="aba" value="{{ $tab }}">
                 @if($categoryId)
                     <input type="hidden" name="categoria" value="{{ $categoryId }}">

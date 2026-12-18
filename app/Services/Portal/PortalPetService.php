@@ -8,7 +8,7 @@ use App\Models\Tutor;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 use Illuminate\Validation\ValidationException;
 
 class PortalPetService

@@ -23,7 +23,7 @@
                     <input type="text" name="search" class="form-control" placeholder="Buscar por produto, SKU ou código de barras..." value="{{ request('search') }}">
                 </div>
                 <div class="col-md-4 mb-2">
-                    <select name="category_id" class="form-control">
+                    <select name="category_id" class="form-control" aria-label="Filtrar por categoria">
                         <option value="">Todas as Categorias</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
