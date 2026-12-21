@@ -64,14 +64,18 @@ class CrmAnalyticsService
             }
         }
 
-        // Última visita comercial (apenas data de agendamento concluído — zero dado clínico)
-        $lastVisitQuery = Appointment::withoutBranch()
-            ->where('tutor_id', $tutor->id)
-            ->whereIn('status', ['completed', 'in_progress', 'confirmed', 'scheduled']);
-        if ($branchId !== null) {
-            $lastVisitQuery->where('branch_id', $branchId);
+        // Última visita comercial via pets do tutor (apenas data de agendamento — zero dado clínico)
+        $petIds = $tutor->pets()->pluck('pets.id');
+        $lastVisitDate = null;
+        if ($petIds->isNotEmpty()) {
+            $lastVisitQuery = Appointment::withoutBranch()
+                ->whereIn('pet_id', $petIds)
+                ->whereIn('status', ['completed', 'in_progress', 'confirmed', 'scheduled']);
+            if ($branchId !== null) {
+                $lastVisitQuery->where('branch_id', $branchId);
+            }
+            $lastVisitDate = $lastVisitQuery->max('date');
         }
-        $lastVisitDate = $lastVisitQuery->max('date');
 
         // Pendências financeiras
         $openInvoicesQuery = Invoice::withoutBranch()
