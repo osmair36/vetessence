@@ -34,7 +34,7 @@ return [
     */
 
     'accounts' => [
-        ['profile' => 'Super Admin',        'email' => 'super@vet.com',     'password' => 'super123',   'role' => 'super-admin'],
+        ['profile' => 'Super Admin',        'email' => 'super@vet.com',     'password' => 'password',   'role' => 'super-admin'],
         ['profile' => 'Admin',              'email' => 'admin@vet.com',     'password' => 'admin123',   'role' => 'admin'],
         ['profile' => 'Veterinário',        'email' => 'vet@vet.com',       'password' => 'vet123',     'role' => 'veterinario'],
         ['profile' => 'Veterinário',        'email' => 'vet2@vet.com',      'password' => 'vet2123',    'role' => 'veterinario'],

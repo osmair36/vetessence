@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-21
 
+## [v1.31.2] — 2026-12-21
+
+### Senha padrão do Super Administrador
+- Alterada a senha padrão do usuário `super@vet.com` de `super123` para `password` em `config/demo.php`, `database/seeders/UserSeeder.php` e na base SQLite local.
+- Gerado novo instalador Windows `AmigoBicho-Instalador-v1.31.2.exe`.
 ## [v1.31.1] — 2026-12-21
 
 ### Atalho para Login da Equipe no Topo do Site Público

@@ -17,7 +17,7 @@ class UserSeeder extends Seeder
      * de login e README sincronizados.
      */
     protected array $fallbackAccounts = [
-        ['name' => 'Super Administrador', 'email' => 'super@vet.com', 'password' => 'super123', 'role' => 'super-admin'],
+        ['name' => 'Super Administrador', 'email' => 'super@vet.com', 'password' => 'password', 'role' => 'super-admin'],
         ['name' => 'Administrador', 'email' => 'admin@vet.com', 'password' => 'admin123', 'role' => 'admin'],
         ['name' => 'Dra. Joelma Scarabelli Neves', 'email' => 'vet@vet.com', 'password' => 'vet123', 'role' => 'veterinario'],
         ['name' => 'Dra. Ana Costa', 'email' => 'vet2@vet.com', 'password' => 'vet2123', 'role' => 'veterinario'],
