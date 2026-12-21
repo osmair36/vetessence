@@ -592,7 +592,7 @@
                             <span class="badge badge-info ml-1">{{ $navGroomTomorrowCount }}</span>
                         @endif
                     </a>
-                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right menu-3d">
                         <span class="dropdown-item dropdown-header">
                             <i class="fas fa-bath mr-1 text-teal"></i> Lembretes Banho &amp; Tosa
                         </span>
@@ -1928,6 +1928,24 @@
                 init();
             }
             document.addEventListener('livewire:navigated', init);
+            // Fase 4: aplica .menu-3d automaticamente em dropdowns Bootstrap/TomSelect criados dinamicamente
+            if (typeof MutationObserver !== 'undefined') {
+                new MutationObserver(function (mutations) {
+                    mutations.forEach(function (m) {
+                        m.addedNodes.forEach(function (node) {
+                            if (node.nodeType !== 1) return;
+                            if (node.classList && (node.classList.contains('ts-dropdown') || node.classList.contains('dropdown-menu'))) {
+                                node.classList.add('menu-3d');
+                            }
+                            if (node.querySelectorAll) {
+                                node.querySelectorAll('.ts-dropdown, .dropdown-menu').forEach(function (el) {
+                                    el.classList.add('menu-3d');
+                                });
+                            }
+                        });
+                    });
+                }).observe(document.documentElement, { childList: true, subtree: true });
+            }
         })();
     </script>
         @stack('scripts')
