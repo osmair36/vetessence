@@ -2,6 +2,8 @@
 
 ## [Não versionado] — 2026-12-21
 
+## [v1.31.0] — 2026-12-21
+
 ### Consolidação das Fases 1 a 7 (Modernização, Segurança, Portal do Tutor, PWA, Performance e Acessibilidade)
 - **Fase 1 — Segurança, Privacidade Clínica e Integridade**:
   - Privacidade por padrão (`shared_with_tutor NOT NULL DEFAULT 0`) em `medical_records`, `prescriptions`, `health_certificates`, `exams` e `pet_exam_results`, com auditoria de publicação (`shared_at`, `shared_by`) e isolamento entre tutores e unidades.
@@ -23,7 +25,6 @@
   - `npm audit fix` aplicado — **`npm audit --omit=dev` com 0 vulnerabilidades em produção**.
   - Novo teste `Phase7FinalValidationTest`, validação completa em CI GitHub Actions (run #26: PHP 8.4 + SQLite e MySQL 8.0 InnoDB verdes) e 16 documentos em `docs/modernizacao/fase7/`.
   - Novo manual de instruções em PDF: `docs/manual/Manual-Amigo-Bicho-Fases-1-a-7-v1.31.0.pdf`.
-
 ## [v1.30.0] — 2026-12-15
 ## [v1.29.5] — 2026-12-14
 ## [v1.29.4] — 2026-12-14
