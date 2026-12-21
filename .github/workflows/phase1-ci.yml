@@ -11,6 +11,8 @@ on:
       - feature/phase5-pwa
       - feature/phase6-performance-accessibility
       - feature/phase7-final-validation
+      - feature/final-consolidation-release
+      - main
 
 permissions:
   contents: read
@@ -111,11 +113,21 @@ jobs:
       - name: Run Phase 5 Service Worker security & cache tests (Node)
         run: node --test tests/Pwa/service-worker.test.mjs
 
-      - name: Run Phase 7 Final Validation & Backup PHPUnit suite
+      - name: Run Phase 7 Final Validation, Security & Backup PHPUnit suite
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Phase7FinalValidationTest.php \
+            tests/Feature/Security/AdminAccountSecurityTest.php \
             tests/Feature/BackupExamAttachmentsTest.php
+
+      - name: Audit Composer dependencies (strict, zero advisories)
+        run: composer audit --no-interaction
+
+      - name: Audit npm production dependencies and verify Portal build
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev
+          npm run build:portal
 
   mysql:
     name: Testes (PHP 8.4 + MySQL 8.0 InnoDB)
@@ -229,7 +241,8 @@ jobs:
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Pwa/Phase5PwaTest.php
 
-      - name: Run Phase 7 Final Validation PHPUnit suite on MySQL 8.0
+      - name: Run Phase 7 Final Validation & Security PHPUnit suite on MySQL 8.0
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
-            tests/Feature/Phase7FinalValidationTest.php
+            tests/Feature/Phase7FinalValidationTest.php \
+            tests/Feature/Security/AdminAccountSecurityTest.php
