@@ -170,6 +170,36 @@
 
     {{-- Main content --}}
     <main id="conteudo-principal" tabindex="-1" class="portal-main {{ $isAuthPage ? 'portal-main--auth' : '' }}">
+        @if ($portalTutor && !$isAuthPage && $currentRoute !== 'portal.dashboard')
+            @php
+                $portalBackFallback = route('portal.dashboard');
+                if ($currentRoute !== '' && str_contains($currentRoute, '.')) {
+                    $pParts = explode('.', $currentRoute);
+                    $pAction = array_pop($pParts);
+                    if ($pAction !== 'index' && count($pParts) > 0) {
+                        $pParentIndex = implode('.', $pParts) . '.index';
+                        if (\Illuminate\Support\Facades\Route::has($pParentIndex)) {
+                            try {
+                                $portalBackFallback = route($pParentIndex);
+                            } catch (\Throwable $e) {
+                                $portalBackFallback = route('portal.dashboard');
+                            }
+                        }
+                    }
+                }
+            @endphp
+            <div class="mb-4">
+                <a href="{{ $portalBackFallback }}"
+                   data-fallback-url="{{ $portalBackFallback }}"
+                   id="portal-back-btn"
+                   class="js-smart-back inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#163026] bg-[#EEF3F0] border border-[#C9D8D0] hover:bg-[#DCF0E3] transition-colors"
+                   title="Voltar para a tela anterior"
+                   aria-label="Voltar para a tela anterior">
+                    <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i>
+                    <span>Voltar</span>
+                </a>
+            </div>
+        @endif
         @if (!$isAuthPage)
             @if (session('status'))
                 <div class="mb-6 portal-alert portal-alert--success portal-fade-in" role="status">
@@ -252,6 +282,7 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ' + text;
         });
     </script>
+    <script src="{{ asset('js/smart-back.js') }}?v={{ filemtime(public_path('js/smart-back.js')) }}" defer></script>
     <script src="{{ asset('js/pwa.js') }}" defer></script>
     @stack('scripts')
 </body>

@@ -2,6 +2,13 @@
 
 ## [Não versionado] — 2026-12-21
 
+## [v1.33.1] — 2026-12-21
+
+### Botão 3D restrito ao Dashboard + Botão "Voltar" inteligente nas sub-telas
+- Restringida a exibição do botão **3D ligado / 3D desligado** (`#k3dToggleBtn`) exclusivamente à tela principal do Dashboard em `resources/views/layouts/adminlte.blade.php`, mantendo a preferência global (`vetessence:k3d`) ativa em todas as telas.
+- Criado mecanismo global de histórico inteligente `public/js/smart-back.js` (pilha por área em `sessionStorage`, filtrando rotas de autenticação e evitando loops/saídas do sistema, com fallback seguro calculado no servidor).
+- Adicionado botão padronizado **Voltar** em todas as sub-telas cabíveis: 261 sub-telas administrativas (`layouts/adminlte.blade.php`), 25 sub-telas do Portal do Tutor (`portal/layouts/app.blade.php`), 4 sub-telas públicas/loja (`layouts/public.blade.php`) e 3 sub-telas mobile (`layouts/mobile.blade.php`), preservando telas raiz, impressão e login limpas.
+- Adicionada suíte de testes automatizados `tests/Feature/NavigationBackAnd3dVisibilityTest.php`.
 ## [v1.33.0] — 2026-12-21
 
 ### Dashboard Modernizado (Tela Única, Tons Pastel e Efeito 3D)

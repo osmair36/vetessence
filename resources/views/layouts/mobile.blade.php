@@ -27,7 +27,14 @@
 </head>
 <body>
     <div class="mobile-header d-flex align-items-center justify-content-between">
-        <a href="{{ url('/m') }}" class="text-white"><i class="fas fa-paw"></i> {{ branding('clinic_name', 'Amigo Bicho') }}</a>
+        <div class="d-flex align-items-center">
+            @if(!request()->is('m'))
+            <a href="{{ url('/m') }}" data-fallback-url="{{ url('/m') }}" class="js-smart-back btn btn-sm btn-outline-light mr-2" id="mobile-back-btn" title="Voltar para a tela anterior" aria-label="Voltar para a tela anterior">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+            @endif
+            <a href="{{ url('/m') }}" class="text-white"><i class="fas fa-paw"></i> {{ branding('clinic_name', 'Amigo Bicho') }}</a>
+        </div>
         <div>
             <a href="{{ route('logout') }}" class="text-white ml-3" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                 <i class="fas fa-sign-out-alt"></i>
@@ -60,5 +67,6 @@
 
     <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/smart-back.js') }}?v={{ filemtime(public_path('js/smart-back.js')) }}" defer></script>
 </body>
 </html>

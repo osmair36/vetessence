@@ -529,6 +529,36 @@
             border-radius: 0.25rem;
             border-color: #ced4da;
         }
+        .ab-nav-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 12px;
+            margin-left: 6px;
+            border-radius: 8px;
+            background: #EEF3F0;
+            border: 1px solid #C9D8D0;
+            color: #1F3029 !important;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1;
+            text-decoration: none !important;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+        .ab-nav-back-btn:hover {
+            background: #DCF0E3;
+            border-color: #9FCBAE;
+            color: #173E35 !important;
+            text-decoration: none !important;
+        }
+        .ab-nav-back-btn:active {
+            transform: translateY(1px);
+        }
+        .ab-nav-back-btn:focus-visible {
+            outline: 3px solid #173E35;
+            outline-offset: 2px;
+        }
     </style>
     <link rel="stylesheet" href="{{ asset('css/sidebar-3d.css') }}?v={{ filemtime(public_path('css/sidebar-3d.css')) }}">
     @stack('styles')
@@ -546,7 +576,6 @@
                 <li class="nav-item d-flex align-items-center">
                     <span class="dm-breadcrumb" aria-label="Localização atual: Visão geral, Dashboard">Visão geral › <b>Dashboard</b></span>
                 </li>
-                @endif
                 <li class="nav-item d-flex align-items-center">
                     <button type="button" class="k3d-toggle" id="k3dToggleBtn" aria-pressed="true" title="Ligar ou desligar o efeito 3D">
                         <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22">
@@ -559,6 +588,37 @@
                         <span id="k3dToggleText">3D <b>ligado</b></span>
                     </button>
                 </li>
+                @else
+                @php
+                    $adminBackFallback = route('dashboard');
+                    $currRouteName = (string) (request()->route()?->getName() ?? '');
+                    if ($currRouteName !== '' && str_contains($currRouteName, '.')) {
+                        $routeParts = explode('.', $currRouteName);
+                        $routeAction = array_pop($routeParts);
+                        if ($routeAction !== 'index' && count($routeParts) > 0) {
+                            $parentIndexRoute = implode('.', $routeParts) . '.index';
+                            if (\Illuminate\Support\Facades\Route::has($parentIndexRoute)) {
+                                try {
+                                    $adminBackFallback = route($parentIndexRoute);
+                                } catch (\Throwable $e) {
+                                    $adminBackFallback = route('dashboard');
+                                }
+                            }
+                        }
+                    }
+                @endphp
+                <li class="nav-item d-flex align-items-center">
+                    <a href="{{ $adminBackFallback }}"
+                       data-fallback-url="{{ $adminBackFallback }}"
+                       class="ab-nav-back-btn js-smart-back"
+                       id="navbar-back-btn"
+                       title="Voltar para a tela anterior"
+                       aria-label="Voltar para a tela anterior">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                        <span>Voltar</span>
+                    </a>
+                </li>
+                @endif
             </ul>
             <ul class="navbar-nav ml-auto">
                 @if(Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
@@ -2013,6 +2073,7 @@
             }
         })();
     </script>
+    <script src="{{ asset('js/smart-back.js') }}?v={{ filemtime(public_path('js/smart-back.js')) }}" defer></script>
         @stack('scripts')
 </body>
 </html>

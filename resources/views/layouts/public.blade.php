@@ -94,6 +94,25 @@
 @endif
 
 <main id="conteudo-principal" tabindex="-1">
+    @if ($currentRoute !== 'home' && $currentRoute !== '')
+        @php
+            $publicBackFallback = in_array($currentRoute, ['public.store.product', 'public.store.cart'], true)
+                ? route('public.store.index')
+                : route('home');
+        @endphp
+        <div class="ab-container" style="padding-top: 16px;">
+            <a href="{{ $publicBackFallback }}"
+               data-fallback-url="{{ $publicBackFallback }}"
+               id="public-back-btn"
+               class="js-smart-back ab-btn ab-btn-secondary ab-btn-sm"
+               title="Voltar para a tela anterior"
+               aria-label="Voltar para a tela anterior"
+               style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                <span>Voltar</span>
+            </a>
+        </div>
+    @endif
     @yield('content')
 </main>
 
@@ -177,6 +196,7 @@
     </a>
 </nav>
 
+<script src="{{ asset('js/smart-back.js') }}?v={{ filemtime(public_path('js/smart-back.js')) }}" defer></script>
 <script src="{{ asset('js/pwa.js') }}" defer></script>
 @stack('scripts')
 </body>
