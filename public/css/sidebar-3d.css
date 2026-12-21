@@ -1,0 +1,392 @@
+/* =====================================================================
+ * Amigo Bicho / VetEssence — Sidebar 3D Colorida (AdminLTE 3.2)
+ * Carregado APÓS adminlte.min.css e o <style> inline do layout.
+ * ===================================================================== */
+
+/* ===== TOKENS ===== */
+.main-sidebar {
+  --k3d-base: var(--sidebar-bg, #132E27);
+  --k3d-hl: rgba(255, 255, 255, 0.16);
+  --k3d-amb: rgba(0, 0, 0, 0.38);
+  --k3d-d: 4px;
+  --k3d-ds: 3px;
+  --k3d-r: 10px;
+  --k3d-dur: 90ms;
+}
+
+/* Fallback para itens sem classe explícita (zero especificidade extra: nunca vence .k3d-c-*) */
+.main-sidebar .nav-sidebar > .nav-item:not([class*="k3d-c-"]):nth-child(6n+1) { --h: #2f7bbf; }
+.main-sidebar .nav-sidebar > .nav-item:not([class*="k3d-c-"]):nth-child(6n+2) { --h: #2e9a62; }
+.main-sidebar .nav-sidebar > .nav-item:not([class*="k3d-c-"]):nth-child(6n+3) { --h: #d19a1f; }
+.main-sidebar .nav-sidebar > .nav-item:not([class*="k3d-c-"]):nth-child(6n+4) { --h: #8556c4; }
+.main-sidebar .nav-sidebar > .nav-item:not([class*="k3d-c-"]):nth-child(6n+5) { --h: #cc4a7a; }
+.main-sidebar .nav-sidebar > .nav-item:not([class*="k3d-c-"]):nth-child(6n+6) { --h: #1f9bab; }
+
+/* Paleta explícita por grupo (apenas --h define cada cor; o restante deriva via color-mix) */
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-dash { --h: #e07a5a; --k3d-fg: #24110b; --k3d-fg-shadow: 0 1px 0 rgba(255, 255, 255, 0.32); --k3d-ico-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-cad  { --h: #2f7bbf; }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-atd  { --h: #2e9a62; }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-fin  { --h: #d19a1f; --k3d-fg: #1f1402; --k3d-fg-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); --k3d-ico-shadow: 0 1px 0 rgba(255, 255, 255, 0.38); }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-est  { --h: #8556c4; }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-rel  { --h: #cc4a7a; }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-x1   { --h: #1f9bab; }
+.main-sidebar .nav-sidebar > .nav-item.k3d-c-x2   { --h: #5568c9; }
+
+/* Cores derivadas por grupo */
+.main-sidebar .nav-sidebar > .nav-item {
+  --k3d-fg: #ffffff;
+  --k3d-fg-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --k3d-ico-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  --top: color-mix(in srgb, var(--h), white 14%);
+  --bot: color-mix(in srgb, var(--h), black 8%);
+  --edge: color-mix(in srgb, var(--h), black 42%);
+  --stop: color-mix(in srgb, var(--h), white 70%);
+  --sbot: color-mix(in srgb, var(--h), white 60%);
+  --sedge: color-mix(in srgb, var(--h), black 8%);
+  --sink: color-mix(in srgb, var(--h), black 68%);
+  --tree-line: color-mix(in srgb, var(--h), white 25%);
+}
+
+/* Neutraliza estilo antigo de "card/borda" do grupo aberto em adminlte.blade.php */
+.main-sidebar .nav-sidebar > .nav-item.has-treeview,
+.main-sidebar .nav-sidebar > .nav-item.has-treeview.menu-open {
+  background: transparent !important; /* vence regra antiga de .menu-open */
+  border: none !important;            /* vence borda antiga de .menu-open */
+  box-shadow: none !important;        /* vence sombra antiga de .menu-open */
+  margin: 0 !important;
+  overflow: visible !important;       /* impede corte das sombras 3D */
+}
+.main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview > .nav-item {
+  border-left: none !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+
+/* ===== BASE (vale com 3D ligado e desligado) ===== */
+.main-sidebar .sidebar {
+  overflow-x: hidden;
+  padding-left: 8px;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #2c5446 transparent;
+}
+
+.main-sidebar .nav-sidebar {
+  padding: 0 4px 1.75rem 2px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.main-sidebar .nav-sidebar .nav-item {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.main-sidebar .nav-sidebar > .nav-header {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  padding: 10px 6px 5px;
+  margin-top: 4px;
+}
+
+.main-sidebar .nav-sidebar .nav-link,
+.main-sidebar .nav-sidebar .nav-item .nav-link.active {
+  --f1: var(--top);
+  --f2: var(--bot);
+  --ed: var(--edge);
+  --dp: var(--k3d-d);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100% !important; /* vence width: calc(250px - 1rem) do AdminLTE */
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 10px 10px;
+  border-radius: var(--k3d-r);
+  margin-bottom: calc(var(--dp) + 5px);
+  color: var(--k3d-fg) !important; /* vence cor rgba(.92) e dourado .active do layout antigo */
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: var(--k3d-fg-shadow);
+  background: var(--h) !important; /* vence background dourado .active e rgba() do layout antigo */
+  border: none !important;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.main-sidebar .nav-sidebar .nav-link > p {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.main-sidebar .nav-sidebar .nav-link .right {
+  margin-left: auto;
+  position: static !important; /* vence position:absolute do AdminLTE dentro do flex */
+  right: auto !important;
+  top: auto !important;
+  transform: none;
+}
+.main-sidebar .nav-sidebar .menu-open > .nav-link .right {
+  transform: rotate(-90deg);
+}
+
+.main-sidebar .nav-sidebar .nav-link > .nav-icon,
+.main-sidebar .nav-sidebar .nav-link i.nav-icon {
+  color: var(--k3d-fg) !important; /* vence --group-accent e preto #1a1a1a antigo */
+  opacity: 1 !important;
+  margin-right: 0 !important;
+  width: 1.35rem;
+  text-align: center;
+  flex-shrink: 0;
+  filter: drop-shadow(var(--k3d-ico-shadow));
+  transition: transform var(--k3d-dur);
+}
+
+/* Submenu (árvore colorida na cor do pai) */
+.main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview {
+  background: transparent !important; /* vence rgba(0,0,0,.14) do layout antigo */
+  margin: 0 0 8px 14px !important;
+  padding: 4px 2px 2px 10px !important;
+  border-left: 2px solid var(--tree-line);
+}
+
+.main-sidebar .nav-sidebar .nav-treeview .nav-link {
+  --f1: var(--stop);
+  --f2: var(--sbot);
+  --ed: var(--sedge);
+  --dp: var(--k3d-ds);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  color: var(--sink) !important; /* contraste AA > 9.6:1 no pastel */
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: var(--stop) !important; /* vence bg do AdminLTE */
+}
+
+.main-sidebar .nav-sidebar .nav-treeview .nav-link > .nav-icon,
+.main-sidebar .nav-sidebar .nav-treeview .nav-link i.nav-icon {
+  color: var(--sink) !important;
+  font-size: 0.85rem;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.4));
+}
+
+/* Subitem ativo: pastel mais claro + barra indicadora 4px à esquerda */
+.main-sidebar .nav-sidebar .nav-treeview .nav-link.active {
+  --f1: color-mix(in srgb, var(--h), white 88%);
+  --f2: color-mix(in srgb, var(--h), white 80%);
+  color: var(--sink) !important;
+  background: color-mix(in srgb, var(--h), white 84%) !important; /* vence dourado .active antigo */
+  box-shadow: inset 4px 0 0 var(--h);
+}
+
+/* Pai de subitem ativo mantém a cor do grupo (nunca vira dourado nem coral) */
+.main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-link.active {
+  background: var(--h) !important;
+  color: var(--k3d-fg) !important;
+}
+
+.main-sidebar .nav-sidebar .nav-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ===== 3D LIGADO: html[data-k3d="on"] ===== */
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link,
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link.active {
+  background: linear-gradient(180deg, var(--f1), var(--f2)) !important;
+  box-shadow:
+    inset 0 1px 0 var(--k3d-hl),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 var(--dp) 0 var(--ed),
+    0 calc(var(--dp) + 4px) 10px var(--k3d-amb),
+    var(--glow, 0 0 0 transparent) !important;
+  transition: transform var(--k3d-dur) ease-out, box-shadow var(--k3d-dur) ease-out, filter 140ms;
+}
+
+html[data-k3d="on"] .main-sidebar .nav-sidebar > .nav-item.menu-open > .nav-link {
+  --f1: color-mix(in srgb, var(--h), white 24%);
+  --glow: 0 0 16px color-mix(in srgb, var(--h), transparent 62%);
+}
+
+html[data-k3d="on"] .main-sidebar .nav-sidebar > .nav-item.k3d-c-dash > .nav-link.active {
+  --glow: 0 0 18px rgba(236, 138, 107, 0.45);
+}
+
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-treeview .nav-link.active {
+  box-shadow:
+    inset 4px 0 0 var(--h),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 var(--dp) 0 var(--ed),
+    0 calc(var(--dp) + 3px) 8px var(--k3d-amb) !important;
+}
+
+@media (hover: hover) {
+  html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link:hover,
+  html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link.active:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+      0 calc(var(--dp) + 1px) 0 var(--ed),
+      0 calc(var(--dp) + 7px) 14px var(--k3d-amb) !important;
+  }
+}
+
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link:active,
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link:focus-visible:active,
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-item .nav-link.active:active {
+  transform: translateY(var(--dp));
+  filter: brightness(0.94);
+  transition-duration: 70ms;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.45),
+    0 0 0 var(--ed),
+    0 2px 3px var(--k3d-amb) !important;
+}
+
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link:active .nav-icon {
+  transform: translateY(1px);
+}
+
+/* ===== 3D DESLIGADO: plano e colorido ===== */
+html[data-k3d="off"] .main-sidebar .nav-sidebar .nav-item .nav-link,
+html[data-k3d="off"] .main-sidebar .nav-sidebar .nav-item .nav-link.active {
+  margin-bottom: 4px;
+  text-shadow: none;
+  box-shadow: none !important;
+}
+html[data-k3d="off"] .main-sidebar .nav-sidebar .nav-treeview .nav-link.active {
+  box-shadow: inset 4px 0 0 var(--h) !important;
+}
+html[data-k3d="off"] .main-sidebar .nav-sidebar .nav-link:hover {
+  filter: brightness(1.06);
+}
+
+/* ===== Campo de busca Ctrl+K (efeito rebaixado) ===== */
+.main-sidebar .k3d-search {
+  background: #081d17 !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: var(--k3d-r) !important;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.main-sidebar .k3d-search:focus-within {
+  border-color: rgba(214, 195, 141, 0.45) !important;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(214, 195, 141, 0.22);
+}
+
+/* ===== Sidebar colapsada (mini) ===== */
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .sidebar {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar {
+  padding-left: 2px;
+  padding-right: 2px;
+}
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar .nav-link {
+  justify-content: center;
+  padding: 10px 6px;
+  gap: 0;
+}
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar .nav-link > p,
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar .nav-link .right,
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar .nav-link .badge {
+  display: none !important;
+}
+body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  border-left: none;
+}
+
+/* ===== Botão 3D ligado/desligado na navbar ===== */
+.k3d-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 8px;
+  margin: 4px 0 4px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #4b5563;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, background-color 140ms ease, color 140ms ease;
+}
+.k3d-toggle svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.k3d-toggle .k3d-face { fill: currentColor; opacity: 0.22; }
+.k3d-toggle .k3d-top  { fill: currentColor; opacity: 0.5; }
+.k3d-toggle .k3d-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.k3d-toggle .k3d-slash { display: none; }
+.k3d-toggle b { font-weight: 800; }
+
+.k3d-toggle[aria-pressed="true"] {
+  color: #1f7a4d;
+  background: #e6f6ed;
+  border-color: #7fc9a3;
+  box-shadow: 0 3px 0 #7fc9a3;
+}
+.k3d-toggle[aria-pressed="true"]:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #7fc9a3;
+}
+.k3d-toggle[aria-pressed="false"] .k3d-face,
+.k3d-toggle[aria-pressed="false"] .k3d-top {
+  opacity: 0;
+}
+.k3d-toggle[aria-pressed="false"] .k3d-slash {
+  display: block;
+}
+.k3d-toggle[aria-pressed="false"] {
+  color: #4b5563;
+  background: #f3f4f6;
+  border-color: #d1d5db;
+  box-shadow: none;
+}
+.k3d-toggle:focus-visible {
+  outline: 2px solid #1f7a4d;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-sidebar .nav-sidebar .nav-link,
+  .main-sidebar .nav-sidebar .nav-link .nav-icon,
+  .k3d-toggle {
+    transition: none !important;
+  }
+  html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 var(--dp) 0 var(--ed);
+  }
+}

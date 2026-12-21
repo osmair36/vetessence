@@ -2,6 +2,13 @@
 
 ## [Não versionado] — 2026-12-21
 
+## [v1.32.0] — 2026-12-21
+
+### Sidebar 3D Colorida (AdminLTE) + Botão "3D ligado/desligado"
+- Criado [public/css/sidebar-3d.css](public/css/sidebar-3d.css) com botões 3D coloridos por função (Dashboard coral, Cadastros azul, Atendimento verde, Agenda turquesa, Financeiro âmbar, Estoque roxo, Manual/Backup rosa, Configurações índigo), subitens em tom pastel com linha vertical de árvore na cor do grupo, campo de busca `Ctrl+K` rebaixado, estados hover/active/focus-visible, suporte a `sidebar-collapse`, `prefers-reduced-motion` e `prefers-contrast`.
+- Opção A de contraste aplicada: texto escuro de alto contraste nos botões Dashboard (`#24110b`) e Financeiro (`#1f1402`).
+- Adicionado botão **3D ligado / 3D desligado** na navbar esquerda logo após o ícone hambúrguer em `resources/views/layouts/adminlte.blade.php`, com persistência em `localStorage` (`vetessence:k3d`), script inline anti-flash no `<head>` e suporte a `livewire:navigated`.
+- Verificado visualmente em Chromium headless (3D ligado, 3D desligado após recarga e sidebar colapsada) com zero overflow horizontal.
 ## [v1.31.2] — 2026-12-21
 
 ### Senha padrão do Super Administrador

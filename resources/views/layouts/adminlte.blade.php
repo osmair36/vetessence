@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>(function(){var m='on';try{if(localStorage.getItem('vetessence:k3d')==='off')m='off';}catch(e){}document.documentElement.dataset.k3d=m;})();</script>
     @include('partials.session-tab-guard')
     <title>{{ $title ?? branding('clinic_name', 'Amigo Bicho') }} - {{ branding('clinic_name', 'Amigo Bicho') }}</title>
     <link rel="icon" type="image/x-icon" href="{{ branding_favicon_url() }}">
@@ -529,6 +530,7 @@
             border-color: #ced4da;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/sidebar-3d.css') }}?v={{ filemtime(public_path('css/sidebar-3d.css')) }}">
     @stack('styles')
 </head>
 <body class="hold-transition sidebar-mini layout-fixed">
@@ -538,6 +540,18 @@
             <ul class="navbar-nav">
                 <li class="nav-item">
                     <a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Alternar menu lateral" title="Alternar menu lateral"><i class="fas fa-bars" aria-hidden="true"></i></a>
+                </li>
+                <li class="nav-item d-flex align-items-center">
+                    <button type="button" class="k3d-toggle" id="k3dToggleBtn" aria-pressed="true" title="Ligar ou desligar o efeito 3D do menu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22">
+                            <path class="k3d-top" d="M12 3l8 4.5-8 4.5-8-4.5z"/>
+                            <path class="k3d-face" d="M4 7.5V16.5L12 21v-9z"/>
+                            <path class="k3d-line" d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>
+                            <path class="k3d-line" d="M4 7.5l8 4.5 8-4.5M12 12v9"/>
+                            <path class="k3d-line k3d-slash" d="M4 20L20 4" style="stroke-width:2.2"/>
+                        </svg>
+                        <span id="k3dToggleText">3D <b>ligado</b></span>
+                    </button>
                 </li>
             </ul>
             <ul class="navbar-nav ml-auto">
@@ -644,7 +658,7 @@
             <div class="sidebar">
                 <!-- Pesquisa Rápida do Menu -->
                 <div class="sidebar-quick-search" id="sidebarQuickSearch">
-                    <div class="sidebar-quick-search-box">
+                    <div class="sidebar-quick-search-box k3d-search">
                         <i class="fas fa-search sidebar-quick-search-icon" aria-hidden="true"></i>
                         <input
                             type="text"
@@ -667,7 +681,7 @@
                 </div>
                 <nav class="mt-2" aria-label="Menu principal">
                     <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" data-accordion="true">
-                        <li class="nav-item">
+                        <li class="nav-item k3d-c-dash">
                             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-tachometer-alt"></i>
                                 <p>Dashboard</p>
@@ -676,7 +690,7 @@
 
                         <!-- CADASTROS -->
                         @if(Gate::allows('tutores') || Gate::allows('pets') || Gate::allows('convenios'))
-                        <li class="nav-item has-treeview nav-group-cadastros {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-cadastros k3d-c-cad {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-address-book"></i>
                                 <p>Cadastros <i class="right fas fa-angle-left"></i></p>
@@ -714,7 +728,7 @@
 
                         <!-- ATENDIMENTO -->
                         @if(Gate::allows('atendimentos') || Gate::allows('prontuarios') || Gate::allows('vacinas') || Gate::allows('exames') || Gate::allows('cirurgias') || Gate::allows('prescricoes') || Gate::allows('hospitalizacao') || Gate::allows('laboratorio') || Gate::allows('imagem') || Gate::allows('referral') || Gate::allows('lembrete-vacinas') || Gate::allows('protocolo-vacinas') || Gate::allows('parasitario') || Gate::allows('certificado-sanitario') || Gate::allows('modelo-laudo') || Gate::allows('interacao-medicamentosa') || Gate::allows('hospedagem') || Gate::allows('triage') || Gate::allows('pre-anesthetic') || Gate::allows('diet-plans') || Gate::allows('convenio-claims') || Gate::allows('plano-tratamento') || Gate::allows('odontologia') || Gate::allows('termo-consentimento') || Gate::allows('controle-peso'))
-                        <li class="nav-item has-treeview nav-group-atendimento {{ request()->routeIs('appointments.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-atendimento k3d-c-atd {{ request()->routeIs('appointments.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-stethoscope"></i>
                                 <p>Atendimento <i class="right fas fa-angle-left"></i></p>
@@ -951,7 +965,7 @@
                         <!-- AGENDA -->
                         @if(feature_enabled('staff_schedules') || feature_enabled('on_call'))
                         @can('agenda-equipe')
-                        <li class="nav-item has-treeview nav-group-agenda {{ request()->routeIs('staff-schedules.*') || request()->routeIs('staff-time-off.*') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-agenda k3d-c-x1 {{ request()->routeIs('staff-schedules.*') || request()->routeIs('staff-time-off.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-calendar-alt"></i>
                                 <p>Agenda <i class="right fas fa-angle-left"></i></p>
@@ -990,7 +1004,7 @@
 
                         <!-- FINANCEIRO -->
                         @if(Gate::allows('financeiro') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
-                        <li class="nav-item has-treeview nav-group-financeiro {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-financeiro k3d-c-fin {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-dollar-sign"></i>
                                 <p>Financeiro <i class="right fas fa-angle-left"></i></p>
@@ -1066,7 +1080,7 @@
 
                         <!-- ESTOQUE -->
                         @can('estoque')
-                        <li class="nav-item has-treeview nav-group-estoque {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-estoque k3d-c-est {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-boxes"></i>
                                 <p>Estoque <i class="right fas fa-angle-left"></i></p>
@@ -1155,7 +1169,7 @@
                         <!-- DOCUMENTAÇÃO -->
                         @can('docs.view')
                         <li class="nav-header"><i class="fas fa-book"></i> DOCUMENTAÇÃO</li>
-                        <li class="nav-item">
+                        <li class="nav-item k3d-c-rel">
                             <a href="{{ route('docs.index') }}" class="nav-link {{ request()->routeIs('docs.*') ? 'active' : '' }}">
                                 <i class="fas fa-book nav-icon"></i>
                                 <p>Manual</p>
@@ -1167,7 +1181,7 @@
                         @can('admin')
                         @php $setupWizardBadge = app(\App\Services\SetupWizardService::class)->getMenuBadge(); @endphp
                         <li class="nav-header"><i class="fas fa-cog"></i> ADMINISTRAÇÃO</li>
-                        <li class="nav-item has-treeview nav-group-config {{ request()->routeIs('setup-wizard.*') || request()->routeIs('users.*') || request()->routeIs('roles.*') || request()->routeIs('services.*') || request()->routeIs('categories.*') || request()->routeIs('consent-templates.*') || request()->routeIs('branches.*') || request()->routeIs('departments.*') || request()->routeIs('positions.*') || request()->routeIs('employees.*') || request()->routeIs('configuracoes.branding.*') || request()->routeIs('configuracoes.notificacoes.*') || request()->routeIs('notification-logs.*') || request()->routeIs('breed-defaults.*') || request()->routeIs('zoonotic-diseases.*') || request()->routeIs('llm.config') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
+                        <li class="nav-item has-treeview nav-group-config k3d-c-x2 {{ request()->routeIs('setup-wizard.*') || request()->routeIs('users.*') || request()->routeIs('roles.*') || request()->routeIs('services.*') || request()->routeIs('categories.*') || request()->routeIs('consent-templates.*') || request()->routeIs('branches.*') || request()->routeIs('departments.*') || request()->routeIs('positions.*') || request()->routeIs('employees.*') || request()->routeIs('configuracoes.branding.*') || request()->routeIs('configuracoes.notificacoes.*') || request()->routeIs('notification-logs.*') || request()->routeIs('breed-defaults.*') || request()->routeIs('zoonotic-diseases.*') || request()->routeIs('llm.config') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-shield-alt"></i>
                                 <p>
@@ -1332,7 +1346,7 @@
                         </li>
 
                         @can('backup')
-                        <li class="nav-item">
+                        <li class="nav-item k3d-c-rel">
                             <a href="{{ route('backups.index') }}" class="nav-link {{ request()->routeIs('backups.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-database"></i>
                                 <p>Backup do Sistema</p>
@@ -1882,6 +1896,39 @@
             });
         })();
 
+        (function () {
+            var KEY = 'vetessence:k3d';
+            function readMode() {
+                try { return localStorage.getItem(KEY) === 'off' ? 'off' : 'on'; } catch (e) { return 'on'; }
+            }
+            function syncUi(mode) {
+                document.documentElement.dataset.k3d = mode;
+                var btn = document.getElementById('k3dToggleBtn');
+                var txt = document.getElementById('k3dToggleText');
+                if (!btn) return;
+                var on = mode === 'on';
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                if (txt) txt.innerHTML = on ? '3D <b>ligado</b>' : '3D desligado';
+            }
+            function init() {
+                syncUi(readMode());
+                var btn = document.getElementById('k3dToggleBtn');
+                if (btn && !btn.dataset.k3dBound) {
+                    btn.dataset.k3dBound = '1';
+                    btn.addEventListener('click', function () {
+                        var next = document.documentElement.dataset.k3d === 'off' ? 'on' : 'off';
+                        try { localStorage.setItem(KEY, next); } catch (e) {}
+                        syncUi(next);
+                    });
+                }
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+            document.addEventListener('livewire:navigated', init);
+        })();
     </script>
         @stack('scripts')
 </body>
