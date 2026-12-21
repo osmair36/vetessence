@@ -11,6 +11,10 @@ class HealthCertificate extends Model
 {
     use HasFactory, BranchScoped;
 
+    protected $attributes = [
+        'shared_with_tutor' => false,
+    ];
+
     protected $fillable = [
         'certificate_number', 'pet_id', 'type', 'destination',
         'issuer_vet_id', 'issue_date', 'expiration_date',
@@ -18,7 +22,7 @@ class HealthCertificate extends Model
         'pdf_generated_at', 'notes',
         'cvi_number', 'destination_country', 'transport_mode',
         'embarkation_date', 'crmv_emitter', 'requirements_checklist',
-        'is_cvi', 'approved_by', 'branch_id', 'shared_with_tutor',
+        'is_cvi', 'approved_by', 'branch_id', 'shared_with_tutor', 'shared_at', 'shared_by',
     ];
 
     protected $casts = [
@@ -30,6 +34,7 @@ class HealthCertificate extends Model
         'requirements_checklist' => 'array',
         'embarkation_date' => 'date',
         'shared_with_tutor' => 'boolean',
+        'shared_at' => 'datetime',
     ];
 
     public const DEFAULT_VALIDITY_DAYS = 10;

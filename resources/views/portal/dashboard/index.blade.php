@@ -2,204 +2,179 @@
 
 @section('content')
 @php
-    $appointmentStatusLabels = [
-        'scheduled' => ['label' => 'Agendado', 'class' => 'bg-blue-100 text-blue-700'],
-        'confirmed' => ['label' => 'Confirmado', 'class' => 'bg-green-100 text-green-700'],
-        'in_progress' => ['label' => 'Em Andamento', 'class' => 'bg-amber-100 text-amber-800'],
-        'completed' => ['label' => 'Concluído', 'class' => 'bg-gray-100 text-gray-700'],
-        'cancelled' => ['label' => 'Cancelado', 'class' => 'bg-red-100 text-red-700'],
-        'no_show' => ['label' => 'Não Compareceu', 'class' => 'bg-gray-100 text-gray-600'],
+    $appointmentStatusTones = [
+        'scheduled' => ['label' => 'Agendado', 'tone' => 'info'],
+        'confirmed' => ['label' => 'Confirmado', 'tone' => 'success'],
+        'in_progress' => ['label' => 'Em Andamento', 'tone' => 'warning'],
+        'completed' => ['label' => 'Concluído', 'tone' => 'neutral'],
+        'cancelled' => ['label' => 'Cancelado', 'tone' => 'danger'],
+        'no_show' => ['label' => 'Não Compareceu', 'tone' => 'neutral'],
     ];
 
-    $orderStatusLabels = [
-        'awaiting_delivery_review' => ['label' => 'Aguard. aprovação entrega', 'class' => 'bg-amber-100 text-amber-800'],
-        'awaiting_payment' => ['label' => 'Aguardando PIX', 'class' => 'bg-yellow-100 text-yellow-800'],
-        'paid' => ['label' => 'Pago', 'class' => 'bg-green-100 text-green-800'],
-        'paid_late' => ['label' => 'Pago em análise', 'class' => 'bg-orange-100 text-orange-800'],
-        'in_service' => ['label' => 'Em atendimento', 'class' => 'bg-blue-100 text-blue-800'],
-        'preparing' => ['label' => 'Em preparação', 'class' => 'bg-indigo-100 text-indigo-800'],
-        'ready_for_pickup' => ['label' => 'Pronto para retirada', 'class' => 'bg-emerald-100 text-emerald-800'],
-        'out_for_delivery' => ['label' => 'Saiu para entrega', 'class' => 'bg-cyan-100 text-cyan-800'],
-        'completed' => ['label' => 'Concluído', 'class' => 'bg-gray-100 text-gray-700'],
-        'cancelled' => ['label' => 'Cancelado', 'class' => 'bg-red-100 text-red-700'],
-        'expired' => ['label' => 'Expirado', 'class' => 'bg-gray-100 text-gray-600'],
+    $orderStatusTones = [
+        'awaiting_delivery_review' => ['label' => 'Aguard. aprovação entrega', 'tone' => 'warning'],
+        'awaiting_payment' => ['label' => 'Aguardando PIX', 'tone' => 'terracotta'],
+        'paid' => ['label' => 'Pago', 'tone' => 'success'],
+        'paid_late' => ['label' => 'Pago em análise', 'tone' => 'warning'],
+        'in_service' => ['label' => 'Em atendimento', 'tone' => 'info'],
+        'preparing' => ['label' => 'Em preparação', 'tone' => 'info'],
+        'ready_for_pickup' => ['label' => 'Pronto para retirada', 'tone' => 'success'],
+        'out_for_delivery' => ['label' => 'Saiu para entrega', 'tone' => 'info'],
+        'completed' => ['label' => 'Concluído', 'tone' => 'neutral'],
+        'cancelled' => ['label' => 'Cancelado', 'tone' => 'danger'],
+        'expired' => ['label' => 'Expirado', 'tone' => 'neutral'],
     ];
 
     $firstName = trim(explode(' ', trim((string) $tutor->name))[0] ?? 'Tutor');
 @endphp
 
-{{-- Cabeçalho de boas-vindas e atalhos rápidos --}}
-<div class="mb-6 portal-fade-in">
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-3">
-                <i class="fas fa-paw" style="color: var(--brand-primary, #455e36)"></i>
-                Olá, {{ $firstName }}!
-            </h1>
-            <p class="text-base text-gray-500 mt-1">
+{{-- Hero Editorial de Boas-Vindas --}}
+<section class="portal-hero mb-6 portal-fade-in" aria-label="Resumo do Tutor">
+    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="max-w-2xl">
+            <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#CFE0D5] mb-2">
+                <i class="fas fa-paw" aria-hidden="true"></i>
+                Painel do Tutor
+            </p>
+            <h1 class="portal-hero-title">Olá, {{ $firstName }}!</h1>
+            <p class="portal-hero-sub mt-1.5">
                 Acompanhe a saúde dos seus pets, agendamentos, pedidos e documentos em um só lugar.
             </p>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('portal.appointments.create') }}"
-               class="portal-btn text-white text-sm" style="background-color: var(--brand-primary, #455e36)">
-                <i class="fas fa-calendar-plus"></i>
-                Agendar
+
+        <div class="flex flex-wrap gap-2.5 shrink-0">
+            <a href="{{ route('portal.appointments.create') }}" class="portal-hero-btn-light">
+                <i class="fas fa-calendar-plus" aria-hidden="true"></i>
+                <span>Agendar</span>
             </a>
-            <a href="{{ route('portal.store.index') }}"
-               class="portal-btn bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
-                <i class="fas fa-store"></i>
-                Loja Online
+            <a href="{{ route('portal.store.index') }}" class="portal-hero-btn-accent">
+                <i class="fas fa-store" aria-hidden="true"></i>
+                <span>Loja Online</span>
                 @if($cartItemsCount > 0)
-                    <span class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-white text-emerald-700 font-bold">{{ $cartItemsCount }}</span>
+                    <span class="ml-0.5 px-1.5 py-0.5 text-xs rounded-full bg-white text-[#9D4F30] font-bold portal-tabular">{{ $cartItemsCount }}</span>
                 @endif
             </a>
-            <a href="{{ route('portal.pets.create') }}"
-               class="portal-btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm">
-                <i class="fas fa-plus"></i>
-                Novo Pet
+            <a href="{{ route('portal.pets.create') }}" class="portal-hero-btn-ghost">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+                <span>Novo Pet</span>
             </a>
         </div>
     </div>
-</div>
+</section>
 
-{{-- Alerta de vacinas atrasadas, se houver --}}
+{{-- Alerta de vacinas atrasadas --}}
 @if($overdueVaccinationsCount > 0)
-<div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 portal-fade-in" role="alert">
-    <div class="flex items-center gap-3 text-red-800">
-        <i class="fas fa-exclamation-triangle text-xl text-red-600"></i>
+<div class="mb-6 portal-alert portal-alert--danger flex-col sm:flex-row sm:items-center justify-between portal-fade-in" role="alert">
+    <div class="flex items-start sm:items-center gap-3">
+        <i class="fas fa-exclamation-triangle text-xl mt-0.5 sm:mt-0 shrink-0" aria-hidden="true"></i>
         <div>
-            <p class="font-semibold">Você tem {{ $overdueVaccinationsCount }} vacina(s)/preventivo(s) em atraso</p>
-            <p class="text-sm text-red-700">Mantenha a proteção do seu pet em dia agendando a aplicação.</p>
+            <p class="font-bold">Você tem {{ $overdueVaccinationsCount }} vacina(s)/preventivo(s) em atraso</p>
+            <p class="text-sm opacity-90">Mantenha a proteção do seu pet em dia agendando a aplicação.</p>
         </div>
     </div>
-    <a href="{{ route('portal.vaccinations.index') }}" class="portal-btn bg-red-600 hover:bg-red-700 text-white text-sm whitespace-nowrap">
+    <a href="{{ route('portal.vaccinations.index') }}" class="portal-btn portal-btn-danger text-sm whitespace-nowrap shrink-0">
         Ver Carteira
     </a>
 </div>
 @endif
 
 {{-- Indicadores principais --}}
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-    <a href="{{ route('portal.pets.index') }}" class="portal-card p-4 sm:p-5 block portal-fade-in">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-                <i class="fas fa-paw text-blue-600 text-lg"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-gray-800">{{ $petsCount }}</p>
-                <p class="text-xs sm:text-sm text-gray-500">Meus Pets</p>
-            </div>
+<section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-7" aria-label="Indicadores rápidos">
+    <a href="{{ route('portal.pets.index') }}" class="portal-kpi portal-fade-in">
+        <span class="portal-kpi-icon portal-kpi-icon--forest" aria-hidden="true"><i class="fas fa-paw"></i></span>
+        <div class="min-w-0">
+            <p class="portal-kpi-value">{{ $petsCount }}</p>
+            <p class="portal-kpi-label truncate">Meus Pets</p>
         </div>
     </a>
 
-    <a href="{{ route('portal.appointments.index') }}" class="portal-card p-4 sm:p-5 block portal-fade-in">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                <i class="fas fa-calendar-check text-green-600 text-lg"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-gray-800">{{ $upcomingAppointments }}</p>
-                <p class="text-xs sm:text-sm text-gray-500">Consultas</p>
-            </div>
+    <a href="{{ route('portal.appointments.index') }}" class="portal-kpi portal-fade-in">
+        <span class="portal-kpi-icon portal-kpi-icon--sage" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
+        <div class="min-w-0">
+            <p class="portal-kpi-value">{{ $upcomingAppointments }}</p>
+            <p class="portal-kpi-label truncate">Consultas</p>
         </div>
     </a>
 
-    <a href="{{ route('portal.vaccinations.index') }}" class="portal-card p-4 sm:p-5 block portal-fade-in">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full {{ $overdueVaccinationsCount > 0 ? 'bg-red-100' : 'bg-orange-100' }} flex items-center justify-center shrink-0">
-                <i class="fas fa-syringe {{ $overdueVaccinationsCount > 0 ? 'text-red-600' : 'text-orange-600' }} text-lg"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-gray-800">{{ $overdueVaccinationsCount + $upcomingVaccinationsCount }}</p>
-                <p class="text-xs sm:text-sm text-gray-500">Vacinas</p>
-            </div>
+    <a href="{{ route('portal.vaccinations.index') }}" class="portal-kpi portal-fade-in">
+        <span class="portal-kpi-icon {{ $overdueVaccinationsCount > 0 ? 'portal-kpi-icon--danger' : 'portal-kpi-icon--terracotta' }}" aria-hidden="true"><i class="fas fa-syringe"></i></span>
+        <div class="min-w-0">
+            <p class="portal-kpi-value">{{ $overdueVaccinationsCount + $upcomingVaccinationsCount }}</p>
+            <p class="portal-kpi-label truncate">Vacinas</p>
         </div>
     </a>
 
-    <a href="{{ route('portal.orders.index') }}" class="portal-card p-4 sm:p-5 block portal-fade-in">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-                <i class="fas fa-shopping-bag text-emerald-600 text-lg"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-gray-800">{{ $activeOrdersCount }}</p>
-                <p class="text-xs sm:text-sm text-gray-500">Pedidos Ativos</p>
-            </div>
+    <a href="{{ route('portal.orders.index') }}" class="portal-kpi portal-fade-in">
+        <span class="portal-kpi-icon portal-kpi-icon--sand" aria-hidden="true"><i class="fas fa-shopping-bag"></i></span>
+        <div class="min-w-0">
+            <p class="portal-kpi-value">{{ $activeOrdersCount }}</p>
+            <p class="portal-kpi-label truncate">Pedidos Ativos</p>
         </div>
     </a>
 
-    <a href="{{ route('portal.documents.index') }}" class="portal-card p-4 sm:p-5 block portal-fade-in">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                <i class="fas fa-file-medical text-indigo-600 text-lg"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-gray-800">{{ $sharedExamsCount }}</p>
-                <p class="text-xs sm:text-sm text-gray-500">Exames PDF</p>
-            </div>
+    <a href="{{ route('portal.documents.index') }}" class="portal-kpi portal-fade-in">
+        <span class="portal-kpi-icon portal-kpi-icon--info" aria-hidden="true"><i class="fas fa-file-medical"></i></span>
+        <div class="min-w-0">
+            <p class="portal-kpi-value">{{ $sharedExamsCount }}</p>
+            <p class="portal-kpi-label truncate">Exames PDF</p>
         </div>
     </a>
 
-    <a href="{{ route('portal.invoices.index') }}" class="portal-card p-4 sm:p-5 block portal-fade-in">
-        <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full bg-yellow-100 flex items-center justify-center shrink-0">
-                <i class="fas fa-file-invoice-dollar text-yellow-600 text-lg"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-gray-800">{{ $pendingInvoices }}</p>
-                <p class="text-xs sm:text-sm text-gray-500">Faturas</p>
-            </div>
+    <a href="{{ route('portal.invoices.index') }}" class="portal-kpi portal-fade-in">
+        <span class="portal-kpi-icon portal-kpi-icon--terracotta" aria-hidden="true"><i class="fas fa-file-invoice-dollar"></i></span>
+        <div class="min-w-0">
+            <p class="portal-kpi-value">{{ $pendingInvoices }}</p>
+            <p class="portal-kpi-label truncate">Faturas</p>
         </div>
     </a>
-</div>
+</section>
 
 {{-- Resumo dos Pets --}}
-<div class="portal-card p-6 portal-fade-in mb-6">
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="portal-section-title mb-0">
-            <i class="fas fa-paw"></i>
+<section class="portal-card p-5 sm:p-6 portal-fade-in mb-6" aria-labelledby="sec-pets">
+    <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 id="sec-pets" class="portal-section-title mb-0">
+            <i class="fas fa-paw" aria-hidden="true"></i>
             Meus Pets
         </h2>
-        <a href="{{ route('portal.pets.index') }}" class="text-sm font-semibold hover:underline" style="color: var(--brand-primary, #455e36)">
-            Ver todos <i class="fas fa-arrow-right ml-1"></i>
+        <a href="{{ route('portal.pets.index') }}" class="portal-link text-sm inline-flex items-center gap-1.5">
+            Ver todos <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
         </a>
     </div>
 
     @if($activePets->isEmpty())
-        <div class="p-6 bg-gray-50 rounded-xl text-center">
-            <i class="fas fa-paw text-4xl text-gray-300 mb-2"></i>
-            <p class="text-gray-600 mb-3">Você ainda não possui pets cadastrados no portal.</p>
-            <a href="{{ route('portal.pets.create') }}" class="portal-btn text-white text-sm" style="background-color: var(--brand-primary, #455e36)">
-                <i class="fas fa-plus"></i>
-                Cadastrar Primeiro Pet
-            </a>
-        </div>
+        <x-portal.empty-state
+            icon="fa-paw"
+            title="Nenhum pet cadastrado ainda"
+            description="Você ainda não possui pets cadastrados no portal."
+            :action-url="route('portal.pets.create')"
+            action-label="Cadastrar Primeiro Pet"
+            action-icon="fa-plus"
+        />
     @else
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             @foreach($activePets->take(6) as $pet)
-                <div class="p-4 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-3">
+                <div class="portal-card-muted p-4 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         @if($pet->photo)
                             <img src="{{ route('portal.pets.photo', $pet->id) }}" alt="{{ $pet->name }}"
-                                 class="w-12 h-12 rounded-full object-cover border border-gray-200 shrink-0">
+                                 class="w-12 h-12 rounded-2xl object-cover border border-[#E4DCCE] shrink-0">
                         @else
-                            <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                                <i class="fas fa-paw text-green-700"></i>
+                            <div class="w-12 h-12 rounded-2xl bg-[#E8EFEA] text-[#163026] flex items-center justify-center shrink-0">
+                                <i class="fas fa-paw" aria-hidden="true"></i>
                             </div>
                         @endif
                         <div class="min-w-0">
-                            <p class="font-bold text-gray-800 truncate">{{ $pet->name }}</p>
-                            <p class="text-xs text-gray-500 truncate">{{ $pet->species_label ?? $pet->species }} · {{ $pet->breed ?: 'SRD' }}</p>
+                            <p class="font-bold text-[#163026] truncate">{{ $pet->name }}</p>
+                            <p class="text-xs text-[#5C6760] truncate">{{ $pet->species_label ?? $pet->species }} · {{ $pet->breed ?: 'SRD' }}</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <a href="{{ route('portal.pets.health', $pet->id) }}" title="Saúde e histórico"
-                           class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <a href="{{ route('portal.pets.health', $pet->id) }}" title="Saúde e histórico de {{ $pet->name }}" aria-label="Saúde de {{ $pet->name }}"
+                           class="inline-flex items-center justify-center px-3 min-h-[44px] rounded-xl text-xs font-semibold bg-white border border-[#D2C7B5] text-[#163026] hover:bg-[#F2ECE1] transition">
                             Saúde
                         </a>
-                        <a href="{{ route('portal.pets.show', $pet->id) }}" title="Ficha do pet"
-                           class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white" style="background-color: var(--brand-primary, #455e36)">
+                        <a href="{{ route('portal.pets.show', $pet->id) }}" title="Ficha do pet {{ $pet->name }}" aria-label="Ficha de {{ $pet->name }}"
+                           class="inline-flex items-center justify-center px-3 min-h-[44px] rounded-xl text-xs font-semibold bg-[#163026] text-white hover:bg-[#264E3F] transition">
                             Ficha
                         </a>
                     </div>
@@ -207,111 +182,109 @@
             @endforeach
         </div>
     @endif
-</div>
+</section>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
     {{-- Próximas Consultas --}}
-    <div class="portal-card p-6 portal-fade-in">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="portal-section-title mb-0">
-                <i class="fas fa-calendar-alt"></i>
+    <section class="portal-card p-5 sm:p-6 portal-fade-in" aria-labelledby="sec-consultas">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 id="sec-consultas" class="portal-section-title mb-0">
+                <i class="fas fa-calendar-alt" aria-hidden="true"></i>
                 Próximas Consultas e Serviços
             </h2>
-            <a href="{{ route('portal.appointments.index') }}" class="text-sm font-semibold hover:underline" style="color: var(--brand-primary, #455e36)">
-                Ver agenda
-            </a>
+            <a href="{{ route('portal.appointments.index') }}" class="portal-link text-sm">Ver agenda</a>
         </div>
 
         @if($upcomingAppointmentsList->isEmpty())
-            <div class="p-6 bg-gray-50 rounded-xl text-center">
-                <p class="text-sm text-gray-500 mb-3">Nenhum agendamento futuro encontrado.</p>
-                <a href="{{ route('portal.appointments.create') }}" class="portal-btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm">
-                    <i class="fas fa-calendar-plus"></i>
-                    Agendar agora
-                </a>
-            </div>
+            <x-portal.empty-state
+                icon="fa-calendar-check"
+                title="Sem agendamentos futuros"
+                description="Nenhum agendamento futuro encontrado."
+                :action-url="route('portal.appointments.create')"
+                action-label="Agendar agora"
+                action-icon="fa-calendar-plus"
+                class="py-7"
+            />
         @else
             <div class="space-y-3">
                 @foreach($upcomingAppointmentsList as $appt)
                     @php
-                        $st = $appointmentStatusLabels[$appt->status] ?? ['label' => $appt->status, 'class' => 'bg-gray-100 text-gray-600'];
+                        $st = $appointmentStatusTones[$appt->status] ?? ['label' => $appt->status, 'tone' => 'neutral'];
                     @endphp
                     <a href="{{ route('portal.appointments.show', $appt->id) }}"
-                       class="flex items-center justify-between p-3.5 bg-gray-50 rounded-xl hover:bg-gray-100 transition gap-3">
+                       class="portal-card-muted flex items-center justify-between p-3.5 gap-3">
                         <div class="min-w-0">
-                            <p class="font-semibold text-gray-800 truncate">{{ $appt->pet->name ?? 'Pet' }}</p>
-                            <p class="text-sm text-gray-600">
+                            <p class="font-bold text-[#163026] truncate">{{ $appt->pet->name ?? 'Pet' }}</p>
+                            <p class="text-sm text-[#414B45] portal-tabular">
                                 {{ \Carbon\Carbon::parse($appt->date)->format('d/m/Y') }} às {{ \Carbon\Carbon::parse($appt->time)->format('H:i') }}
                             </p>
                             @if($appt->branch)
-                                <p class="text-xs text-gray-400 truncate">{{ $appt->branch->name }}</p>
+                                <p class="text-xs text-[#5C6760] truncate">{{ $appt->branch->name }}</p>
                             @endif
                         </div>
-                        <span class="portal-badge {{ $st['class'] }}">{{ $st['label'] }}</span>
+                        <x-portal.status-badge :tone="$st['tone']">{{ $st['label'] }}</x-portal.status-badge>
                     </a>
                 @endforeach
             </div>
         @endif
-    </div>
+    </section>
 
     {{-- Pedidos Online Recentes --}}
-    <div class="portal-card p-6 portal-fade-in">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="portal-section-title mb-0">
-                <i class="fas fa-shopping-bag"></i>
+    <section class="portal-card p-5 sm:p-6 portal-fade-in" aria-labelledby="sec-pedidos">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 id="sec-pedidos" class="portal-section-title mb-0">
+                <i class="fas fa-shopping-bag" aria-hidden="true"></i>
                 Pedidos Recentes
             </h2>
-            <a href="{{ route('portal.orders.index') }}" class="text-sm font-semibold hover:underline" style="color: var(--brand-primary, #455e36)">
-                Ver pedidos
-            </a>
+            <a href="{{ route('portal.orders.index') }}" class="portal-link text-sm">Ver pedidos</a>
         </div>
 
         @if($recentOrders->isEmpty())
-            <div class="p-6 bg-gray-50 rounded-xl text-center">
-                <p class="text-sm text-gray-500 mb-3">Você ainda não realizou pedidos na loja online.</p>
-                <a href="{{ route('portal.store.index') }}" class="portal-btn bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
-                    <i class="fas fa-store"></i>
-                    Conhecer a Loja
-                </a>
-            </div>
+            <x-portal.empty-state
+                icon="fa-store"
+                title="Nenhum pedido realizado"
+                description="Você ainda não realizou pedidos na loja online."
+                :action-url="route('portal.store.index')"
+                action-label="Conhecer a Loja"
+                action-icon="fa-store"
+                class="py-7"
+            />
         @else
             <div class="space-y-3">
                 @foreach($recentOrders as $order)
                     @php
-                        $ost = $orderStatusLabels[$order->status] ?? ['label' => $order->status, 'class' => 'bg-gray-100 text-gray-600'];
+                        $ost = $orderStatusTones[$order->status] ?? ['label' => $order->status, 'tone' => 'neutral'];
                     @endphp
                     <a href="{{ route('portal.orders.show', $order->id) }}"
-                       class="flex items-center justify-between p-3.5 bg-gray-50 rounded-xl hover:bg-gray-100 transition gap-3">
+                       class="portal-card-muted flex items-center justify-between p-3.5 gap-3">
                         <div class="min-w-0">
-                            <p class="font-semibold text-gray-800">{{ $order->order_number }}</p>
-                            <p class="text-xs text-gray-500">
+                            <p class="font-bold text-[#163026] portal-tabular">{{ $order->order_number }}</p>
+                            <p class="text-xs text-[#5C6760] portal-tabular">
                                 {{ $order->items_count }} item(ns) · R$ {{ number_format((float) $order->total, 2, ',', '.') }}
                             </p>
                         </div>
-                        <span class="portal-badge {{ $ost['class'] }}">{{ $ost['label'] }}</span>
+                        <x-portal.status-badge :tone="$ost['tone']">{{ $ost['label'] }}</x-portal.status-badge>
                     </a>
                 @endforeach
             </div>
         @endif
-    </div>
+    </section>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     {{-- Vacinas e Preventivos --}}
-    <div class="portal-card p-6 portal-fade-in">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="portal-section-title mb-0">
-                <i class="fas fa-syringe"></i>
+    <section class="portal-card p-5 sm:p-6 portal-fade-in" aria-labelledby="sec-vacinas">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 id="sec-vacinas" class="portal-section-title mb-0">
+                <i class="fas fa-syringe" aria-hidden="true"></i>
                 Vacinas e Preventivos
             </h2>
-            <a href="{{ route('portal.vaccinations.index') }}" class="text-sm font-semibold hover:underline" style="color: var(--brand-primary, #455e36)">
-                Carteira completa
-            </a>
+            <a href="{{ route('portal.vaccinations.index') }}" class="portal-link text-sm">Carteira completa</a>
         </div>
 
         @if($attentionVaccinations->isEmpty())
-            <div class="p-5 bg-green-50 border border-green-200 rounded-xl text-sm text-green-800 flex items-center gap-3">
-                <i class="fas fa-check-circle text-green-600 text-lg"></i>
+            <div class="portal-alert portal-alert--success text-sm">
+                <i class="fas fa-check-circle text-lg shrink-0 mt-0.5" aria-hidden="true"></i>
                 <span>Nenhuma vacina pendente ou vencida para os próximos 30 dias.</span>
             </div>
         @else
@@ -320,83 +293,79 @@
                     @php
                         $isOverdue = $vac->next_date && $vac->next_date->lt(today());
                     @endphp
-                    <div class="flex items-center justify-between p-3.5 rounded-xl gap-3 {{ $isOverdue ? 'bg-red-50 border border-red-200' : 'bg-orange-50' }}">
+                    <div class="flex items-center justify-between p-3.5 rounded-xl gap-3 border {{ $isOverdue ? 'bg-[#FBEAEA] border-[#F3CACA]' : 'bg-[#FBF3E2] border-[#EFE0BC]' }}">
                         <div class="min-w-0">
-                            <p class="font-semibold text-gray-800 truncate">{{ $vac->pet->name ?? 'Pet' }} — {{ $vac->vaccine ?? 'Vacina' }}</p>
-                            <p class="text-xs {{ $isOverdue ? 'text-red-700 font-semibold' : 'text-orange-700' }}">
+                            <p class="font-bold text-[#163026] truncate">{{ $vac->pet->name ?? 'Pet' }} — {{ $vac->vaccine ?? 'Vacina' }}</p>
+                            <p class="text-xs font-semibold portal-tabular {{ $isOverdue ? 'text-[#9B2C2C]' : 'text-[#855A10]' }}">
                                 {{ $isOverdue ? 'Atrasada desde' : 'Próxima dose em' }} {{ $vac->next_date->format('d/m/Y') }}
                             </p>
                         </div>
                         <a href="{{ route('portal.appointments.create', ['pet_id' => $vac->pet_id, 'reason' => 'Vacinação - ' . ($vac->vaccine ?? 'Vacina')]) }}"
-                           class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap {{ $isOverdue ? 'bg-red-600 hover:bg-red-700' : 'bg-orange-500 hover:bg-orange-600' }}">
+                           class="inline-flex items-center justify-center px-3.5 min-h-[44px] rounded-xl text-xs font-bold text-white whitespace-nowrap transition {{ $isOverdue ? 'bg-[#9B2C2C] hover:bg-[#7D2222]' : 'bg-[#9D4F30] hover:bg-[#8F4B2F]' }}">
                             Agendar
                         </a>
                     </div>
                 @endforeach
             </div>
         @endif
-    </div>
+    </section>
 
     {{-- Últimos Exames e Notificações --}}
     <div class="space-y-6">
-        <div class="portal-card p-6 portal-fade-in">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="portal-section-title mb-0">
-                    <i class="fas fa-file-pdf"></i>
+        <section class="portal-card p-5 sm:p-6 portal-fade-in" aria-labelledby="sec-exames">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <h2 id="sec-exames" class="portal-section-title mb-0">
+                    <i class="fas fa-file-pdf" aria-hidden="true"></i>
                     Exames e Laudos Liberados
                 </h2>
-                <a href="{{ route('portal.exams.index') }}" class="text-sm font-semibold hover:underline" style="color: var(--brand-primary, #455e36)">
-                    Ver todos
-                </a>
+                <a href="{{ route('portal.exams.index') }}" class="portal-link text-sm">Ver todos</a>
             </div>
+
             @if($recentSharedExams->isEmpty())
-                <p class="text-sm text-gray-500">Nenhum resultado de exame liberado recentemente.</p>
+                <p class="text-sm text-[#5C6760]">Nenhum resultado de exame liberado recentemente.</p>
             @else
                 <div class="space-y-2.5">
                     @foreach($recentSharedExams as $exam)
                         <a href="{{ route('portal.exams.index', ['pet_id' => $exam->pet_id]) }}"
-                           class="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition gap-3">
+                           class="portal-card-muted flex items-center justify-between p-3.5 gap-3">
                             <div class="min-w-0">
-                                <p class="font-semibold text-sm text-gray-800 truncate">{{ $exam->exam_name }}</p>
-                                <p class="text-xs text-gray-500">
+                                <p class="font-bold text-sm text-[#163026] truncate">{{ $exam->exam_name }}</p>
+                                <p class="text-xs text-[#5C6760] portal-tabular">
                                     {{ $exam->pet->name ?? 'Pet' }} · {{ $exam->exam_date ? $exam->exam_date->format('d/m/Y') : '-' }}
                                 </p>
                             </div>
-                            <span class="portal-badge bg-indigo-100 text-indigo-700">
-                                {{ $exam->attachments_count }} PDF(s)
-                            </span>
+                            <x-portal.status-badge tone="info">{{ $exam->attachments_count }} PDF(s)</x-portal.status-badge>
                         </a>
                     @endforeach
                 </div>
             @endif
-        </div>
+        </section>
 
-        <div class="portal-card p-6 portal-fade-in">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="portal-section-title mb-0">
-                    <i class="fas fa-bell"></i>
+        <section class="portal-card p-5 sm:p-6 portal-fade-in" aria-labelledby="sec-notifs">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <h2 id="sec-notifs" class="portal-section-title mb-0 flex-wrap">
+                    <i class="fas fa-bell" aria-hidden="true"></i>
                     Notificações Recentes
                     @if($unreadNotificationsCount > 0)
-                        <span class="portal-badge bg-red-100 text-red-700">{{ $unreadNotificationsCount }} não lida(s)</span>
+                        <x-portal.status-badge tone="terracotta">{{ $unreadNotificationsCount }} não lida(s)</x-portal.status-badge>
                     @endif
                 </h2>
-                <a href="{{ route('portal.notifications.index') }}" class="text-sm font-semibold hover:underline" style="color: var(--brand-primary, #455e36)">
-                    Abrir central
-                </a>
+                <a href="{{ route('portal.notifications.index') }}" class="portal-link text-sm">Abrir central</a>
             </div>
+
             @if($recentNotifications->isEmpty())
-                <p class="text-sm text-gray-500">Sem notificações no momento.</p>
+                <p class="text-sm text-[#5C6760]">Sem notificações no momento.</p>
             @else
                 <div class="space-y-2.5">
                     @foreach($recentNotifications as $notif)
-                        <div class="p-3 rounded-xl {{ $notif->read_at ? 'bg-gray-50' : 'bg-blue-50 border border-blue-200' }}">
-                            <p class="text-sm font-semibold text-gray-800">{{ $notif->title }}</p>
-                            <p class="text-xs text-gray-600 mt-0.5">{{ $notif->body }}</p>
+                        <div class="p-3.5 rounded-xl border {{ $notif->read_at ? 'bg-[#FAF8F4] border-[#E4DCCE]' : 'bg-[#E8EFEA] border-[#C7DDD0]' }}">
+                            <p class="text-sm font-bold text-[#163026]">{{ $notif->title }}</p>
+                            <p class="text-xs text-[#414B45] mt-0.5 leading-relaxed">{{ $notif->body }}</p>
                         </div>
                     @endforeach
                 </div>
             @endif
-        </div>
+        </section>
     </div>
 </div>
 @endsection

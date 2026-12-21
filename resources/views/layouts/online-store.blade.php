@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Pedidos Online' }} — {{ branding('clinic_name', 'Amigo Bicho') }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
@@ -14,8 +14,8 @@
             --ab-bg: #f4f6f5;
             --ab-card: #ffffff;
             --ab-text: #1f2937;
-            --ab-muted: #6b7280;
-            --ab-border: #e5e7eb;
+            --ab-muted: #4b5563;
+            --ab-border: #9ca3af;
             --ab-danger: #dc2626;
             --ab-warning: #d97706;
             --ab-info: #0284c7;
@@ -120,13 +120,12 @@
         .ab-badge-dark, .ab-badge-secondary { background: #e5e7eb; color: #374151; }
         .ab-input, .ab-select, .ab-textarea {
             width: 100%;
-            border: 1.5px solid #d1d5db;
+            border: 1.5px solid #6b7280;
             border-radius: 10px;
             padding: 10px 12px;
             font-size: 0.95rem;
             background: #fff;
             color: var(--ab-text);
-            outline: none;
         }
         .ab-input:focus, .ab-select:focus, .ab-textarea:focus {
             border-color: var(--ab-primary);

@@ -11,7 +11,7 @@ use App\Services\Portal\TutorPortalAuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class PrescriptionController extends Controller
 {
@@ -51,7 +51,7 @@ class PrescriptionController extends Controller
             $relations[] = 'items';
         }
 
-        $prescription = Prescription::withoutGlobalScopes()->with($relations)->findOrFail($id);
+        $prescription = Prescription::withoutBranch()->with($relations)->findOrFail($id);
         abort_unless(Gate::forUser($tutor)->allows('view', $prescription), 404);
 
         $branch = Branch::where('id', $prescription->branch_id)->first()

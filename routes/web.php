@@ -10,9 +10,18 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('login');
-});
+Route::get('/', [\App\Http\Controllers\Public\PublicSiteController::class, 'home'])->name('home');
+Route::get('/offline', [\App\Http\Controllers\Public\PwaController::class, 'offline'])
+    ->withoutMiddleware([
+        \App\Http\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \App\Http\Middleware\VerifyCsrfToken::class,
+    ])
+    ->name('pwa.offline');
+Route::get('/instalar-app', [\App\Http\Controllers\Public\PwaController::class, 'install'])->name('pwa.install');
+Route::get('/pwa/health', [\App\Http\Controllers\Public\PwaController::class, 'health'])->name('pwa.health');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -107,6 +116,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('pets.exam-results.attachments.archive');
     Route::post('pets/{pet}/exam-results/{examResult}/toggle-portal-share', [\App\Http\Controllers\PetExamResultController::class, 'togglePortalShare'])
         ->name('pets.exam-results.toggle-portal-share');
+    Route::post('portal-publication/{type}/{id}/toggle', [\App\Http\Controllers\PortalPublicationController::class, 'toggle'])
+        ->name('portal-publication.toggle');
 
     // Patient Flow Board (must be before appointments resource)
     Route::get('appointments/flow-data', 'App\Http\Controllers\AppointmentController@flowData')->name('appointments.flow-data');
@@ -1091,8 +1102,24 @@ Route::post('api/whatsapp/webhook/{provider}', [\App\Http\Controllers\WhatsAppWe
     ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])
     ->middleware('throttle:120,1');
 
-// Loja Pública / Pedidos Online via WhatsApp (acesso por token criptográfico, sem IDs sequenciais)
+// Loja Pública Integrada (catálogo navegável + carrinho híbrido) & Pedidos Online via WhatsApp (token criptográfico)
 Route::prefix('loja')->middleware('throttle:60,1')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Public\PublicStoreController::class, 'index'])->name('public.store.index');
+    Route::get('/produto/{product}', [\App\Http\Controllers\Public\PublicStoreController::class, 'showProduct'])
+        ->whereNumber('product')
+        ->name('public.store.product');
+    Route::get('/carrinho', [\App\Http\Controllers\Public\PublicStoreController::class, 'cart'])->name('public.store.cart');
+    Route::post('/carrinho/itens', [\App\Http\Controllers\Public\PublicStoreController::class, 'addToCart'])
+        ->middleware('throttle:30,1')
+        ->name('public.store.cart.add');
+    Route::patch('/carrinho/itens/{key}', [\App\Http\Controllers\Public\PublicStoreController::class, 'updateCartItem'])
+        ->name('public.store.cart.update');
+    Route::delete('/carrinho/itens/{key}', [\App\Http\Controllers\Public\PublicStoreController::class, 'removeCartItem'])
+        ->name('public.store.cart.remove');
+    Route::post('/carrinho/finalizar', [\App\Http\Controllers\Public\PublicStoreController::class, 'proceedToCheckout'])
+        ->middleware('throttle:20,1')
+        ->name('public.store.cart.checkout');
+
     Route::get('/identificar', [\App\Http\Controllers\Public\OnlineStoreController::class, 'identifyForm'])->name('online-store.identify');
     Route::post('/identificar', [\App\Http\Controllers\Public\OnlineStoreController::class, 'identify'])->name('online-store.identify.submit')->middleware('throttle:15,1');
 

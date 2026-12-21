@@ -119,21 +119,21 @@
 
         {{-- Abas de acompanhamento da equipe --}}
         <ul class="nav nav-tabs mb-3" id="groomingAlertTabs" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link active" id="tab-groom-today" data-toggle="tab" href="#pane-groom-today" role="tab">
-                    <i class="fas fa-clock mr-1"></i> Hoje ({{ now()->format('d/m') }})
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" id="tab-groom-today" data-toggle="tab" href="#pane-groom-today" role="tab" aria-controls="pane-groom-today" aria-selected="true">
+                    <i class="fas fa-clock mr-1" aria-hidden="true"></i> Hoje ({{ now()->format('d/m') }})
                     <span class="badge badge-{{ $gc['today_active'] > 0 ? 'danger' : 'secondary' }} ml-1">{{ $gc['today_total'] }}</span>
                 </a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link" id="tab-groom-upcoming" data-toggle="tab" href="#pane-groom-upcoming" role="tab">
-                    <i class="fas fa-calendar-week mr-1"></i> Amanhã e Próx. 7 Dias
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="tab-groom-upcoming" data-toggle="tab" href="#pane-groom-upcoming" role="tab" aria-controls="pane-groom-upcoming" aria-selected="false">
+                    <i class="fas fa-calendar-week mr-1" aria-hidden="true"></i> Amanhã e Próx. 7 Dias
                     <span class="badge badge-info ml-1">{{ $gc['upcoming_total'] }}</span>
                 </a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link" id="tab-groom-packages" data-toggle="tab" href="#pane-groom-packages" role="tab">
-                    <i class="fas fa-box-open mr-1"></i> Pacotes Sem Horário
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="tab-groom-packages" data-toggle="tab" href="#pane-groom-packages" role="tab" aria-controls="pane-groom-packages" aria-selected="false">
+                    <i class="fas fa-box-open mr-1" aria-hidden="true"></i> Pacotes Sem Horário
                     <span class="badge badge-{{ $gc['unscheduled_packages'] > 0 ? 'warning' : 'secondary' }} ml-1">{{ $gc['unscheduled_packages'] }}</span>
                 </a>
             </li>

@@ -8,7 +8,7 @@ use App\Traits\BranchScoped;
 use App\Traits\DigitalSignable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class Prescription extends Model
 {
@@ -16,6 +16,10 @@ class Prescription extends Model
 
     public const TYPE_SIMPLE = 'simple';
     public const TYPE_CONTROLLED = 'controlled';
+
+    protected $attributes = [
+        'shared_with_tutor' => false,
+    ];
 
     protected $fillable = [
         'prescription_number', 'medical_record_id', 'pet_id', 'tutor_id', 'vet_id',
@@ -25,7 +29,7 @@ class Prescription extends Model
         'medication', 'dosage', 'unit', 'frequency', 'duration', 'route', 'instructions',
         'created_by', 'notes', 'verification_hash', 'verified_at',
         'content_hash', 'digital_signature', 'signed_at', 'branch_id',
-        'shared_with_tutor',
+        'shared_with_tutor', 'shared_at', 'shared_by',
     ];
 
     protected $casts = [
@@ -35,6 +39,7 @@ class Prescription extends Model
         'pet_snapshot' => 'array',
         'tutor_snapshot' => 'array',
         'shared_with_tutor' => 'boolean',
+        'shared_at' => 'datetime',
     ];
 
     protected static function booted()
@@ -105,6 +110,12 @@ class Prescription extends Model
     {
         if (($this->prescription_type ?? self::TYPE_SIMPLE) === self::TYPE_CONTROLLED) {
             return true;
+        }
+        if (array_key_exists('controlled_substance_logs_exists', $this->attributes)) {
+            return (bool) $this->attributes['controlled_substance_logs_exists'];
+        }
+        if ($this->relationLoaded('controlledSubstanceLogs')) {
+            return $this->controlledSubstanceLogs->isNotEmpty();
         }
         return $this->controlledSubstanceLogs()->exists();
     }

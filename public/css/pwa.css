@@ -1,0 +1,199 @@
+/* ==========================================================================
+   AMIGO BICHO — PWA RUNTIME UI (FASE 5)
+   100% local, zero CDN, WCAG 2.1 AA, Mobile-First & Safe-Area Ready
+   ========================================================================== */
+
+.ab-pwa-stack {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .ab-pwa-stack {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: 400px;
+    margin: 0;
+  }
+}
+
+.ab-pwa-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #163026;
+  color: #FAF8F4;
+  border: 1px solid rgba(250, 248, 244, 0.16);
+  box-shadow: 0 16px 36px rgba(22, 48, 38, 0.28);
+  font-family: var(--ab-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ab-pwa-toast[hidden] {
+  display: none !important;
+}
+
+.ab-pwa-toast--warning {
+  background: #855A10;
+  color: #FFFFFF;
+}
+
+.ab-pwa-toast--success {
+  background: #1E4D3B;
+  color: #FAF8F4;
+}
+
+.ab-pwa-toast--light {
+  background: #FFFFFF;
+  color: #163026;
+  border-color: #E4DCCE;
+  box-shadow: 0 16px 36px rgba(22, 48, 38, 0.16);
+}
+
+.ab-pwa-toast-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(250, 248, 244, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ab-pwa-toast--light .ab-pwa-toast-icon {
+  background: #E8EFEA;
+  color: #163026;
+}
+
+.ab-pwa-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ab-pwa-toast-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ab-pwa-toast-text {
+  margin: 3px 0 0;
+  font-size: 13px;
+  opacity: 0.92;
+}
+
+.ab-pwa-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ab-pwa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.ab-pwa-btn--primary {
+  background: #FAF8F4;
+  color: #163026;
+}
+
+.ab-pwa-btn--primary:hover {
+  background: #F2ECE1;
+}
+
+.ab-pwa-btn--forest {
+  background: #163026;
+  color: #FFFFFF;
+}
+
+.ab-pwa-btn--forest:hover {
+  background: #264E3F;
+}
+
+.ab-pwa-btn--terracotta {
+  background: #9D4F30;
+  color: #FFFFFF;
+}
+
+.ab-pwa-btn--terracotta:hover {
+  background: #8F4B2F;
+}
+
+.ab-pwa-btn--ghost {
+  background: transparent;
+  color: inherit;
+  border-color: rgba(250, 248, 244, 0.45);
+}
+
+.ab-pwa-toast--light .ab-pwa-btn--ghost {
+  border-color: #8F8575;
+  color: #414B45;
+}
+
+.ab-pwa-btn:focus-visible {
+  outline: 2.5px solid #FAF8F4;
+  outline-offset: 2px;
+}
+
+.ab-pwa-toast--light .ab-pwa-btn:focus-visible {
+  outline-color: #163026;
+}
+
+/* Indicador discreto de modo offline no topo */
+.ab-offline-ribbon {
+  background: #855A10;
+  color: #FFFFFF;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ab-offline-ribbon[hidden] {
+  display: none !important;
+}
+
+.ab-offline-ribbon a {
+  color: #FFFFFF;
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+/* Safe area para navbar fixa */
+.ab-navbar,
+.portal-navbar {
+  padding-top: env(safe-area-inset-top, 0px);
+}

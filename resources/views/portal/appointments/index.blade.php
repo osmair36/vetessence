@@ -1,29 +1,19 @@
 @extends('portal.layouts.app', ['title' => 'Agendamentos e Consultas'])
 
 @section('content')
-@php
-    $primary = branding('primary_color', '#455e36');
-@endphp
-
-<div class="mb-4">
-    <a href="{{ route('portal.dashboard') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5" style="color: {{ $primary }}">
-        <i class="fas fa-arrow-left"></i> Início
-    </a>
-</div>
-
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-    <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-2.5">
-            <i class="fas fa-calendar-check" style="color: {{ $primary }}"></i>
-            <span>Agendamentos e Consultas</span>
-        </h1>
-        <p class="text-sm text-gray-500 mt-1">Acompanhe, confirme, reagende ou solicite novos atendimentos.</p>
-    </div>
-
-    <div class="flex items-center gap-3 flex-wrap">
+<x-portal.page-header
+    kicker="Agenda Veterinária"
+    title="Agendamentos e Consultas"
+    subtitle="Acompanhe, confirme, reagende ou solicite novos atendimentos."
+    icon="fa-calendar-check"
+    :back-url="route('portal.dashboard')"
+    back-label="Início"
+>
+    <x-slot:actions>
         @if(isset($pets) && $pets->count() > 1)
             <form method="GET" action="{{ route('portal.appointments.index') }}">
-                <select name="pet_id" class="rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white" onchange="this.form.submit()">
+                <label for="filter-pet-appointments" class="sr-only">Filtrar por pet</label>
+                <select id="filter-pet-appointments" name="pet_id" class="portal-input py-2 text-sm min-h-[44px] w-auto min-w-[160px]" onchange="this.form.submit()">
                     <option value="">Todos os pets</option>
                     @foreach($pets as $p)
                         <option value="{{ $p->id }}" {{ ($selectedPetId ?? null) === $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
@@ -32,81 +22,85 @@
             </form>
         @endif
 
-        <a href="{{ route('portal.appointments.create') }}"
-           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-95 transition"
-           style="background: {{ $primary }}">
-            <i class="fas fa-calendar-plus"></i>
+        <a href="{{ route('portal.appointments.create') }}" class="portal-btn portal-btn-primary text-sm">
+            <i class="fas fa-calendar-plus" aria-hidden="true"></i>
             <span>Agendar Consulta</span>
         </a>
-    </div>
-</div>
+    </x-slot:actions>
+</x-portal.page-header>
 
 @if($upcoming->isNotEmpty())
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-green-700 mb-3 flex items-center gap-2">
-        <i class="fas fa-clock"></i> Próximos Atendimentos ({{ $upcoming->count() }})
+    <h2 class="portal-kicker mb-3">
+        <i class="fas fa-clock" aria-hidden="true"></i>
+        Próximos Atendimentos ({{ $upcoming->count() }})
     </h2>
     <div class="space-y-3.5 mb-8">
         @foreach($upcoming as $appt)
             <a href="{{ route('portal.appointments.show', $appt->id) }}"
-               class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-md transition block">
-                <div class="flex items-center gap-4">
+               class="portal-card portal-card--interactive p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 block">
+                <div class="flex items-center gap-4 min-w-0">
                     @if($appt->pet && $appt->pet->photo_url)
-                        <img src="{{ $appt->pet->photo_url }}" alt="{{ $appt->pet->name }}" class="w-12 h-12 rounded-full object-cover border shrink-0">
+                        <img src="{{ $appt->pet->photo_url }}" alt="{{ $appt->pet->name }}" class="w-12 h-12 rounded-2xl object-cover border border-[#E4DCCE] shrink-0">
                     @else
-                        <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center shrink-0">
-                            <i class="fas fa-paw text-lg" style="color: {{ $primary }}"></i>
+                        <div class="w-12 h-12 rounded-2xl bg-[#E8EFEA] text-[#163026] flex items-center justify-center shrink-0">
+                            <i class="fas fa-paw text-lg" aria-hidden="true"></i>
                         </div>
                     @endif
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-bold text-gray-800 text-base">{{ $appt->pet->name ?? 'Pet' }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">{{ $appt->type_label }}</span>
+                            <span class="font-bold text-[#163026] text-base">{{ $appt->pet->name ?? 'Pet' }}</span>
+                            <x-portal.status-badge tone="neutral">{{ $appt->type_label }}</x-portal.status-badge>
                         </div>
-                        <p class="text-sm font-medium text-gray-700 mt-0.5">
+                        <p class="text-sm font-semibold text-[#232925] mt-1 portal-tabular">
                             {{ $appt->date?->format('d/m/Y') }} às {{ $appt->time?->format('H:i') }}
                         </p>
-                        <p class="text-xs text-gray-500 mt-0.5">
+                        <p class="text-xs text-[#5C6760] mt-0.5 truncate">
                             {{ $appt->branch->name ?? '' }}
                             @if($appt->vet) &middot; {{ $appt->vet->name }} @endif
                             &middot; {{ strip_tags((string) ($appt->reason ?: 'Consulta')) }}
                         </p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span class="px-3 py-1 rounded-full text-xs font-semibold {{ $appt->status === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800' }}">
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <x-portal.status-badge :tone="$appt->status === 'confirmed' ? 'success' : 'info'">
                         {{ $appt->status_label }}
-                    </span>
-                    <i class="fas fa-chevron-right text-gray-300 text-xs"></i>
+                    </x-portal.status-badge>
+                    <i class="fas fa-chevron-right text-[#7D8881] text-xs" aria-hidden="true"></i>
                 </div>
             </a>
         @endforeach
     </div>
 @endif
 
-<h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3 flex items-center gap-2">
-    <i class="fas fa-history"></i> Histórico de Atendimentos
+<h2 class="portal-kicker mb-3">
+    <i class="fas fa-history" aria-hidden="true"></i>
+    Histórico de Atendimentos
 </h2>
 @if($past->isEmpty())
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center">
-        <i class="fas fa-calendar text-4xl text-gray-300 mb-3"></i>
-        <p class="text-gray-600 font-medium">Nenhum histórico de atendimentos encontrado.</p>
-    </div>
+    <x-portal.empty-state
+        icon="fa-calendar"
+        title="Nenhum histórico de atendimentos encontrado"
+        description="Quando seus atendimentos forem concluídos ou cancelados, eles aparecerão aqui."
+        :action-url="route('portal.appointments.create')"
+        action-label="Agendar Consulta"
+        action-icon="fa-calendar-plus"
+    />
 @else
     <div class="space-y-3">
         @foreach($past as $appt)
             <a href="{{ route('portal.appointments.show', $appt->id) }}"
-               class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:shadow-md transition block">
-                <div>
+               class="portal-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 block">
+                <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-bold text-gray-800">{{ $appt->pet->name ?? 'Pet' }}</span>
-                        <span class="text-xs text-gray-400">{{ $appt->type_label }}</span>
+                        <span class="font-bold text-[#163026]">{{ $appt->pet->name ?? 'Pet' }}</span>
+                        <span class="text-xs text-[#5C6760]">{{ $appt->type_label }}</span>
                     </div>
-                    <p class="text-sm text-gray-600">{{ $appt->date?->format('d/m/Y') }} às {{ $appt->time?->format('H:i') }}</p>
-                    <p class="text-xs text-gray-400 mt-0.5">{{ $appt->branch->name ?? '' }} &middot; {{ strip_tags((string) ($appt->reason ?: 'Consulta')) }}</p>
+                    <p class="text-sm text-[#414B45] mt-0.5 portal-tabular">{{ $appt->date?->format('d/m/Y') }} às {{ $appt->time?->format('H:i') }}</p>
+                    <p class="text-xs text-[#5C6760] mt-0.5 truncate">{{ $appt->branch->name ?? '' }} &middot; {{ strip_tags((string) ($appt->reason ?: 'Consulta')) }}</p>
                 </div>
-                <span class="px-3 py-1 rounded-full text-xs font-semibold {{ $appt->status === 'cancelled' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700' }}">
+                <x-portal.status-badge :tone="$appt->status === 'cancelled' ? 'danger' : 'neutral'">
                     {{ $appt->status_label }}
-                </span>
+                </x-portal.status-badge>
             </a>
         @endforeach
     </div>

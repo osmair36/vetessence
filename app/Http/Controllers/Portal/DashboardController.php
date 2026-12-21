@@ -9,8 +9,8 @@ use App\Models\PetExamResult;
 use App\Models\PortalCartItem;
 use App\Models\TutorNotification;
 use App\Models\Vaccination;
+use App\Support\SchemaCache;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -20,7 +20,7 @@ class DashboardController extends Controller
         $tutor = Auth::guard('tutor')->user();
 
         $pets = $tutor->pets()
-            ->with(['weightRecords' => fn ($q) => $q->latest('date')->limit(1)])
+            ->with('latestWeightRecord')
             ->orderBy('pets.name')
             ->get();
 
@@ -28,34 +28,51 @@ class DashboardController extends Controller
         $petIds = $pets->pluck('id');
         $petsCount = $activePets->count();
 
-        $upcomingAppointmentsQuery = Appointment::with(['pet', 'vet', 'branch'])
-            ->whereIn('pet_id', $petIds)
-            ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
-            ->whereDate('date', '>=', today()->toDateString())
-            ->orderBy('date')
-            ->orderBy('time');
-
-        $upcomingAppointments = (clone $upcomingAppointmentsQuery)->count();
-        $upcomingAppointmentsList = $upcomingAppointmentsQuery->limit(5)->get();
-
-        $pendingInvoicesQuery = $tutor->invoices()->whereIn('status', ['pending', 'overdue']);
-        $pendingInvoices = (clone $pendingInvoicesQuery)->count();
-        $pendingInvoicesTotal = (float) (clone $pendingInvoicesQuery)->sum('total');
-
-        // Vacinas: atrasadas + próximas em 30 dias
-        $vaccinationsWithDue = Vaccination::with('pet')
-            ->whereIn('pet_id', $petIds)
-            ->whereNotNull('next_date')
-            ->orderBy('next_date')
-            ->get();
-
         $today = today();
-        $overdueVaccinations = $vaccinationsWithDue
-            ->filter(fn ($v) => $v->next_date && $v->next_date->lt($today))
-            ->values();
-        $upcomingVaccinations = $vaccinationsWithDue
-            ->filter(fn ($v) => $v->next_date && $v->next_date->gte($today) && $v->next_date->lte($today->copy()->addDays(30)))
-            ->values();
+        $todayStr = $today->toDateString();
+
+        $upcomingAppointments = 0;
+        $upcomingAppointmentsList = collect();
+        if ($petIds->isNotEmpty()) {
+            $upcomingAppointmentsQuery = Appointment::with(['pet', 'vet', 'branch'])
+                ->whereIn('pet_id', $petIds)
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->where('date', '>=', $todayStr)
+                ->orderBy('date')
+                ->orderBy('time');
+
+            $upcomingAppointments = (clone $upcomingAppointmentsQuery)->count();
+            if ($upcomingAppointments > 0) {
+                $upcomingAppointmentsList = $upcomingAppointmentsQuery->limit(5)->get();
+            }
+        }
+
+        $pendingSummary = $tutor->invoices()
+            ->whereIn('status', ['pending', 'overdue'])
+            ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(total), 0) as total_sum')
+            ->first();
+        $pendingInvoices = (int) ($pendingSummary?->cnt ?? 0);
+        $pendingInvoicesTotal = (float) ($pendingSummary?->total_sum ?? 0);
+
+        // Vacinas: atrasadas + próximas em 30 dias (filtradas no SQL para não carregar histórico inteiro)
+        $overdueVaccinations = collect();
+        $upcomingVaccinations = collect();
+        if ($petIds->isNotEmpty()) {
+            $cutoffExclusiveStr = $today->copy()->addDays(31)->toDateString();
+            $vaccinationsWithDue = Vaccination::with('pet')
+                ->whereIn('pet_id', $petIds)
+                ->whereNotNull('next_date')
+                ->where('next_date', '<', $cutoffExclusiveStr)
+                ->orderBy('next_date')
+                ->get();
+
+            $overdueVaccinations = $vaccinationsWithDue
+                ->filter(fn ($v) => $v->next_date && $v->next_date->lt($today))
+                ->values();
+            $upcomingVaccinations = $vaccinationsWithDue
+                ->filter(fn ($v) => $v->next_date && $v->next_date->gte($today))
+                ->values();
+        }
 
         $overdueVaccinationsCount = $overdueVaccinations->count();
         $upcomingVaccinationsCount = $upcomingVaccinations->count();
@@ -64,7 +81,7 @@ class DashboardController extends Controller
         // Exames liberados recentes
         $recentSharedExams = collect();
         $sharedExamsCount = 0;
-        if ($petIds->isNotEmpty() && Schema::hasTable('pet_exam_results')) {
+        if ($petIds->isNotEmpty() && SchemaCache::hasTable('pet_exam_results')) {
             $examQuery = PetExamResult::withoutBranch()
                 ->with(['pet'])
                 ->withCount('attachments')
@@ -75,13 +92,15 @@ class DashboardController extends Controller
                 ->orderByDesc('id');
 
             $sharedExamsCount = (clone $examQuery)->count();
-            $recentSharedExams = $examQuery->limit(4)->get();
+            if ($sharedExamsCount > 0) {
+                $recentSharedExams = $examQuery->limit(4)->get();
+            }
         }
 
         // Pedidos online ativos e recentes
         $recentOrders = collect();
         $activeOrdersCount = 0;
-        if (Schema::hasTable('online_orders')) {
+        if (SchemaCache::hasTable('online_orders')) {
             $activeStatuses = [
                 OnlineOrder::STATUS_AWAITING_DELIVERY_REVIEW,
                 OnlineOrder::STATUS_AWAITING_PAYMENT,
@@ -106,7 +125,7 @@ class DashboardController extends Controller
         // Notificações recentes
         $recentNotifications = collect();
         $unreadNotificationsCount = 0;
-        if (Schema::hasTable('tutor_notifications')) {
+        if (SchemaCache::hasTable('tutor_notifications')) {
             $unreadNotificationsCount = TutorNotification::where('tutor_id', $tutor->id)
                 ->whereNull('read_at')
                 ->count();
@@ -118,7 +137,7 @@ class DashboardController extends Controller
         }
 
         // Itens no carrinho
-        $cartItemsCount = Schema::hasTable('portal_cart_items')
+        $cartItemsCount = SchemaCache::hasTable('portal_cart_items')
             ? (int) PortalCartItem::where('tutor_id', $tutor->id)->sum('quantity')
             : 0;
 

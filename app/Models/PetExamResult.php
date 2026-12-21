@@ -31,6 +31,10 @@ class PetExamResult extends Model
         self::CATEGORY_OTHER => 'Outro',
     ];
 
+    protected $attributes = [
+        'shared_with_tutor' => false,
+    ];
+
     protected $fillable = [
         'pet_id',
         'examable_type',
@@ -44,6 +48,8 @@ class PetExamResult extends Model
         'requesting_vet_id',
         'notes',
         'shared_with_tutor',
+        'shared_at',
+        'shared_by',
         'created_by',
         'updated_by',
         'branch_id',
@@ -53,6 +59,7 @@ class PetExamResult extends Model
         'exam_date' => 'date',
         'result_date' => 'date',
         'shared_with_tutor' => 'boolean',
+        'shared_at' => 'datetime',
     ];
 
     public function pet(): BelongsTo

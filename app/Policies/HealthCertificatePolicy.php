@@ -21,7 +21,7 @@ class HealthCertificatePolicy
             return false;
         }
 
-        if ($certificate->shared_with_tutor === false) {
+        if ($certificate->shared_with_tutor !== true) {
             return false;
         }
 

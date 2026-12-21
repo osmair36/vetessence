@@ -14,13 +14,33 @@
             min-height: 100vh;
         }
         .header {
-            background: #1a73e8;
-            color: #fff;
+            background: #163026;
+            color: #FAF8F4;
             padding: 1.5rem;
             text-align: center;
         }
         .header h1 { font-size: 1.25rem; font-weight: 600; }
-        .header p { font-size: 0.875rem; opacity: 0.9; margin-top: 0.25rem; }
+        .header p { font-size: 0.875rem; color: #FAF8F4; margin-top: 0.25rem; }
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 100;
+            padding: 10px 16px;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 10px;
+            background: #163026;
+            color: #FFFFFF;
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-decoration: none;
+        }
+        .skip-link:focus { left: 16px; }
+        :focus-visible { outline: 2.5px solid #163026; outline-offset: 2px; }
+        .header :focus-visible { outline-color: #FAF8F4; }
+        main[tabindex="-1"]:focus { outline: none; }
         .container { max-width: 640px; margin: 0 auto; padding: 1rem; }
         .card {
             background: #fff;
@@ -63,23 +83,44 @@
             margin-bottom: 0.5rem;
         }
         .btn {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
             padding: 0.625rem 1.25rem;
             border-radius: 8px;
             font-size: 0.875rem;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
-            border: none;
+            border: 1.5px solid transparent;
             text-decoration: none;
         }
-        .btn-primary { background: #1a73e8; color: #fff; }
-        .btn-primary:hover { background: #1557b0; }
+        .btn-primary { background: #163026; color: #fff; }
+        .btn-primary:hover { background: #264E3F; }
         .btn-outline {
-            background: transparent;
-            color: #1a73e8;
-            border: 1px solid #1a73e8;
+            background: #fff;
+            color: #163026;
+            border-color: #163026;
         }
-        .btn-outline:hover { background: #e8f0fe; }
+        .btn-outline:hover { background: #E8EFEA; }
+        .manual-form {
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+            text-align: left;
+        }
+        .manual-form label { display: block; font-size: 0.8125rem; font-weight: 600; color: #232925; margin-bottom: 0.35rem; }
+        .manual-form-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .manual-input {
+            flex: 1;
+            min-width: 180px;
+            min-height: 44px;
+            padding: 0.5rem 0.75rem;
+            border: 1.5px solid #8F8575;
+            border-radius: 8px;
+            font-size: 0.9375rem;
+            color: #111;
+        }
         #scanner {
             width: 100%;
             max-width: 400px;
@@ -92,31 +133,32 @@
         .footer {
             text-align: center;
             font-size: 0.75rem;
-            color: #999;
+            color: #555555;
             padding: 1.5rem;
         }
     </style>
 </head>
 <body>
+<a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal</a>
 
-<div class="header">
+<header class="header">
     <h1>{{ config('app.name', 'Clínica Veterinária') }}</h1>
     <p>Verificação Digital de Prescrição</p>
-</div>
+</header>
 
-<div class="container">
+<main id="conteudo-principal" tabindex="-1" class="container">
 
     @if(isset($valid) && $valid)
         <div class="card" style="text-align: center;">
-            <div class="alert alert-success">
-                <div class="alert-icon">&#10003;</div>
+            <div class="alert alert-success" role="status">
+                <div class="alert-icon" aria-hidden="true">&#10003;</div>
                 <strong>{{ $message }}</strong>
             </div>
             <span class="badge badge-valid">Prescrição Verificada</span>
         </div>
 
         <div class="card">
-            <div class="card-title">Paciente</div>
+            <h2 class="card-title">Paciente</h2>
             <div class="field">
                 <div class="field-label">Pet</div>
                 <div class="field-value">{{ $pet_name }}</div>
@@ -132,7 +174,7 @@
         </div>
 
         <div class="card">
-            <div class="card-title">Medicação Prescrita</div>
+            <h2 class="card-title">Medicação Prescrita</h2>
             <div class="field">
                 <div class="field-label">Medicamento</div>
                 <div class="field-value">{{ $medication }}</div>
@@ -158,7 +200,7 @@
         </div>
 
         <div class="card">
-            <div class="card-title">Veterinário Responsável</div>
+            <h2 class="card-title">Veterinário Responsável</h2>
             <div class="field">
                 <div class="field-label">Nome</div>
                 <div class="field-value">{{ $vet_name }}</div>
@@ -176,8 +218,8 @@
         </div>
     @elseif(isset($valid) && !$valid)
         <div class="card" style="text-align: center;">
-            <div class="alert alert-danger">
-                <div class="alert-icon">&#10007;</div>
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-icon" aria-hidden="true">&#10007;</div>
                 <strong>{{ $message }}</strong>
             </div>
             <span class="badge badge-invalid">Prescrição Não Encontrada</span>
@@ -185,25 +227,30 @@
     @endif
 
     <div class="card" style="text-align: center;">
-        <div class="card-title">Escanear outra Prescrição</div>
-        <p style="font-size: 0.875rem; color: #666; margin-bottom: 1rem;">
+        <h2 class="card-title">Escanear outra Prescrição</h2>
+        <p style="font-size: 0.875rem; color: #555555; margin-bottom: 1rem;">
             Aponte a câmera para o QR Code da prescrição
         </p>
         <div id="scanner"></div>
+        <div id="scannerFeedback" role="alert" style="display:none; margin-top:0.75rem;" class="alert alert-danger"></div>
         <div class="scanner-controls">
-            <button id="startScanBtn" class="btn btn-primary">Abrir Câmera</button>
-            <button id="stopScanBtn" class="btn btn-outline" style="display:none;">Parar</button>
+            <button type="button" id="startScanBtn" class="btn btn-primary">Abrir Câmera</button>
+            <button type="button" id="stopScanBtn" class="btn btn-outline" style="display:none;">Parar</button>
         </div>
-        <p style="margin-top: 0.75rem; font-size: 0.875rem;">
-            <a href="#" style="color: #1a73e8;" onclick="event.preventDefault(); var h=prompt('Digite o código da prescrição:'); if(h) window.location.href='{{ url('/r') }}/'+h;">Digitar código manualmente</a>
-        </p>
+        <form id="manualCodeForm" class="manual-form" onsubmit="event.preventDefault(); var c=document.getElementById('rxCodeInput').value.trim(); if(c) window.location.href='{{ url('/r') }}/'+encodeURIComponent(c);">
+            <label for="rxCodeInput">Ou digite o código da prescrição manualmente</label>
+            <div class="manual-form-row">
+                <input id="rxCodeInput" type="text" class="manual-input" placeholder="Ex.: a1b2c3d4..." required>
+                <button type="submit" class="btn btn-outline">Verificar código</button>
+            </div>
+        </form>
     </div>
 
-</div>
+</main>
 
-<div class="footer">
+<footer class="footer">
     {{ config('app.name', 'Amigo Bicho') }} — Documento verificado digitalmente
-</div>
+</footer>
 
 <script>
 (function() {
@@ -243,7 +290,11 @@
             startBtn.style.display = 'none';
             stopBtn.style.display = 'inline-block';
         }).catch(() => {
-            alert('Não foi possível acessar a câmera. Verifique as permissões.');
+            const fb = document.getElementById('scannerFeedback');
+            if (fb) {
+                fb.textContent = 'Não foi possível acessar a câmera. Verifique as permissões do navegador ou digite o código manualmente.';
+                fb.style.display = 'block';
+            }
         });
     }
 

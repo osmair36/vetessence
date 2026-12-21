@@ -20,19 +20,85 @@ class OnlineCatalogService
         return max(0.0, round((float) $product->stock - $reserved, 3));
     }
 
-    public function getAvailableProducts(?string $search = null, ?int $categoryId = null): Collection
+    /**
+     * Agrega em uma única consulta as quantidades reservadas ativas por produto (elimina N+1).
+     *
+     * @param  array<int, int>  $productIds
+     * @return Collection<int, float>
+     */
+    public function getReservedQuantitiesByProductIds(array $productIds): Collection
     {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds))));
+        if (empty($ids)) {
+            return collect();
+        }
+
+        return OnlineStockReservation::query()
+            ->selectRaw('product_id, SUM(quantity) as reserved_qty')
+            ->whereIn('product_id', $ids)
+            ->activeUnexpired()
+            ->groupBy('product_id')
+            ->pluck('reserved_qty', 'product_id')
+            ->map(fn ($qty) => (float) $qty);
+    }
+
+    /**
+     * Retorna categorias com produtos ou serviços online disponíveis sem carregar o catálogo inteiro.
+     *
+     * @return array<int, string>
+     */
+    public function getAvailableCategories(): array
+    {
+        $today = now()->toDateString();
+
+        $productCatIds = Product::query()
+            ->availableOnline()
+            ->whereNotNull('category_id')
+            ->where('stock', '>', 0)
+            ->where(function ($q) use ($today) {
+                $q->whereNull('expiration_date')
+                    ->orWhere('expiration_date', '>=', $today);
+            })
+            ->distinct()
+            ->pluck('category_id');
+
+        $serviceCatIds = Service::query()
+            ->availableOnline()
+            ->whereNotNull('category_id')
+            ->distinct()
+            ->pluck('category_id');
+
+        $ids = $productCatIds->merge($serviceCatIds)->unique()->values()->all();
+        if (empty($ids)) {
+            return [];
+        }
+
+        return \App\Models\Category::query()
+            ->whereIn('id', $ids)
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    public function getAvailableProducts(?string $search = null, ?int $categoryId = null, ?int $limit = null, ?int $excludeId = null): Collection
+    {
+        $today = now()->toDateString();
+
         $query = Product::query()
             ->with('category')
             ->availableOnline()
-            ->where(function ($q) {
+            ->where(function ($q) use ($today) {
                 $q->whereNull('expiration_date')
-                    ->orWhereDate('expiration_date', '>=', now()->toDateString());
+                    ->orWhere('expiration_date', '>=', $today);
             })
             ->where('stock', '>', 0);
 
         if ($categoryId) {
             $query->where('category_id', $categoryId);
+        }
+
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
         }
 
         if ($search && trim($search) !== '') {
@@ -44,19 +110,20 @@ class OnlineCatalogService
             });
         }
 
-        $products = $query->orderBy('name')->get();
+        $query->orderBy('name');
+        if ($limit !== null && $limit > 0) {
+            // Margem segura caso algum item tenha estoque totalmente reservado ou preço zero
+            $query->limit($limit * 3);
+        }
+
+        $products = $query->get();
         if ($products->isEmpty()) {
             return collect();
         }
 
-        $reservedByProduct = OnlineStockReservation::query()
-            ->selectRaw('product_id, SUM(quantity) as reserved_qty')
-            ->whereIn('product_id', $products->pluck('id'))
-            ->activeUnexpired()
-            ->groupBy('product_id')
-            ->pluck('reserved_qty', 'product_id');
+        $reservedByProduct = $this->getReservedQuantitiesByProductIds($products->pluck('id')->all());
 
-        return $products->map(function (Product $product) use ($reservedByProduct) {
+        $mapped = $products->map(function (Product $product) use ($reservedByProduct) {
             $reserved = (float) ($reservedByProduct[$product->id] ?? 0);
             $availableStock = max(0.0, round((float) $product->stock - $reserved, 3));
             $pricing = $this->resolveProductPricing($product, 1.0, 'unit');
@@ -81,9 +148,11 @@ class OnlineCatalogService
                 'lot_number' => $product->lot_number ?: $product->batch_number,
             ];
         })->filter(fn (array $item) => $item['available_stock'] > 0 && $item['unit_price'] > 0)->values();
+
+        return ($limit !== null && $limit > 0) ? $mapped->take($limit)->values() : $mapped;
     }
 
-    public function getAvailableServices(?Pet $pet = null, ?string $search = null, ?int $categoryId = null): Collection
+    public function getAvailableServices(?Pet $pet = null, ?string $search = null, ?int $categoryId = null, ?int $limit = null): Collection
     {
         $query = Service::query()
             ->with(['category', 'priceTiers'])
@@ -101,7 +170,12 @@ class OnlineCatalogService
             });
         }
 
-        return $query->orderBy('name')->get()->map(function (Service $service) use ($pet) {
+        $query->orderBy('name');
+        if ($limit !== null && $limit > 0) {
+            $query->limit($limit * 2);
+        }
+
+        $mapped = $query->get()->map(function (Service $service) use ($pet) {
             $pricing = $this->resolveServicePricing($service, $pet);
 
             return [
@@ -117,6 +191,8 @@ class OnlineCatalogService
                 'has_tiers' => $service->priceTiers->isNotEmpty(),
             ];
         })->filter(fn (array $item) => $item['unit_price'] > 0)->values();
+
+        return ($limit !== null && $limit > 0) ? $mapped->take($limit)->values() : $mapped;
     }
 
     /**
@@ -168,7 +244,16 @@ class OnlineCatalogService
         $pricingSource = 'base';
 
         if ($pet && $pet->species) {
-            $tierPrice = ServicePriceTier::getPrice($service->id, $pet->species, $pet->size);
+            if ($service->relationLoaded('priceTiers')) {
+                $tiers = $service->priceTiers;
+                $exact = $pet->size
+                    ? $tiers->first(fn ($t) => $t->species === $pet->species && $t->size === $pet->size)
+                    : null;
+                $fallback = $exact ?? $tiers->first(fn ($t) => $t->species === $pet->species && $t->size === null);
+                $tierPrice = $fallback ? (float) $fallback->price : null;
+            } else {
+                $tierPrice = ServicePriceTier::getPrice($service->id, $pet->species, $pet->size);
+            }
             if ($tierPrice !== null) {
                 $pricingSource = 'tier:' . $pet->species . ($pet->size ? ':' . $pet->size : '');
             }

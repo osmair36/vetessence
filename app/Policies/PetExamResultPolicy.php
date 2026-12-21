@@ -30,7 +30,7 @@ class PetExamResultPolicy
     public function view(User|Tutor $user, PetExamResult $examResult): bool
     {
         if ($user instanceof Tutor) {
-            if ($examResult->shared_with_tutor !== true) {
+            if ($examResult->trashed() || $examResult->shared_with_tutor !== true) {
                 return false;
             }
             return $user->pets()->where('pets.id', $examResult->pet_id)->exists();

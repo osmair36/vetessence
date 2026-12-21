@@ -201,6 +201,7 @@ class PortalStoreOrdersTest extends TestCase
             'unit_price' => 0.01,
         ]);
 
+        $res->assertSessionHasNoErrors();
         $order = OnlineOrder::where('tutor_id', $this->tutorA->id)->firstOrFail();
         $res->assertRedirect(route('portal.orders.show', $order->id));
 
@@ -209,6 +210,7 @@ class PortalStoreOrdersTest extends TestCase
         $this->assertEquals(239.80, (float) $order->total);
         $this->assertNotNull($order->invoice_id);
         $this->assertNotEmpty($order->pix_qr_code);
+        $this->assertStringStartsWith('data:image/png;base64,', (string) $order->pix_qr_code_base64);
 
         // Carrinho limpo após finalizar
         $this->assertSame(0, PortalCartItem::where('tutor_id', $this->tutorA->id)->count());
@@ -293,10 +295,11 @@ class PortalStoreOrdersTest extends TestCase
             ->assertNotFound();
 
         // Tutor A cria pedido; Tutor B não pode visualizar, consultar status nem cancelar
-        $this->actingAs($this->tutorA, 'tutor')->post(route('portal.checkout.store'), [
+        $resA = $this->actingAs($this->tutorA, 'tutor')->post(route('portal.checkout.store'), [
             'branch_id' => $this->branch->id,
             'fulfillment_type' => 'pickup',
         ]);
+        $resA->assertSessionHasNoErrors();
         $orderA = OnlineOrder::where('tutor_id', $this->tutorA->id)->firstOrFail();
 
         $this->actingAs($this->tutorB, 'tutor')->get(route('portal.orders.show', $orderA->id))->assertNotFound();

@@ -17,7 +17,7 @@ class PrescriptionPolicy
             return true;
         }
 
-        if ($prescription->shared_with_tutor === false) {
+        if ($prescription->shared_with_tutor !== true) {
             return false;
         }
 

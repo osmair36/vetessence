@@ -113,7 +113,7 @@
         .demo-accounts .demo-note {
             font-size: 0.72rem;
             margin-top: 0.5rem;
-            color: #94a3b8;
+            color: #475569;
         }
     </style>
     <div class="demo-box">

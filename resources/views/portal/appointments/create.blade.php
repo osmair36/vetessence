@@ -8,25 +8,25 @@
 @endphp
 
 <div class="mb-4">
-    <a href="{{ route('portal.appointments.index') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5" style="color: {{ $primary }}">
-        <i class="fas fa-arrow-left"></i> Voltar para Agendamentos
+    <a href="{{ route('portal.appointments.index') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5 min-h-[44px]" style="color: {{ $primary }}">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar para Agendamentos
     </a>
 </div>
 
 <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
     <h1 class="text-2xl font-bold text-gray-800 mb-2 flex items-center gap-2.5">
-        <i class="fas fa-calendar-plus" style="color: {{ $primary }}"></i>
+        <i class="fas fa-calendar-plus" style="color: {{ $primary }}" aria-hidden="true"></i>
         <span>Novo Agendamento</span>
     </h1>
-    <p class="text-sm text-gray-500 mb-6">
+    <p class="text-sm text-[#5C6760] mb-6">
         Escolha o pet, a unidade, o tipo de atendimento, o profissional e um horário disponível na agenda da clínica.
     </p>
 
     @if($pets->isEmpty())
         <div class="rounded-xl bg-amber-50 border border-amber-200 p-5 text-sm text-amber-800">
             <p class="font-medium mb-3">Você ainda não possui nenhum pet ativo cadastrado.</p>
-            <a href="{{ route('portal.pets.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white font-semibold" style="background: {{ $primary }}">
-                <i class="fas fa-plus"></i> Cadastrar Pet Agora
+            <a href="{{ route('portal.pets.create') }}" class="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-white font-semibold" style="background: {{ $primary }}">
+                <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar Pet Agora
             </a>
         </div>
     @else
@@ -37,7 +37,9 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1" for="pet_id">Pet *</label>
-                    <select name="pet_id" id="pet_id" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                    <select name="pet_id" id="pet_id" required
+                            @error('pet_id') aria-invalid="true" aria-describedby="pet_id-error" @enderror
+                            class="w-full rounded-xl border border-gray-400 px-3.5 py-2.5 min-h-[44px] text-sm bg-white">
                         <option value="">Selecione um pet</option>
                         @foreach($pets as $pet)
                             <option value="{{ $pet->id }}" {{ (string) $preselectedPetId === (string) $pet->id ? 'selected' : '' }}>
@@ -45,20 +47,26 @@
                             </option>
                         @endforeach
                     </select>
+                    @error('pet_id')<p id="pet_id-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1" for="type">Tipo de atendimento *</label>
-                    <select name="type" id="type" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                    <select name="type" id="type" required
+                            @error('type') aria-invalid="true" aria-describedby="type-error" @enderror
+                            class="w-full rounded-xl border border-gray-400 px-3.5 py-2.5 min-h-[44px] text-sm bg-white">
                         @foreach($allowedTypes as $typeKey => $typeLabel)
                             <option value="{{ $typeKey }}" {{ old('type', 'consulta') === $typeKey ? 'selected' : '' }}>{{ $typeLabel }}</option>
                         @endforeach
                     </select>
+                    @error('type')<p id="type-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="sm:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1" for="branch_id">Unidade *</label>
-                    <select name="branch_id" id="branch_id" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                    <select name="branch_id" id="branch_id" required
+                            @error('branch_id') aria-invalid="true" aria-describedby="branch_id-error" @enderror
+                            class="w-full rounded-xl border border-gray-400 px-3.5 py-2.5 min-h-[44px] text-sm bg-white">
                         <option value="">Selecione uma unidade</option>
                         @foreach($branches as $branch)
                             <option value="{{ $branch->id }}" {{ (string) old('branch_id', $branches->count() === 1 ? $branches->first()->id : '') === (string) $branch->id ? 'selected' : '' }}>
@@ -66,6 +74,7 @@
                             </option>
                         @endforeach
                     </select>
+                    @error('branch_id')<p id="branch_id-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                 </div>
             </div>
 
@@ -78,22 +87,28 @@
                                value="{{ old('date') }}"
                                min="{{ today()->toDateString() }}"
                                max="{{ $maxAdvanceDate }}"
-                               class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+                               @error('date') aria-invalid="true" aria-describedby="date-error" @enderror
+                               class="w-full rounded-xl border border-gray-400 px-3.5 py-2.5 min-h-[44px] text-sm">
+                        @error('date')<p id="date-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1" for="vet_id">Veterinário *</label>
-                        <select name="vet_id" id="vet_id" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm bg-white">
+                        <select name="vet_id" id="vet_id" required
+                                @error('vet_id') aria-invalid="true" aria-describedby="vet_id-error" @enderror
+                                class="w-full rounded-xl border border-gray-400 px-3.5 py-2.5 min-h-[44px] text-sm bg-white">
                             <option value="">Escolha a unidade e a data</option>
                         </select>
+                        @error('vet_id')<p id="vet_id-error" role="alert" class="mt-1 text-xs font-medium text-[#9B2C2C]">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
-                <div id="slotsContainer" class="hidden mt-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Horários disponíveis *</label>
+                <fieldset id="slotsContainer" class="hidden mt-4 border-0 p-0">
+                    <legend class="block text-sm font-medium text-gray-700 mb-2">Horários disponíveis *</legend>
+                    <div id="slotsLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
                     <div id="slotsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
-                </div>
+                </fieldset>
 
-                <div id="noSlotsMessage" class="hidden mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+                <div id="noSlotsMessage" role="status" aria-live="polite" class="hidden mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
                     Nenhum horário disponível para esta data e profissional.
                 </div>
             </div>
@@ -108,7 +123,7 @@
             <button type="submit" id="submitBtn" disabled
                     class="w-full py-3.5 px-5 rounded-xl text-white font-semibold text-base shadow-sm hover:opacity-95 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     style="background: {{ $primary }}">
-                <i class="fas fa-check-circle"></i>
+                <i class="fas fa-check-circle" aria-hidden="true"></i>
                 <span>Confirmar Agendamento</span>
             </button>
         </form>

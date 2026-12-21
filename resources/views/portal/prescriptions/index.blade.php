@@ -4,23 +4,24 @@
 @php($primary = branding('primary_color', '#455e36'))
 
 <div class="mb-4">
-    <a href="{{ route('portal.dashboard') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5" style="color: {{ $primary }}">
-        <i class="fas fa-arrow-left"></i> Início
+    <a href="{{ route('portal.dashboard') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5 min-h-[44px]" style="color: {{ $primary }}">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Início
     </a>
 </div>
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-2.5">
-            <i class="fas fa-prescription" style="color: {{ $primary }}"></i>
+            <i class="fas fa-prescription" style="color: {{ $primary }}" aria-hidden="true"></i>
             <span>Receitas e Prescrições</span>
         </h1>
         <p class="text-sm text-gray-500 mt-1">Consulte e baixe suas receitas emitidas pelos médicos veterinários.</p>
     </div>
 
     @if(isset($pets) && $pets->count() > 1)
-        <form method="GET" action="{{ route('portal.prescriptions.index') }}">
-            <select name="pet_id" class="rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white" onchange="this.form.submit()">
+        <form method="GET" action="{{ route('portal.prescriptions.index') }}" class="flex items-center gap-2">
+            <label for="rx-pet-filter" class="sr-only">Filtrar receitas por pet</label>
+            <select id="rx-pet-filter" name="pet_id" class="rounded-xl border border-gray-300 px-3 py-2 min-h-[44px] text-sm bg-white" onchange="this.form.submit()">
                 <option value="">Todos os pets</option>
                 @foreach($pets as $p)
                     <option value="{{ $p->id }}" {{ ($selectedPetId ?? null) === $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
@@ -35,7 +36,7 @@
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-gray-100">
             <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="text-lg font-bold text-gray-800">{{ $p->resolved_pet->name ?? 'Pet' }}</h3>
+                    <h2 class="text-lg font-bold text-gray-800">{{ $p->resolved_pet->name ?? 'Pet' }}</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {{ $p->is_controlled ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600' }}">
                         {{ $p->type_label }}
                     </span>
@@ -46,9 +47,10 @@
                 </p>
             </div>
             <a href="{{ route('portal.prescriptions.download', $p->id) }}"
-               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold hover:opacity-95 transition shrink-0"
+               aria-label="Baixar PDF da receita de {{ $p->resolved_pet->name ?? 'Pet' }}"
+               class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl text-white text-xs font-semibold hover:opacity-95 transition shrink-0"
                style="background: {{ $primary }}">
-                <i class="fas fa-file-pdf"></i> Baixar PDF
+                <i class="fas fa-file-pdf" aria-hidden="true"></i> Baixar PDF
             </a>
         </div>
 
@@ -76,7 +78,7 @@
     </div>
 @empty
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center">
-        <i class="fas fa-prescription text-4xl text-gray-300 mb-3"></i>
+        <i class="fas fa-prescription text-4xl text-gray-300 mb-3" aria-hidden="true"></i>
         <p class="text-gray-600 font-medium">Nenhuma receita disponível no momento.</p>
     </div>
 @endforelse

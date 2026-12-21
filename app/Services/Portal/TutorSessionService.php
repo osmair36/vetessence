@@ -6,7 +6,7 @@ use App\Models\Tutor;
 use App\Models\TutorLoginCode;
 use App\Models\TutorPortalSession;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 use Symfony\Component\HttpFoundation\Cookie;
 
 class TutorSessionService

@@ -11,7 +11,7 @@ use App\Services\Portal\TutorPortalAuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class ExamController extends Controller
 {
@@ -36,13 +36,15 @@ class ExamController extends Controller
         $examResults = collect();
         $linkedLegacyIds = [];
         if (Schema::hasTable('pet_exam_results') && $petIds->isNotEmpty()) {
-            $examResults = PetExamResult::withoutGlobalScopes()
+            // Usa withoutBranch() (preservando SoftDeletes para nunca expor exames arquivados/excluídos).
+            $examResults = PetExamResult::withoutBranch()
                 ->with(['pet', 'requestingVet', 'currentAttachments'])
                 ->whereIn('pet_id', $petIds)
                 ->where('shared_with_tutor', true)
                 ->orderByDesc('exam_date')
                 ->orderByDesc('id')
-                ->get();
+                ->paginate(15)
+                ->withQueryString();
 
             foreach ($examResults as $er) {
                 if ($er->examable_type === Exam::class && $er->examable_id) {
@@ -51,13 +53,19 @@ class ExamController extends Controller
             }
         }
 
-        $exams = Exam::withoutGlobalScopes()
-            ->with('pet')
-            ->whereIn('pet_id', $petIds)
-            ->when(!empty($linkedLegacyIds), fn ($q) => $q->whereNotIn('id', $linkedLegacyIds))
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->get();
+        // Exames legados somente aparecem quando explicitamente publicados (shared_with_tutor = true).
+        $exams = collect();
+        if (Schema::hasColumn('exams', 'shared_with_tutor') && $petIds->isNotEmpty()) {
+            $exams = Exam::withoutBranch()
+                ->with('pet')
+                ->whereIn('pet_id', $petIds)
+                ->where('shared_with_tutor', true)
+                ->when(!empty($linkedLegacyIds), fn ($q) => $q->whereNotIn('id', $linkedLegacyIds))
+                ->orderByDesc('result_date')
+                ->orderByDesc('requested_date')
+                ->orderByDesc('id')
+                ->get();
+        }
 
         return view('portal.exams.index', compact(
             'examResults',

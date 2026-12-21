@@ -17,6 +17,10 @@ class PetPolicy
             return true;
         }
 
+        if ($pet->relationLoaded('tutors')) {
+            return $pet->tutors->contains('id', $actor->id);
+        }
+
         return $pet->tutors()->where('tutors.id', $actor->id)->exists();
     }
 
@@ -26,7 +30,9 @@ class PetPolicy
             return true;
         }
 
-        $link = $pet->tutors()->where('tutors.id', $actor->id)->first();
+        $link = $pet->relationLoaded('tutors')
+            ? $pet->tutors->firstWhere('id', $actor->id)
+            : $pet->tutors()->where('tutors.id', $actor->id)->first();
         if (!$link) {
             return false;
         }
@@ -42,6 +48,12 @@ class PetPolicy
     {
         if ($actor instanceof User) {
             return true;
+        }
+
+        if ($pet->relationLoaded('tutors')) {
+            $link = $pet->tutors->firstWhere('id', $actor->id);
+
+            return $link !== null && (bool) ($link->pivot->is_primary ?? false);
         }
 
         return $pet->tutors()

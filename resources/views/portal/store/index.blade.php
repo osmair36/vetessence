@@ -1,41 +1,38 @@
 @extends('portal.layouts.app', ['title' => 'Loja Online'])
 
 @section('content')
-@php
-    $primary = branding('primary_color', '#455e36');
-@endphp
-
-<div class="mb-4 flex items-center justify-between flex-wrap gap-3">
-    <a href="{{ route('portal.dashboard') }}" class="text-sm font-medium hover:underline inline-flex items-center gap-1.5" style="color: {{ $primary }}">
-        <i class="fas fa-arrow-left"></i> Início
-    </a>
-    <div class="flex items-center gap-2.5">
-        <a href="{{ route('portal.orders.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            <i class="fas fa-box"></i> Meus Pedidos
+<x-portal.page-header
+    kicker="Boutique & Bem-Estar"
+    title="Loja e Serviços Online"
+    subtitle="Adicione produtos e serviços ao carrinho e pague facilmente por PIX."
+    icon="fa-store"
+    :back-url="route('portal.dashboard')"
+    back-label="Início"
+>
+    <x-slot:actions>
+        <a href="{{ route('portal.orders.index') }}" class="portal-btn portal-btn-outline text-sm">
+            <i class="fas fa-box" aria-hidden="true"></i>
+            <span>Meus Pedidos</span>
         </a>
-        <a href="{{ route('portal.cart.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-95" style="background: {{ $primary }}">
-            <i class="fas fa-shopping-cart"></i>
+        <a href="{{ route('portal.cart.index') }}" class="portal-btn portal-btn-accent text-sm">
+            <i class="fas fa-shopping-bag" aria-hidden="true"></i>
             <span>Carrinho</span>
             @if($cartCount > 0)
-                <span class="px-2 py-0.5 rounded-full bg-white text-xs font-bold" style="color: {{ $primary }}">{{ $cartCount }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white text-[#9D4F30] text-xs font-bold portal-tabular">{{ $cartCount }}</span>
             @endif
         </a>
-    </div>
-</div>
+    </x-slot:actions>
+</x-portal.page-header>
 
-<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-6 mb-6">
-    <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2.5">
-        <i class="fas fa-store" style="color: {{ $primary }}"></i>
-        <span>Loja e Serviços Online</span>
-    </h1>
-    <p class="text-sm text-gray-500 mt-1">Adicione produtos e serviços ao carrinho e pague facilmente por PIX.</p>
-
-    <form method="GET" action="{{ route('portal.store.index') }}" class="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <input type="text" name="q" value="{{ $search }}" placeholder="Buscar produto ou serviço..."
-               class="sm:col-span-2 rounded-xl border border-gray-300 px-3.5 py-2 text-sm">
+<section class="portal-card p-5 mb-6 portal-fade-in" aria-label="Buscar na loja">
+    <form method="GET" action="{{ route('portal.store.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <label for="store-search-input" class="sr-only">Buscar produto ou serviço</label>
+        <input id="store-search-input" type="text" name="q" value="{{ $search }}" placeholder="Buscar produto ou serviço..."
+               class="portal-input sm:col-span-2 min-h-[44px]">
 
         @if($pets->isNotEmpty())
-            <select name="pet_id" class="rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white" onchange="this.form.submit()">
+            <label for="store-pet-select" class="sr-only">Selecionar pet para preços e serviços</label>
+            <select id="store-pet-select" name="pet_id" class="portal-input min-h-[44px]" onchange="this.form.submit()">
                 @foreach($pets as $p)
                     <option value="{{ $p->id }}" {{ $selectedPet && $selectedPet->id === $p->id ? 'selected' : '' }}>
                         Pet: {{ $p->name }}
@@ -44,71 +41,78 @@
             </select>
         @endif
 
-        <button type="submit" class="px-4 py-2 rounded-xl text-white text-sm font-semibold" style="background: {{ $primary }}">
-            <i class="fas fa-search mr-1"></i> Buscar
+        <button type="submit" class="portal-btn portal-btn-primary text-sm">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <span>Buscar</span>
         </button>
     </form>
-</div>
+</section>
 
 @if($products->isNotEmpty())
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3 flex items-center gap-2">
-        <i class="fas fa-box-open"></i> Produtos Disponíveis ({{ $products->count() }})
+    <h2 class="portal-kicker mb-3.5">
+        <i class="fas fa-box-open" aria-hidden="true"></i>
+        Produtos Disponíveis ({{ $products->count() }})
     </h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         @foreach($products as $prod)
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col justify-between">
+            <article class="portal-card portal-card--interactive p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex items-start justify-between gap-2">
-                        <span class="px-2 py-0.5 rounded-full bg-gray-100 text-xs text-gray-600">{{ $prod['category_name'] }}</span>
-                        <span class="text-xs text-green-700 font-medium">Estoque: {{ rtrim(rtrim(number_format($prod['available_stock'], 3, ',', '.'), '0'), ',') }} {{ $prod['unit'] }}</span>
+                        <x-portal.status-badge tone="neutral">{{ $prod['category_name'] }}</x-portal.status-badge>
+                        <span class="text-xs font-semibold text-[#1E4D3B] portal-tabular">
+                            Estoque: {{ rtrim(rtrim(number_format($prod['available_stock'], 3, ',', '.'), '0'), ',') }} {{ $prod['unit'] }}
+                        </span>
                     </div>
-                    <h3 class="text-base font-bold text-gray-800 mt-2">{{ $prod['name'] }}</h3>
+                    <h3 class="portal-display text-lg font-semibold text-[#163026] mt-3">{{ $prod['name'] }}</h3>
                     @if(!empty($prod['description']))
-                        <p class="text-xs text-gray-500 mt-1 line-clamp-2">{{ $prod['description'] }}</p>
+                        <p class="text-xs text-[#5C6760] mt-1.5 line-clamp-2 leading-relaxed">{{ $prod['description'] }}</p>
                     @endif
-                    <p class="text-xl font-bold mt-3" style="color: {{ $primary }}">
+                    <p class="portal-display text-2xl font-semibold text-[#163026] mt-3 portal-tabular">
                         R$ {{ number_format($prod['unit_price'], 2, ',', '.') }}
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('portal.cart.add') }}" class="mt-4 pt-3 border-t border-gray-100 flex items-center gap-2">
+                <form method="POST" action="{{ route('portal.cart.add') }}" class="mt-4 pt-3.5 border-t border-[#E4DCCE] flex items-center gap-2">
                     @csrf
                     <input type="hidden" name="item_type" value="product">
                     <input type="hidden" name="product_id" value="{{ $prod['id'] }}">
-                    <input type="number" name="quantity" value="1" min="1" max="{{ (int) max(1, floor($prod['available_stock'])) }}"
-                           class="w-20 rounded-xl border border-gray-300 px-2.5 py-2 text-sm text-center">
-                    <button type="submit" class="flex-1 py-2 px-3 rounded-xl text-white text-xs font-semibold hover:opacity-95" style="background: {{ $primary }}">
-                        <i class="fas fa-cart-plus mr-1"></i> Adicionar
+                    <label for="qty-prod-{{ $prod['id'] }}" class="sr-only">Quantidade de {{ $prod['name'] }}</label>
+                    <input id="qty-prod-{{ $prod['id'] }}" type="number" name="quantity" value="1" min="1" max="{{ (int) max(1, floor($prod['available_stock'])) }}"
+                           class="portal-input w-20 text-center min-h-[44px] px-2">
+                    <button type="submit" class="portal-btn portal-btn-primary flex-1 text-xs min-h-[44px]">
+                        <i class="fas fa-cart-plus" aria-hidden="true"></i>
+                        <span>Adicionar</span>
                     </button>
                 </form>
-            </div>
+            </article>
         @endforeach
     </div>
 @endif
 
 @if($services->isNotEmpty())
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3 flex items-center gap-2">
-        <i class="fas fa-cut"></i> Serviços com Agendamento ({{ $services->count() }})
+    <h2 class="portal-kicker mb-3.5">
+        <i class="fas fa-cut" aria-hidden="true"></i>
+        Serviços com Agendamento ({{ $services->count() }})
     </h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         @foreach($services as $svc)
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col justify-between">
+            <article class="portal-card p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex items-start justify-between gap-2">
-                        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-xs text-blue-700">{{ $svc['category_name'] }}</span>
-                        <span class="text-xs text-gray-500">{{ $svc['duration_minutes'] }} min</span>
+                        <x-portal.status-badge tone="info">{{ $svc['category_name'] }}</x-portal.status-badge>
+                        <span class="text-xs font-semibold text-[#5C6760] portal-tabular">{{ $svc['duration_minutes'] }} min</span>
                     </div>
-                    <h3 class="text-base font-bold text-gray-800 mt-2">{{ $svc['name'] }}</h3>
+                    <h3 class="portal-display text-lg font-semibold text-[#163026] mt-3">{{ $svc['name'] }}</h3>
                     @if(!empty($svc['description']))
-                        <p class="text-xs text-gray-500 mt-1">{{ $svc['description'] }}</p>
+                        <p class="text-xs text-[#5C6760] mt-1.5 leading-relaxed">{{ $svc['description'] }}</p>
                     @endif
-                    <p class="text-xl font-bold mt-2" style="color: {{ $primary }}">
+                    <p class="portal-display text-2xl font-semibold text-[#163026] mt-3 portal-tabular">
                         R$ {{ number_format($svc['unit_price'], 2, ',', '.') }}
                     </p>
                 </div>
 
                 @if($selectedPet && $branches->isNotEmpty())
-                    <form method="POST" action="{{ route('portal.cart.add') }}" class="mt-4 pt-3 border-t border-gray-100 space-y-2.5 service-booking-form"
+                    <form method="POST" action="{{ route('portal.cart.add') }}" class="mt-4 pt-3.5 border-t border-[#E4DCCE] space-y-2.5 service-booking-form"
                           data-service-id="{{ $svc['id'] }}" data-branch-id="{{ $branches->first()->id }}">
                         @csrf
                         <input type="hidden" name="item_type" value="service">
@@ -116,26 +120,28 @@
                         <input type="hidden" name="pet_id" value="{{ $selectedPet->id }}">
                         <div class="grid grid-cols-2 gap-2">
                             <input type="date" name="scheduled_date" required min="{{ today()->toDateString() }}"
-                                   class="rounded-xl border border-gray-300 px-2.5 py-2 text-xs svc-date">
-                            <select name="scheduled_time" required class="rounded-xl border border-gray-300 px-2.5 py-2 text-xs bg-white svc-time">
+                                   class="portal-input text-xs min-h-[44px] px-2.5 svc-date" aria-label="Data para {{ $svc['name'] }}">
+                            <select name="scheduled_time" required class="portal-input text-xs min-h-[44px] px-2.5 svc-time" aria-label="Horário para {{ $svc['name'] }}">
                                 <option value="">Data primeiro</option>
                             </select>
                         </div>
-                        <button type="submit" class="w-full py-2 px-3 rounded-xl text-white text-xs font-semibold hover:opacity-95" style="background: {{ $primary }}">
-                            <i class="fas fa-calendar-plus mr-1"></i> Agendar e Adicionar ao Carrinho
+                        <button type="submit" class="portal-btn portal-btn-primary w-full text-xs min-h-[44px]">
+                            <i class="fas fa-calendar-plus" aria-hidden="true"></i>
+                            <span>Agendar e Adicionar ao Carrinho</span>
                         </button>
                     </form>
                 @endif
-            </div>
+            </article>
         @endforeach
     </div>
 @endif
 
 @if($products->isEmpty() && $services->isEmpty())
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center">
-        <i class="fas fa-store-slash text-4xl text-gray-300 mb-3"></i>
-        <p class="text-gray-600 font-medium">Nenhum produto ou serviço disponível na loja online no momento.</p>
-    </div>
+    <x-portal.empty-state
+        icon="fa-store-slash"
+        title="Nenhum item disponível no momento"
+        description="Nenhum produto ou serviço disponível na loja online no momento."
+    />
 @endif
 @endsection
 

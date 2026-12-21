@@ -58,7 +58,7 @@ class PortalConsolidationTest extends TestCase
             'branch_id' => $this->branch->id,
             'type' => 'consultation',
             'date' => today()->addDays(2)->toDateString(),
-            'time' => '10:30:00',
+            'time' => '10:30',
             'status' => 'confirmed',
             'reason' => 'Consulta de rotina',
         ]);

@@ -76,6 +76,17 @@
         .main-sidebar.sidebar-dark-primary {
             background: var(--sidebar-bg, #051c12) !important;
         }
+        .main-header.navbar-light .navbar-nav .nav-link {
+            color: #374151 !important;
+        }
+        .main-header.navbar-light .navbar-nav .nav-link:hover,
+        .main-header.navbar-light .navbar-nav .nav-link:focus {
+            color: #111827 !important;
+        }
+        .main-sidebar.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link,
+        .main-sidebar.sidebar-dark-primary .nav-sidebar > .nav-item.has-treeview > .nav-treeview > .nav-item > .nav-link {
+            color: rgba(255, 255, 255, 0.92);
+        }
         /* ===== MELHORIA VISUAL DO MENU LATERAL (5 CAMADAS + CORES SUTIS POR GRUPO) ===== */
         .main-sidebar .nav-sidebar {
             padding-bottom: 1.5rem;
@@ -277,9 +288,9 @@
             position: absolute;
             right: 8px;
             font-size: 0.65rem;
-            color: rgba(255, 255, 255, 0.45);
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             border-radius: 4px;
             padding: 1px 5px;
             pointer-events: none;
@@ -369,15 +380,36 @@
 
         .btn-secondary, .btn-secondary:hover, .btn-secondary:active, .btn-secondary:focus,
         .btn-secondary.disabled, .btn-secondary:disabled,
-        .bg-secondary, .badge-secondary, .alert-secondary,
-        .btn-outline-secondary {
-            background-color: var(--brand-secondary, #9aaa7e) !important;
-            border-color: var(--brand-secondary, #9aaa7e) !important;
+        .bg-secondary, .badge-secondary, .alert-secondary {
+            background-color: #495057 !important;
+            border-color: #495057 !important;
+            color: #ffffff !important;
         }
-        .btn-outline-secondary:hover {
-            background-color: var(--brand-secondary, #9aaa7e) !important;
-            border-color: var(--brand-secondary, #9aaa7e) !important;
-            color: #fff !important;
+        .btn-outline-secondary {
+            background-color: transparent !important;
+            border-color: #495057 !important;
+            color: #374151 !important;
+        }
+        .btn-outline-secondary:hover,
+        .btn-outline-secondary:focus,
+        .btn-outline-secondary:active {
+            background-color: #495057 !important;
+            border-color: #495057 !important;
+            color: #ffffff !important;
+        }
+        .bg-teal, .btn-teal {
+            background-color: #0d6e52 !important;
+            border-color: #0b5d45 !important;
+            color: #ffffff !important;
+        }
+        .page-link {
+            color: #1b4332 !important;
+        }
+        .page-item.disabled .page-link {
+            color: #4b5563 !important;
+        }
+        code {
+            color: #9f1251 !important;
         }
 
         .btn-primary, .btn-primary:hover, .btn-primary:active, .btn-primary:focus,
@@ -403,6 +435,24 @@
         }
         .text-primary, a.text-primary:hover, a.text-primary:focus {
             color: var(--brand-primary, #455e36) !important;
+        }
+        .bg-info, .badge-info, .btn-info {
+            background-color: #0c6b7a !important;
+            border-color: #0c6b7a !important;
+            color: #ffffff !important;
+        }
+        .btn-success, .badge-success, .bg-success {
+            background-color: #1e6b34 !important;
+            border-color: #1e6b34 !important;
+            color: #ffffff !important;
+        }
+        .btn-danger, .badge-danger, .bg-danger {
+            background-color: #b91c1c !important;
+            border-color: #b91c1c !important;
+            color: #ffffff !important;
+        }
+        .text-muted, .main-footer, .main-footer strong {
+            color: #495057 !important;
         }
         a {
             color: var(--brand-primary, #455e36);
@@ -487,7 +537,7 @@
         <nav class="main-header navbar navbar-expand navbar-white navbar-light">
             <ul class="navbar-nav">
                 <li class="nav-item">
-                    <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+                    <a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Alternar menu lateral" title="Alternar menu lateral"><i class="fas fa-bars" aria-hidden="true"></i></a>
                 </li>
             </ul>
             <ul class="navbar-nav ml-auto">
@@ -615,8 +665,8 @@
                     </div>
                     <div class="sidebar-quick-search-results" id="sidebarQuickSearchResults" role="listbox"></div>
                 </div>
-                <nav class="mt-2">
-                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="true">
+                <nav class="mt-2" aria-label="Menu principal">
+                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" data-accordion="true">
                         <li class="nav-item">
                             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-tachometer-alt"></i>

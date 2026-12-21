@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#163026">
+  <title>Amigo Bicho — Clínica Veterinária &amp; Pet Shop | Protótipo Site Institucional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="design-tokens.css">
+  <style>
+    /* Hero editorial */
+    .hero {
+      padding: 28px 0 56px;
+    }
+    @media (min-width: 960px) {
+      .hero { padding: 48px 0 80px; }
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (min-width: 960px) {
+      .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 56px; }
+    }
+    .hero-title {
+      font-family: var(--ab-font-display);
+      font-size: clamp(2.1rem, 4.5vw, 3.35rem);
+      line-height: 1.1;
+      color: var(--ab-forest-900);
+      margin: 16px 0 18px;
+      font-weight: 500;
+    }
+    .hero-title em {
+      font-style: italic;
+      color: var(--ab-forest-700);
+    }
+    .hero-lead {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ab-ink-500);
+      max-width: 52ch;
+      margin: 0 0 28px;
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      padding-top: 24px;
+      border-top: 1px solid var(--ab-sand-200);
+    }
+    .hero-metric-val {
+      font-family: var(--ab-font-display);
+      font-size: 26px;
+      color: var(--ab-forest-900);
+      line-height: 1.1;
+    }
+    .hero-metric-lbl {
+      font-size: 12.5px;
+      color: var(--ab-ink-500);
+      margin-top: 4px;
+    }
+    .hero-media-wrap {
+      position: relative;
+    }
+    .hero-photo {
+      border-radius: var(--ab-radius-xl);
+      overflow: hidden;
+      border: 1px solid var(--ab-sand-200);
+      box-shadow: var(--ab-shadow-lg);
+      aspect-ratio: 16 / 11;
+      background: var(--ab-sand-100);
+    }
+    .hero-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .hero-float-card {
+      position: relative;
+      margin-top: -28px;
+      margin-left: 16px;
+      margin-right: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--ab-sand-200);
+      border-radius: var(--ab-radius-md);
+      padding: 14px 18px;
+      box-shadow: var(--ab-shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    @media (min-width: 768px) {
+      .hero-float-card {
+        position: absolute;
+        left: -24px;
+        bottom: 24px;
+        margin: 0;
+        max-width: 340px;
+      }
+    }
+
+    /* Seções */
+    .section { padding: 56px 0; }
+    @media (min-width: 960px) { .section { padding: 80px 0; } }
+    .section-sand { background: var(--ab-sand-100); border-top: 1px solid var(--ab-sand-200); border-bottom: 1px solid var(--ab-sand-200); }
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 36px;
+      max-width: 660px;
+    }
+    .section-title {
+      font-family: var(--ab-font-display);
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.18;
+      color: var(--ab-forest-900);
+      margin: 0;
+    }
+    .section-sub {
+      color: var(--ab-ink-500);
+      font-size: 15.5px;
+      margin: 0;
+    }
+
+    /* Serviços Grid */
+    .services-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 640px) { .services-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .services-grid { grid-template-columns: repeat(4, 1fr); } }
+    .service-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--ab-sage-100);
+      color: var(--ab-forest-700);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .service-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: var(--ab-forest-900);
+    }
+    .service-card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--ab-ink-500);
+      line-height: 1.55;
+    }
+    .service-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ab-forest-700);
+    }
+
+    /* Clínica + Equipe */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (min-width: 960px) {
+      .split-grid { grid-template-columns: 1fr 1.1fr; gap: 56px; }
+    }
+    .media-card {
+      border-radius: var(--ab-radius-xl);
+      overflow: hidden;
+      border: 1px solid var(--ab-sand-200);
+      box-shadow: var(--ab-shadow-md);
+      aspect-ratio: 4 / 3;
+    }
+    .media-card img { width: 100%; height: 100%; object-fit: cover; }
+
+    .vet-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .vet-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--ab-white);
+      border: 1px solid var(--ab-sand-200);
+      border-radius: var(--ab-radius-md);
+    }
+    .vet-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--ab-forest-700);
+      color: var(--ab-cream-50);
+      font-family: var(--ab-font-display);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Banner ecossistema integrado */
+    .eco-banner {
+      background: linear-gradient(135deg, var(--ab-forest-900) 0%, var(--ab-forest-700) 100%);
+      color: var(--ab-cream-50);
+      border-radius: var(--ab-radius-xl);
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: center;
+      box-shadow: var(--ab-shadow-lg);
+    }
+    @media (min-width: 960px) {
+      .eco-banner { grid-template-columns: 1.25fr 0.95fr; padding: 48px 52px; }
+    }
+    .eco-features {
+      display: grid;
+      gap: 12px;
+      margin: 20px 0 26px;
+    }
+    .eco-feature-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14.5px;
+      color: rgba(250, 248, 244, 0.9);
+    }
+    .eco-pill-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(212, 162, 83, 0.22);
+      color: var(--ab-amber-400);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Contato & Agendamento */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    @media (min-width: 960px) {
+      .contact-grid { grid-template-columns: 0.95fr 1.15fr; gap: 36px; }
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .form-grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ab-sand-200);
+    }
+    .info-item:last-child { border-bottom: none; }
+    .info-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--ab-sage-100);
+      color: var(--ab-forest-700);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Barra de Navegação entre Protótipos da Fase 2 -->
+  <div class="proto-bar" role="region" aria-label="Navegação de Protótipos Fase 2">
+    <div class="proto-bar-inner">
+      <span class="proto-pill">● Fase 2 — Protótipo Interativo</span>
+      <div class="proto-bar-links">
+        <a href="design-system.html" class="proto-bar-link">Design System</a>
+        <a href="site-institucional.html" class="proto-bar-link active">A. Site Institucional</a>
+        <a href="loja-virtual.html" class="proto-bar-link">B. Loja Virtual</a>
+        <a href="portal-tutor.html" class="proto-bar-link">C. Portal do Tutor</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar Institucional -->
+  <header class="ab-navbar">
+    <div class="ab-container ab-navbar-inner">
+      <a href="site-institucional.html" class="ab-brand">
+        <span class="ab-brand-mark">
+          <img src="assets/logo-amigobicho.png" alt="Logo Amigo Bicho">
+        </span>
+        <span class="ab-brand-text">
+          <span class="ab-brand-name">Amigo Bicho</span>
+          <span class="ab-brand-sub">Clínica Veterinária &amp; Pet Shop</span>
+        </span>
+      </a>
+
+      <nav class="ab-nav-links" aria-label="Menu principal">
+        <a href="#inicio" class="ab-nav-link active">Início</a>
+        <a href="#servicos" class="ab-nav-link">Serviços</a>
+        <a href="#clinica" class="ab-nav-link">A Clínica</a>
+        <a href="loja-virtual.html" class="ab-nav-link">Loja Virtual</a>
+        <a href="#contato" class="ab-nav-link">Contato</a>
+      </nav>
+
+      <div class="ab-nav-actions">
+        <a href="portal-tutor.html" class="ab-btn ab-btn-secondary ab-btn-sm hide-mobile">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Portal do Tutor
+        </a>
+        <a href="#contato" class="ab-btn ab-btn-primary ab-btn-sm">
+          Agendar
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="ab-container hero-grid">
+        <div>
+          <span class="ab-eyebrow">Medicina Veterinária com Acolhimento</span>
+          <h1 class="hero-title">
+            Cuidado clínico de excelência para quem faz parte da <em>sua família</em>.
+          </h1>
+          <p class="hero-lead">
+            Consultas veterinárias, vacinação com controle automático de doses, exames laboratoriais com laudo digital e spa botânico — tudo conectado ao seu Portal do Tutor via WhatsApp.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#contato" class="ab-btn ab-btn-primary ab-btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Agendar Consulta
+            </a>
+            <a href="loja-virtual.html" class="ab-btn ab-btn-secondary ab-btn-lg">
+              Explorar Loja Virtual
+            </a>
+          </div>
+
+          <div class="hero-metrics">
+            <div>
+              <div class="hero-metric-val tabular">100%</div>
+              <div class="hero-metric-lbl">Prontuário digital e exames em PDF</div>
+            </div>
+            <div>
+              <div class="hero-metric-val tabular">OTP</div>
+              <div class="hero-metric-lbl">Acesso seguro sem senha pelo WhatsApp</div>
+            </div>
+            <div>
+              <div class="hero-metric-val tabular">PIX</div>
+              <div class="hero-metric-lbl">Produtos e banho com reserva imediata</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-media-wrap">
+          <div class="hero-photo">
+            <img src="assets/hero-clinic.jpg" alt="Médica veterinária examinando golden retriever em consultório iluminado do Amigo Bicho">
+          </div>
+          <div class="hero-float-card">
+            <div>
+              <span class="ab-badge ab-badge-success ab-badge-dot">Atendimento Hoje</span>
+              <div style="font-weight:600; color: var(--ab-forest-900); margin-top:6px; font-size:14px;">Próximos horários disponíveis</div>
+              <div style="font-size:12.5px; color: var(--ab-ink-500);">Seg a Sex · 08h às 18h · Sáb até 12h</div>
+            </div>
+            <a href="portal-tutor.html" class="ab-btn ab-btn-primary ab-btn-sm">Portal</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Serviços -->
+    <section id="servicos" class="section section-sand">
+      <div class="ab-container">
+        <div class="section-head">
+          <span class="ab-eyebrow">Serviços Especializados</span>
+          <h2 class="section-title">Atenção completa em cada fase da vida do seu pet</h2>
+          <p class="section-sub">Protocolos clínicos rigorosos combinados a um ambiente tranquilo, pensado para reduzir o estresse de cães e gatos.</p>
+        </div>
+
+        <div class="services-grid">
+          <article class="ab-card ab-card-hover ab-card-pad service-card">
+            <div class="service-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+            </div>
+            <h3>Clínica Geral &amp; Preventiva</h3>
+            <p>Consultas detalhadas, check-ups geriátricos, certificação sanitária nacional/internacional e acompanhamento contínuo.</p>
+            <a href="#contato" class="service-link">Agendar consulta →</a>
+          </article>
+
+          <article class="ab-card ab-card-hover ab-card-pad service-card">
+            <div class="service-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>
+            </div>
+            <h3>Vacinação &amp; Imunização</h3>
+            <p>Vacinas importadas com rastreabilidade de lote, calendário automático de reforços e lembretes inteligentes pelo WhatsApp.</p>
+            <a href="portal-tutor.html" class="service-link">Ver carteira digital →</a>
+          </article>
+
+          <article class="ab-card ab-card-hover ab-card-pad service-card">
+            <div class="service-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>Exames &amp; Laudos em PDF</h3>
+            <p>Coleta laboratorial, exames de imagem e histórico digital completo liberado pelo veterinário diretamente no Portal do Tutor.</p>
+            <a href="portal-tutor.html" class="service-link">Acessar resultados →</a>
+          </article>
+
+          <article class="ab-card ab-card-hover ab-card-pad service-card">
+            <div class="service-icon" style="background: var(--ab-terracotta-100); color: var(--ab-terracotta-700);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <h3>Banho &amp; Tosa Botânico</h3>
+            <p>Cosmética suave hipoalergênica, secagem silenciosa e agendamento online por porte com confirmação imediata.</p>
+            <a href="loja-virtual.html" class="service-link" style="color: var(--ab-terracotta-700);">Reservar horário →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Apresentação da Clínica & Corpo Clínico -->
+    <section id="clinica" class="section">
+      <div class="ab-container split-grid">
+        <div class="media-card">
+          <img src="assets/pet-spa.jpg" alt="Cão recém banhado enrolado em toalha de linho areia no estúdio botânico do Amigo Bicho">
+        </div>
+
+        <div>
+          <span class="ab-eyebrow">Sobre o Amigo Bicho</span>
+          <h2 class="section-title" style="margin: 12px 0 16px;">Um espaço calmo, transparente e feito para durar</h2>
+          <p style="color: var(--ab-ink-500); margin: 0 0 16px;">
+            Acreditamos que cada visita ao veterinário deve transmitir serenidade. Unimos medicina baseada em evidências, manejo livre de medo e tecnologia discreta para manter o tutor informado com clareza em cada decisão clínica.
+          </p>
+          <p style="color: var(--ab-ink-500); margin: 0;">
+            Cada exame, receita e certificado sanitário emitido pela nossa equipe fica organizado cronologicamente na ficha do animal — protegido por privacidade rigorosa e disponível sob publicação expressa da veterinária responsável.
+          </p>
+
+          <div class="vet-list">
+            <div class="vet-card">
+              <div class="vet-avatar">JN</div>
+              <div>
+                <div style="font-weight:700; color: var(--ab-forest-900);">Dra. Joelma Scarabelli Neves</div>
+                <div style="font-size:13px; color: var(--ab-ink-500);">Médica Veterinária · Clínica Geral &amp; Medicina Preventiva</div>
+              </div>
+            </div>
+            <div class="vet-card">
+              <div class="vet-avatar" style="background: var(--ab-sage-500);">DH</div>
+              <div>
+                <div style="font-weight:700; color: var(--ab-forest-900);">Dra. Danieli Cristiane Martins Hafemann</div>
+                <div style="font-size:13px; color: var(--ab-ink-500);">Médica Veterinária · CRMV 10554</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ecossistema Integrado: Loja + Portal do Tutor -->
+    <section class="section" style="padding-top: 0;">
+      <div class="ab-container">
+        <div class="eco-banner">
+          <div>
+            <span class="ab-badge" style="background: rgba(212,162,83,0.18); color: var(--ab-amber-400); border-color: rgba(212,162,83,0.35);">
+              Experiência Integrada
+            </span>
+            <h2 class="font-display" style="font-size: clamp(1.6rem, 3vw, 2.25rem); margin: 14px 0 12px; color: #fff;">
+              Loja Virtual e Portal do Tutor conectados ao prontuário
+            </h2>
+            <p style="color: rgba(250,248,244,0.82); margin: 0; max-width: 54ch;">
+              Compre rações terapêuticas, preventivos e agende banho e tosa com pagamento via PIX — ou acompanhe vacinas, exames em PDF e consultas entrando apenas com seu código no WhatsApp.
+            </p>
+            <div class="eco-features">
+              <div class="eco-feature-item">
+                <span class="eco-pill-check">✓</span>
+                <span>Acesso exclusivo por código OTP no WhatsApp (sem senhas para decorar)</span>
+              </div>
+              <div class="eco-feature-item">
+                <span class="eco-pill-check">✓</span>
+                <span>Carrinho misto com produtos e agendamento de serviços na mesma fatura PIX</span>
+              </div>
+              <div class="eco-feature-item">
+                <span class="eco-pill-check">✓</span>
+                <span>Retirada rápida na clínica ou entrega com conferência pela nossa equipe</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:12px;">
+              <a href="loja-virtual.html" class="ab-btn ab-btn-lg" style="background: var(--ab-sand-100); color: var(--ab-forest-900);">
+                Abrir Loja Virtual
+              </a>
+              <a href="portal-tutor.html" class="ab-btn ab-btn-lg" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.28);">
+                Entrar no Portal do Tutor
+              </a>
+            </div>
+          </div>
+          <div style="border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); aspect-ratio: 4/3;">
+            <img src="assets/store-editorial.jpg" alt="Curadoria de produtos veterinários e cosmética botânica do Amigo Bicho" style="width:100%; height:100%; object-fit:cover;">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contato e Agendamento -->
+    <section id="contato" class="section section-sand">
+      <div class="ab-container">
+        <div class="section-head">
+          <span class="ab-eyebrow">Contato &amp; Agendamento</span>
+          <h2 class="section-title">Fale com a nossa equipe ou solicite seu horário</h2>
+          <p class="section-sub">Já é cliente? Use o Portal do Tutor para escolher horários em tempo real. Primeiro contato? Preencha abaixo e retornamos pelo WhatsApp.</p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="ab-card ab-card-pad">
+            <h3 style="margin:0 0 8px; color: var(--ab-forest-900); font-size:18px;">Unidade Principal</h3>
+            <p style="margin:0 0 14px; font-size:14px; color: var(--ab-ink-500);">Estacionamento próprio e recepção acolhedora para cães e gatos.</p>
+
+            <div class="info-item">
+              <div class="info-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px;">Endereço</div>
+                <div style="font-size:13.5px; color: var(--ab-ink-500);">Centro · Atendimento presencial e retirada de pedidos online</div>
+              </div>
+            </div>
+
+            <div class="info-item">
+              <div class="info-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px;">Horário de Funcionamento</div>
+                <div style="font-size:13.5px; color: var(--ab-ink-500);">Segunda a Sexta: 08:00 às 18:00<br>Sábados: 08:00 às 12:00</div>
+              </div>
+            </div>
+
+            <div class="info-item">
+              <div class="info-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:600; color: var(--ab-forest-900); font-size:14px;">WhatsApp Oficial</div>
+                <div style="font-size:13.5px; color: var(--ab-ink-500);">Atendimento, lembretes e código de acesso do Portal</div>
+              </div>
+            </div>
+          </div>
+
+          <form class="ab-card ab-card-pad" id="quick-booking-form" onsubmit="handleBooking(event)">
+            <h3 style="margin:0 0 16px; color: var(--ab-forest-900); font-size:18px;">Solicitar Agendamento</h3>
+            <div class="form-grid-2" style="margin-bottom:14px;">
+              <div>
+                <label class="ab-label" for="b-name">Seu nome</label>
+                <input id="b-name" class="ab-input" type="text" placeholder="Ex.: Maria Oliveira" required>
+              </div>
+              <div>
+                <label class="ab-label" for="b-phone">WhatsApp</label>
+                <input id="b-phone" class="ab-input" type="tel" placeholder="(44) 99999-0000" required>
+              </div>
+            </div>
+            <div class="form-grid-2" style="margin-bottom:14px;">
+              <div>
+                <label class="ab-label" for="b-pet">Nome e espécie do pet</label>
+                <input id="b-pet" class="ab-input" type="text" placeholder="Ex.: Thor (Cão)" required>
+              </div>
+              <div>
+                <label class="ab-label" for="b-service">Serviço desejado</label>
+                <select id="b-service" class="ab-select">
+                  <option>Consulta Clínica</option>
+                  <option>Vacinação / Reforço</option>
+                  <option>Banho &amp; Tosa Botânico</option>
+                  <option>Exames / Check-up</option>
+                  <option>Certificado Sanitário de Viagem</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-bottom:18px;">
+              <label class="ab-label" for="b-notes">Observações (opcional)</label>
+              <textarea id="b-notes" class="ab-textarea" placeholder="Conte-nos a preferência de turno ou motivo da visita..."></textarea>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+              <button type="submit" class="ab-btn ab-btn-primary ab-btn-lg">Enviar Solicitação</button>
+              <a href="portal-tutor.html" style="font-size:13.5px; font-weight:600; color: var(--ab-forest-700);">Já tenho cadastro → Agendar no Portal</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ab-footer">
+    <div class="ab-container">
+      <div class="ab-footer-grid">
+        <div>
+          <div class="ab-brand" style="margin-bottom:14px;">
+            <span class="ab-brand-mark"><img src="assets/logo-amigobicho.png" alt="Amigo Bicho"></span>
+            <span class="ab-brand-text">
+              <span class="ab-brand-name" style="color:#fff;">Amigo Bicho</span>
+              <span class="ab-brand-sub" style="color: rgba(250,248,244,0.65);">Clínica Veterinária &amp; Pet Shop</span>
+            </span>
+          </div>
+          <p style="font-size:14px; max-width:34ch; margin:0; color: rgba(250,248,244,0.72);">
+            Medicina veterinária acolhedora, farmácia confiável e acompanhamento digital seguro para o bem-estar do seu pet.
+          </p>
+        </div>
+        <div>
+          <h4>Navegação</h4>
+          <ul>
+            <li><a href="#inicio">Página Inicial</a></li>
+            <li><a href="#servicos">Serviços Clínicos</a></li>
+            <li><a href="#clinica">Corpo Clínico</a></li>
+            <li><a href="#contato">Contato</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Experiência Digital</h4>
+          <ul>
+            <li><a href="loja-virtual.html">Loja Virtual Pública</a></li>
+            <li><a href="portal-tutor.html">Portal do Tutor (OTP)</a></li>
+            <li><a href="design-system.html">Design System (Fase 2)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Acesso Interno</h4>
+          <ul>
+            <li><a href="#contato" onclick="showToast('No sistema real, este link abre o login restrito da equipe (/login).'); return false;">Área da Equipe</a></li>
+            <li><a href="#contato" onclick="showToast('Privacidade clínica garantida conforme LGPD (Fase 1).'); return false;">Política de Privacidade</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="ab-footer-bottom">
+        <span>© 2026 Amigo Bicho — Clínica Veterinária e Pet Shop. Protótipo Fase 2.</span>
+        <span>Paleta Proposta: Verde Floresta · Sálvia · Linho · Areia · Terracota</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bottom Navigation Mobile -->
+  <nav class="ab-bottom-nav" aria-label="Navegação mobile">
+    <a href="site-institucional.html" class="ab-bottom-nav-item active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Início</span>
+    </a>
+    <a href="#servicos" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Serviços</span>
+    </a>
+    <a href="loja-virtual.html" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+      <span>Loja</span>
+    </a>
+    <a href="portal-tutor.html" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Portal</span>
+    </a>
+    <a href="#contato" class="ab-bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Agendar</span>
+    </a>
+  </nav>
+
+  <div id="toast" class="ab-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+    function handleBooking(e) {
+      e.preventDefault();
+      const pet = document.getElementById('b-pet').value || 'seu pet';
+      showToast(`Solicitação recebida para ${pet}! No sistema real, enviamos confirmação pelo WhatsApp.`);
+      e.target.reset();
+    }
+  </script>
+</body>
+</html>

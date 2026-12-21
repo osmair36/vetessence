@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163026">
+  <title>Design System — Amigo Bicho | Fase 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="design-tokens.css">
+  <style>
+    .ds-header {
+      padding: 40px 0 32px;
+      border-bottom: 1px solid var(--ab-sand-200);
+      background: linear-gradient(180deg, var(--ab-sand-100) 0%, var(--ab-cream-50) 100%);
+    }
+    .ds-section {
+      padding: 40px 0;
+      border-bottom: 1px solid var(--ab-sand-200);
+    }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 14px;
+    }
+    .swatch {
+      background: var(--ab-white);
+      border: 1px solid var(--ab-sand-200);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .swatch-color {
+      height: 76px;
+      border-bottom: 1px solid rgba(22, 48, 38, 0.08);
+    }
+    .swatch-info {
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .proto-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    @media (min-width: 768px) { .proto-cards { grid-template-columns: repeat(3, 1fr); } }
+    .comp-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <div class="proto-bar-inner">
+      <span class="proto-pill">● Fase 2 — Design System &amp; Hub de Protótipos</span>
+      <div class="proto-bar-links">
+        <a href="design-system.html" class="proto-bar-link active">Design System</a>
+        <a href="site-institucional.html" class="proto-bar-link">A. Site Institucional</a>
+        <a href="loja-virtual.html" class="proto-bar-link">B. Loja Virtual</a>
+        <a href="portal-tutor.html" class="proto-bar-link">C. Portal do Tutor</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="ds-header">
+    <div class="ab-container">
+      <div class="ab-brand" style="margin-bottom:18px;">
+        <span class="ab-brand-mark"><img src="assets/logo-amigobicho.png" alt="Logo Amigo Bicho"></span>
+        <span class="ab-brand-text">
+          <span class="ab-brand-name">Amigo Bicho — Design System</span>
+          <span class="ab-brand-sub">Proposta Visual Fase 2 · Cuidado Botânico &amp; Precisão Clínica</span>
+        </span>
+      </div>
+      <h1 class="font-display" style="font-size: clamp(2rem, 4vw, 2.85rem); margin: 0 0 10px; color: var(--ab-forest-900); line-height:1.15;">
+        Sistema visual compartilhado para Site, Loja e Portal do Tutor
+      </h1>
+      <p style="margin:0; max-width:66ch; color: var(--ab-ink-500); font-size:15.5px;">
+        Proposta visual elegante, natural, acolhedora e mobile-first construída sobre tokens CSS reutilizáveis — projetada para futura integração direta ao Tailwind/Blade do Laravel 13 sem reescrever o sistema.
+      </p>
+
+      <div class="proto-cards">
+        <a href="site-institucional.html" class="ab-card ab-card-hover ab-card-pad">
+          <span class="ab-badge ab-badge-success">Protótipo A</span>
+          <h2 class="font-display" style="margin:10px 0 6px; font-size:21px; color: var(--ab-forest-900);">Site Institucional</h2>
+          <p style="margin:0 0 14px; font-size:13.5px; color: var(--ab-ink-500);">Página inicial, serviços, apresentação da clínica, corpo clínico e contato/agendamento.</p>
+          <span style="font-weight:700; font-size:13.5px; color: var(--ab-forest-700);">Abrir protótipo →</span>
+        </a>
+        <a href="loja-virtual.html" class="ab-card ab-card-hover ab-card-pad">
+          <span class="ab-badge ab-badge-terra">Protótipo B</span>
+          <h2 class="font-display" style="margin:10px 0 6px; font-size:21px; color: var(--ab-forest-900);">Loja Virtual</h2>
+          <p style="margin:0 0 14px; font-size:13.5px; color: var(--ab-ink-500);">Catálogo público, categorias, busca, modal de detalhe de produto e carrinho interativo com entrega/retirada.</p>
+          <span style="font-weight:700; font-size:13.5px; color: var(--ab-forest-700);">Abrir protótipo →</span>
+        </a>
+        <a href="portal-tutor.html" class="ab-card ab-card-hover ab-card-pad">
+          <span class="ab-badge ab-badge-info">Protótipo C</span>
+          <h2 class="font-display" style="margin:10px 0 6px; font-size:21px; color: var(--ab-forest-900);">Portal do Tutor</h2>
+          <p style="margin:0 0 14px; font-size:13.5px; color: var(--ab-ink-500);">Dashboard, cadastro/listagem de pets, saúde/prontuários/PDFs, consultas, pedidos, notificações e OTP.</p>
+          <span style="font-weight:700; font-size:13.5px; color: var(--ab-forest-700);">Abrir protótipo →</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="ab-container">
+    <section class="ds-section">
+      <span class="ab-eyebrow">01 · Paleta Cromática Proposta</span>
+      <h2 class="font-display" style="font-size:26px; margin:10px 0 20px; color: var(--ab-forest-900);">Verdes Botânicos, Neutros Quentes e Tons Terrosos</h2>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-color" style="background:#163026;"></div><div class="swatch-info"><strong>Verde Floresta 900</strong><br><code>#163026</code> · AAA 14.3:1</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#264E3F;"></div><div class="swatch-info"><strong>Verde Botânico 700</strong><br><code>#264E3F</code> · AAA 9.1:1</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#7C9A88;"></div><div class="swatch-info"><strong>Verde Sálvia 400</strong><br><code>#7C9A88</code> · Acento</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#E8EFEA;"></div><div class="swatch-info"><strong>Névoa Sálvia 100</strong><br><code>#E8EFEA</code> · Superfície</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#FAF8F4;"></div><div class="swatch-info"><strong>Linho Off-White</strong><br><code>#FAF8F4</code> · Base</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#F2ECE1;"></div><div class="swatch-info"><strong>Areia Natural</strong><br><code>#F2ECE1</code> · Seções</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#E4DCCE;"></div><div class="swatch-info"><strong>Pedra Clara</strong><br><code>#E4DCCE</code> · Bordas</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#B86B4B;"></div><div class="swatch-info"><strong>Terracota Suave</strong><br><code>#B86B4B</code> · Destaque</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#D4A253;"></div><div class="swatch-info"><strong>Âmbar Mel</strong><br><code>#D4A253</code> · Elo Logo</div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#232925;"></div><div class="swatch-info"><strong>Grafite Botânico</strong><br><code>#232925</code> · Texto</div></div>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <span class="ab-eyebrow">02 · Tipografia</span>
+      <h2 class="font-display" style="font-size:26px; margin:10px 0 20px; color: var(--ab-forest-900);">Fraunces (Editorial) + Plus Jakarta Sans (Interface &amp; Dados)</h2>
+      <div class="ab-card ab-card-pad" style="display:grid; gap:18px;">
+        <div>
+          <div style="font-size:12px; color: var(--ab-ink-500); font-weight:600; text-transform:uppercase;">Display Hero · Fraunces 500</div>
+          <div class="font-display" style="font-size:36px; color: var(--ab-forest-900); line-height:1.15;">Cuidado clínico de excelência para quem faz parte da sua família.</div>
+        </div>
+        <div>
+          <div style="font-size:12px; color: var(--ab-ink-500); font-weight:600; text-transform:uppercase;">Interface &amp; Dados Tabulares · Plus Jakarta Sans 400 / 600 / 700</div>
+          <p style="margin:6px 0 0; color: var(--ab-ink-800); max-width:65ch;">
+            Consulta agendada para <strong>18/12/2026 às 10:00</strong> · Peso registrado: <strong class="tabular">31,4 kg</strong> · Fatura PIX: <strong class="tabular">R$ 254,40</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-section" style="border-bottom:none;">
+      <span class="ab-eyebrow">03 · Componentes Base</span>
+      <h2 class="font-display" style="font-size:26px; margin:10px 0 20px; color: var(--ab-forest-900);">Botões, Badges Semânticos e Campos (Touch Target ≥ 44–48px)</h2>
+      <div style="display:grid; gap:20px;">
+        <div class="ab-card ab-card-pad">
+          <div class="ab-label" style="margin-bottom:12px;">Botões</div>
+          <div class="comp-row">
+            <button type="button" class="ab-btn ab-btn-primary">Ação Primária</button>
+            <button type="button" class="ab-btn ab-btn-secondary">Secundário Areia</button>
+            <button type="button" class="ab-btn ab-btn-outline">Contorno Botânico</button>
+            <button type="button" class="ab-btn ab-btn-accent">Destaque Terracota</button>
+            <button type="button" class="ab-btn ab-btn-ghost">Ação Discreta</button>
+          </div>
+        </div>
+
+        <div class="ab-card ab-card-pad">
+          <div class="ab-label" style="margin-bottom:12px;">Badges Semânticos Clínicos &amp; Comerciais</div>
+          <div class="comp-row">
+            <span class="ab-badge ab-badge-success ab-badge-dot">Confirmado / PIX Pago</span>
+            <span class="ab-badge ab-badge-warning ab-badge-dot">Aguardando PIX / Reforço</span>
+            <span class="ab-badge ab-badge-danger ab-badge-dot">Vacina Atrasada</span>
+            <span class="ab-badge ab-badge-info ab-badge-dot">Exame PDF Publicado</span>
+            <span class="ab-badge ab-badge-terra">Mais Pedido</span>
+            <span class="ab-badge ab-badge-sand">Retirada na Clínica</span>
+          </div>
+        </div>
+
+        <div class="ab-card ab-card-pad" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px;">
+          <div>
+            <label class="ab-label" for="ds-i1">Campo de texto padrão (48px)</label>
+            <input id="ds-i1" class="ab-input" type="text" placeholder="Ex.: (44) 99999-0000">
+          </div>
+          <div>
+            <label class="ab-label" for="ds-s1">Seleção padrão (48px)</label>
+            <select id="ds-s1" class="ab-select">
+              <option>Consulta Preventiva</option>
+              <option>Banho &amp; Tosa Botânico</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

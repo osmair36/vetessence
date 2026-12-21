@@ -12,7 +12,10 @@ use App\Models\OnlineSlotReservation;
 use App\Models\OnlineStockReservation;
 use App\Models\Product;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use App\Support\SchemaCache as Schema;
 use RuntimeException;
 
 class OnlineReservationService
@@ -71,35 +74,70 @@ class OnlineReservationService
                     }
 
                     $dateStr = $item->scheduled_date->format('Y-m-d');
-                    $check = $this->scheduleService->checkSlotAvailability(
-                        $service,
-                        $order->branch_id,
-                        $dateStr,
-                        $item->scheduled_time,
-                        $item->professional_id
-                    );
+                    $startHHMM = substr($item->scheduled_time, 0, 5);
+                    $lockScope = $item->professional_id
+                        ? "slot-booking:vet:{$item->professional_id}:{$dateStr}"
+                        : "slot-booking:branch:{$order->branch_id}:{$dateStr}";
 
-                    if (!$check['available']) {
-                        throw new RuntimeException($check['reason'] ?? "Horário indisponível para \"{$service->name}\".");
-                    }
+                    Cache::lock($lockScope, 15)->block(8, function () use ($service, $order, $item, $dateStr, $startHHMM, $expiresAt) {
+                        if ($item->professional_id) {
+                            $driver = DB::connection()->getDriverName();
+                            if ($driver === 'sqlite') {
+                                DB::statement('PRAGMA busy_timeout = 5000');
+                                DB::table('users')->where('id', $item->professional_id)->update(['updated_at' => DB::raw('updated_at')]);
+                            } else {
+                                \App\Models\User::whereKey($item->professional_id)->lockForUpdate()->first();
+                            }
+                        }
 
-                    if ($check['professional_id'] && !$item->professional_id) {
-                        $item->update(['professional_id' => $check['professional_id']]);
-                    }
+                        $check = $this->scheduleService->checkSlotAvailability(
+                            $service,
+                            $order->branch_id,
+                            $dateStr,
+                            $item->scheduled_time,
+                            $item->professional_id
+                        );
 
-                    OnlineSlotReservation::create([
-                        'online_order_id' => $order->id,
-                        'online_order_item_id' => $item->id,
-                        'branch_id' => $order->branch_id,
-                        'service_id' => $service->id,
-                        'professional_id' => $check['professional_id'],
-                        'resource_type' => $check['resource_type'],
-                        'date' => $dateStr,
-                        'start_time' => substr($item->scheduled_time, 0, 5),
-                        'end_time' => $check['end_time'],
-                        'status' => OnlineSlotReservation::STATUS_ACTIVE,
-                        'expires_at' => $expiresAt,
-                    ]);
+                        if (!$check['available']) {
+                            throw new RuntimeException($check['reason'] ?? "Horário indisponível para \"{$service->name}\".");
+                        }
+
+                        if ($check['professional_id'] && !$item->professional_id) {
+                            $item->update(['professional_id' => $check['professional_id']]);
+                        }
+
+                        $slotData = [
+                            'online_order_id' => $order->id,
+                            'online_order_item_id' => $item->id,
+                            'branch_id' => $order->branch_id,
+                            'service_id' => $service->id,
+                            'professional_id' => $check['professional_id'],
+                            'resource_type' => $check['resource_type'],
+                            'date' => $dateStr,
+                            'start_time' => $startHHMM,
+                            'end_time' => $check['end_time'],
+                            'status' => OnlineSlotReservation::STATUS_ACTIVE,
+                            'expires_at' => $expiresAt,
+                        ];
+
+                        if (Schema::hasColumn('online_slot_reservations', 'slot_lock_key') && $check['professional_id']) {
+                            $slotData['slot_lock_key'] = OnlineSlotReservation::buildSlotLockKey(
+                                (int) $check['professional_id'],
+                                $dateStr,
+                                $startHHMM
+                            );
+                        }
+
+                        try {
+                            OnlineSlotReservation::create($slotData);
+                        } catch (QueryException $e) {
+                            $msg = strtolower($e->getMessage());
+                            if (str_contains($msg, 'slot_lock_key') || str_contains($msg, 'unique constraint') || str_contains($msg, 'duplicate entry')) {
+                                throw new RuntimeException("Este horário acabou de ser reservado para \"{$service->name}\". Escolha outro horário.");
+                            }
+                            throw $e;
+                        }
+                    });
                 }
             }
 
@@ -123,12 +161,17 @@ class OnlineReservationService
                 'released_at' => $now,
             ]);
 
+        $slotReleaseData = [
+            'status' => $slotStatus,
+            'released_at' => $now,
+        ];
+        if (Schema::hasColumn('online_slot_reservations', 'slot_lock_key')) {
+            $slotReleaseData['slot_lock_key'] = null;
+        }
+
         OnlineSlotReservation::where('online_order_id', $order->id)
             ->where('status', OnlineSlotReservation::STATUS_ACTIVE)
-            ->update([
-                'status' => $slotStatus,
-                'released_at' => $now,
-            ]);
+            ->update($slotReleaseData);
     }
 
     /**
@@ -190,14 +233,24 @@ class OnlineReservationService
 
             $item->update(['appointment_id' => $appointment->id]);
 
-            if ($slotRes) {
-                $slotRes->update(['status' => OnlineSlotReservation::STATUS_CONFIRMED]);
+            $confirmSlotData = ['status' => OnlineSlotReservation::STATUS_CONFIRMED];
+            if (Schema::hasColumn('online_slot_reservations', 'slot_lock_key')) {
+                $confirmSlotData['slot_lock_key'] = null;
             }
+
+            if ($slotRes) {
+                $slotRes->update($confirmSlotData);
+            }
+        }
+
+        $remainingConfirmData = ['status' => OnlineSlotReservation::STATUS_CONFIRMED];
+        if (Schema::hasColumn('online_slot_reservations', 'slot_lock_key')) {
+            $remainingConfirmData['slot_lock_key'] = null;
         }
 
         OnlineSlotReservation::where('online_order_id', $order->id)
             ->where('status', OnlineSlotReservation::STATUS_ACTIVE)
-            ->update(['status' => OnlineSlotReservation::STATUS_CONFIRMED]);
+            ->update($remainingConfirmData);
     }
 
     /**
@@ -256,8 +309,12 @@ class OnlineReservationService
      *
      * @return int Quantidade de pedidos expirados
      */
-    public function expireStaleOrders(?OnlineOrderNotificationService $notifier = null): int
+    public function expireStaleOrders(?OnlineOrderNotificationService $notifier = null, bool $throttled = false): int
     {
+        if ($throttled && !app()->runningUnitTests() && !Cache::add('online_orders:expire_stale_throttle', 1, 15)) {
+            return 0;
+        }
+
         $now = now();
 
         // Limpa reservas órfãs expiradas primeiro
@@ -268,12 +325,17 @@ class OnlineReservationService
                 'released_at' => $now,
             ]);
 
+        $expiredSlotData = [
+            'status' => OnlineSlotReservation::STATUS_EXPIRED,
+            'released_at' => $now,
+        ];
+        if (Schema::hasColumn('online_slot_reservations', 'slot_lock_key')) {
+            $expiredSlotData['slot_lock_key'] = null;
+        }
+
         OnlineSlotReservation::where('status', OnlineSlotReservation::STATUS_ACTIVE)
             ->where('expires_at', '<=', $now)
-            ->update([
-                'status' => OnlineSlotReservation::STATUS_EXPIRED,
-                'released_at' => $now,
-            ]);
+            ->update($expiredSlotData);
 
         $staleOrders = OnlineOrder::where('status', OnlineOrder::STATUS_AWAITING_PAYMENT)
             ->whereNotNull('reserved_until')

@@ -1,51 +1,64 @@
 @extends('portal.layouts.app', ['title' => 'Faturas'])
 
 @section('content')
-<div class="mb-4">
-    <a href="{{ route('portal.dashboard') }}" class="text-base text-blue-600 hover:text-blue-700 touch-target-sm inline-flex items-center gap-1">
-        <i class="fas fa-arrow-left"></i>Início
-    </a>
-</div>
-
-<div class="flex items-center justify-between mb-6">
-    <h1 class="portal-section-title text-2xl sm:text-3xl mb-0">
-        <i class="fas fa-file-invoice"></i>
-        Faturas
-    </h1>
-</div>
+<x-portal.page-header
+    kicker="Financeiro"
+    title="Minhas Faturas"
+    subtitle="Consulte suas faturas, comprovantes em PDF e opções de pagamento por PIX."
+    icon="fa-file-invoice-dollar"
+    :back-url="route('portal.dashboard')"
+    back-label="Início"
+/>
 
 @if($invoices->isEmpty())
-<div class="portal-card p-12 portal-empty">
-    <i class="fas fa-file-invoice"></i>
-    <p>Nenhuma fatura encontrada.</p>
-</div>
+    <x-portal.empty-state
+        icon="fa-file-invoice-dollar"
+        title="Nenhuma fatura encontrada"
+        description="Quando houver faturas emitidas pela clínica, elas estarão disponíveis aqui."
+    />
 @else
-<div class="space-y-4">
-    @foreach($invoices as $invoice)
-    <a href="{{ route('portal.invoices.show', $invoice->id) }}" class="portal-card p-5 flex items-center justify-between hover:shadow-lg transition portal-fade-in">
-        <div class="flex items-center gap-4">
-            <div class="portal-icon-wrapper w-14 h-14
-                {{ $invoice->status === 'paid' ? 'bg-green-100' : ($invoice->status === 'overdue' ? 'bg-red-100' : 'bg-yellow-100') }}">
-                <i class="fas fa-file-invoice text-2xl
-                    {{ $invoice->status === 'paid' ? 'text-green-600' : ($invoice->status === 'overdue' ? 'text-red-600' : 'text-yellow-600') }}"></i>
-            </div>
-            <div>
-                <p class="text-lg font-semibold text-gray-800">Fatura #{{ $invoice->id }}</p>
-                <p class="text-base text-gray-500">{{ $invoice->created_at->format('d/m/Y') }}</p>
-            </div>
-        </div>
-        <div class="text-right">
-            <p class="text-xl font-bold text-gray-800">R$ {{ number_format($invoice->amount ?? 0, 2, ',', '.') }}</p>
-            <span class="portal-badge
-                {{ $invoice->status === 'paid' ? 'bg-green-100 text-green-700' : '' }}
-                {{ $invoice->status === 'pending' ? 'bg-yellow-100 text-yellow-700' : '' }}
-                {{ $invoice->status === 'overdue' ? 'bg-red-100 text-red-700' : '' }}
-                {{ $invoice->status === 'cancelled' ? 'bg-gray-100 text-gray-600' : '' }}">
-                {{ $invoice->status === 'paid' ? 'Pago' : ($invoice->status === 'pending' ? 'Pendente' : ($invoice->status === 'overdue' ? 'Vencido' : 'Cancelado')) }}
-            </span>
-        </div>
-    </a>
-    @endforeach
-</div>
+    <div class="space-y-3.5">
+        @foreach($invoices as $invoice)
+            @php
+                $invTone = match ($invoice->status) {
+                    'paid' => 'success',
+                    'pending' => 'warning',
+                    'overdue' => 'danger',
+                    default => 'neutral',
+                };
+                $invLabel = match ($invoice->status) {
+                    'paid' => 'Pago',
+                    'pending' => 'Pendente',
+                    'overdue' => 'Vencido',
+                    default => 'Cancelado',
+                };
+                $invIconClass = match ($invoice->status) {
+                    'paid' => 'portal-kpi-icon--forest',
+                    'overdue' => 'portal-kpi-icon--danger',
+                    default => 'portal-kpi-icon--terracotta',
+                };
+                $invAmount = $invoice->total ?? $invoice->amount ?? 0;
+            @endphp
+            <a href="{{ route('portal.invoices.show', $invoice->id) }}"
+               class="portal-card portal-card--interactive p-5 flex items-center justify-between gap-4 portal-fade-in">
+                <div class="flex items-center gap-4 min-w-0">
+                    <span class="portal-kpi-icon {{ $invIconClass }}" aria-hidden="true">
+                        <i class="fas fa-file-invoice"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="portal-display text-lg font-semibold text-[#163026] portal-tabular">Fatura #{{ $invoice->id }}</p>
+                        <p class="text-xs text-[#5C6760] portal-tabular mt-0.5">{{ $invoice->created_at?->format('d/m/Y') }}</p>
+                    </div>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="portal-display text-xl font-semibold text-[#163026] portal-tabular">R$ {{ number_format((float) $invAmount, 2, ',', '.') }}</p>
+                    <x-portal.status-badge :tone="$invTone" class="mt-1">{{ $invLabel }}</x-portal.status-badge>
+                </div>
+            </a>
+        @endforeach
+    </div>
+    @if(method_exists($invoices, 'links'))
+        <div class="mt-6">{{ $invoices->links() }}</div>
+    @endif
 @endif
 @endsection

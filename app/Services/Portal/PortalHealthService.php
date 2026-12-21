@@ -13,7 +13,7 @@ use App\Models\Prescription;
 use App\Models\Tutor;
 use App\Models\Vaccination;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache as Schema;
 
 class PortalHealthService
 {
@@ -27,15 +27,12 @@ class PortalHealthService
     {
         $events = collect();
 
-        // 1. Prontuários publicados
-        if (!$categoryFilter || $categoryFilter === 'medical_record') {
-            $records = MedicalRecord::withoutGlobalScopes()
+        // 1. Prontuários explicitamente publicados (privado por padrão; NULL nunca é autorizado)
+        if ((!$categoryFilter || $categoryFilter === 'medical_record') && Schema::hasColumn('medical_records', 'shared_with_tutor')) {
+            $records = MedicalRecord::withoutBranch()
                 ->with('vet')
                 ->where('pet_id', $pet->id)
-                ->when(
-                    Schema::hasColumn('medical_records', 'shared_with_tutor'),
-                    fn ($q) => $q->where(fn ($sub) => $sub->where('shared_with_tutor', true)->orWhereNull('shared_with_tutor'))
-                )
+                ->where('shared_with_tutor', true)
                 ->orderByDesc('date')
                 ->orderByDesc('created_at')
                 ->get();
@@ -59,7 +56,7 @@ class PortalHealthService
 
         // 2. Vacinas e preventivos (histórico aplicado e planejado)
         if (!$categoryFilter || $categoryFilter === 'vaccination') {
-            $vaccinations = Vaccination::withoutGlobalScopes()
+            $vaccinations = Vaccination::withoutBranch()
                 ->with('vet')
                 ->where('pet_id', $pet->id)
                 ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', Vaccination::STATUS_CANCELLED))
@@ -90,12 +87,12 @@ class PortalHealthService
             }
         }
 
-        // 3. Exames (PetExamResult liberados + exames legados não duplicados)
+        // 3. Exames (somente PetExamResult e Exam legados explicitamente publicados; preserva SoftDeletes)
         if (!$categoryFilter || $categoryFilter === 'exam') {
             $linkedExamIds = [];
 
             if (Schema::hasTable('pet_exam_results')) {
-                $examResults = PetExamResult::withoutGlobalScopes()
+                $examResults = PetExamResult::withoutBranch()
                     ->with(['currentAttachments', 'requestingVet'])
                     ->where('pet_id', $pet->id)
                     ->where('shared_with_tutor', true)
@@ -133,25 +130,28 @@ class PortalHealthService
                 }
             }
 
-            $legacyExams = Exam::withoutGlobalScopes()
-                ->where('pet_id', $pet->id)
-                ->when(!empty($linkedExamIds), fn ($q) => $q->whereNotIn('id', $linkedExamIds))
-                ->get();
+            if (Schema::hasColumn('exams', 'shared_with_tutor')) {
+                $legacyExams = Exam::withoutBranch()
+                    ->where('pet_id', $pet->id)
+                    ->where('shared_with_tutor', true)
+                    ->when(!empty($linkedExamIds), fn ($q) => $q->whereNotIn('id', $linkedExamIds))
+                    ->get();
 
-            foreach ($legacyExams as $e) {
-                $events->push([
-                    'date' => $e->result_date ?? $e->date ?? $e->requested_date ?? $e->created_at,
-                    'category' => 'exam',
-                    'label' => 'Exame',
-                    'icon' => 'fa-vial',
-                    'color' => 'amber',
-                    'title' => $e->type ?? $e->name ?? 'Exame',
-                    'subtitle' => $e->lab_name ? 'Lab: ' . $e->lab_name : 'Clínica',
-                    'details' => $e->result ? strip_tags((string) $e->result) : null,
-                    'meta' => null,
-                    'action_url' => route('portal.exams.index', ['pet_id' => $pet->id]),
-                    'action_label' => 'Ver exame',
-                ]);
+                foreach ($legacyExams as $e) {
+                    $events->push([
+                        'date' => $e->result_date ?? $e->date ?? $e->requested_date ?? $e->created_at,
+                        'category' => 'exam',
+                        'label' => 'Exame',
+                        'icon' => 'fa-vial',
+                        'color' => 'amber',
+                        'title' => $e->type ?? $e->name ?? 'Exame',
+                        'subtitle' => $e->lab_name ? 'Lab: ' . $e->lab_name : 'Clínica',
+                        'details' => $e->result ? strip_tags((string) $e->result) : null,
+                        'meta' => null,
+                        'action_url' => route('portal.exams.index', ['pet_id' => $pet->id]),
+                        'action_label' => 'Ver exame',
+                    ]);
+                }
             }
         }
 
@@ -175,16 +175,13 @@ class PortalHealthService
             }
         }
 
-        // 5. Certificados Sanitários emitidos e publicados
-        if (!$categoryFilter || $categoryFilter === 'document') {
-            $certificates = HealthCertificate::withoutGlobalScopes()
+        // 5. Certificados Sanitários emitidos e explicitamente publicados
+        if ((!$categoryFilter || $categoryFilter === 'document') && Schema::hasColumn('health_certificates', 'shared_with_tutor')) {
+            $certificates = HealthCertificate::withoutBranch()
                 ->with('issuerVet')
                 ->where('pet_id', $pet->id)
                 ->where('status', 'issued')
-                ->when(
-                    Schema::hasColumn('health_certificates', 'shared_with_tutor'),
-                    fn ($q) => $q->where(fn ($sub) => $sub->where('shared_with_tutor', true)->orWhereNull('shared_with_tutor'))
-                )
+                ->where('shared_with_tutor', true)
                 ->get();
 
             foreach ($certificates as $c) {
@@ -209,7 +206,7 @@ class PortalHealthService
 
         // 6. Consultas / Agendamentos
         if (!$categoryFilter || $categoryFilter === 'appointment') {
-            $appointments = Appointment::withoutGlobalScopes()
+            $appointments = Appointment::withoutBranch()
                 ->with('vet')
                 ->where('pet_id', $pet->id)
                 ->orderByDesc('date')
@@ -254,7 +251,7 @@ class PortalHealthService
             $petIds = $petIds->filter(fn ($id) => (int) $id === $petId)->values();
         }
 
-        $all = Vaccination::withoutGlobalScopes()
+        $all = Vaccination::withoutBranch()
             ->with(['pet', 'vet'])
             ->whereIn('pet_id', $petIds)
             ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', Vaccination::STATUS_CANCELLED))
@@ -312,18 +309,20 @@ class PortalHealthService
             $relations[] = 'items';
         }
 
-        return Prescription::withoutGlobalScopes()
+        if (!Schema::hasColumn('prescriptions', 'shared_with_tutor')) {
+            return collect();
+        }
+
+        return Prescription::withoutBranch()
             ->with($relations)
+            ->withExists('controlledSubstanceLogs')
             ->where(function ($q) use ($petIds, $hasPetIdCol) {
-                $q->whereHas('medicalRecord', fn ($mq) => $mq->withoutGlobalScopes()->whereIn('pet_id', $petIds));
+                $q->whereHas('medicalRecord', fn ($mq) => $mq->withoutBranch()->whereIn('pet_id', $petIds));
                 if ($hasPetIdCol) {
                     $q->orWhereIn('pet_id', $petIds);
                 }
             })
-            ->when(
-                Schema::hasColumn('prescriptions', 'shared_with_tutor'),
-                fn ($q) => $q->where(fn ($sub) => $sub->where('shared_with_tutor', true)->orWhereNull('shared_with_tutor'))
-            )
+            ->where('shared_with_tutor', true)
             ->orderByDesc('created_at')
             ->get();
     }
@@ -342,9 +341,9 @@ class PortalHealthService
 
         $docs = collect();
 
-        // 1. Laudos e Exames em PDF (somente shared_with_tutor = true)
+        // 1. Laudos e Exames em PDF (somente shared_with_tutor = true; preserva SoftDeletes)
         if ((!$typeFilter || $typeFilter === 'exam') && Schema::hasTable('pet_exam_results') && $petIds->isNotEmpty()) {
-            $results = PetExamResult::withoutGlobalScopes()
+            $results = PetExamResult::withoutBranch()
                 ->with(['pet', 'currentAttachments'])
                 ->whereIn('pet_id', $petIds)
                 ->where('shared_with_tutor', true)
@@ -390,16 +389,13 @@ class PortalHealthService
             }
         }
 
-        // 3. Certificados Sanitários / Atestados emitidos e publicados
-        if ((!$typeFilter || $typeFilter === 'certificate') && $petIds->isNotEmpty()) {
-            $certs = HealthCertificate::withoutGlobalScopes()
+        // 3. Certificados Sanitários / Atestados emitidos e explicitamente publicados
+        if ((!$typeFilter || $typeFilter === 'certificate') && Schema::hasColumn('health_certificates', 'shared_with_tutor') && $petIds->isNotEmpty()) {
+            $certs = HealthCertificate::withoutBranch()
                 ->with(['pet', 'issuerVet'])
                 ->whereIn('pet_id', $petIds)
                 ->where('status', 'issued')
-                ->when(
-                    Schema::hasColumn('health_certificates', 'shared_with_tutor'),
-                    fn ($q) => $q->where(fn ($sub) => $sub->where('shared_with_tutor', true)->orWhereNull('shared_with_tutor'))
-                )
+                ->where('shared_with_tutor', true)
                 ->orderByDesc('issue_date')
                 ->get();
 
@@ -421,7 +417,7 @@ class PortalHealthService
 
         // 4. Faturas / Recibos
         if (!$typeFilter || $typeFilter === 'invoice') {
-            $invoices = Invoice::withoutGlobalScopes()
+            $invoices = Invoice::withoutBranch()
                 ->with('pet')
                 ->where('tutor_id', $tutor->id)
                 ->when($petId !== null, fn ($q) => $q->where('pet_id', $petId))

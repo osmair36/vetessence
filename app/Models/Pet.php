@@ -110,6 +110,11 @@ class Pet extends Model
         return $this->hasMany(WeightRecord::class);
     }
 
+    public function latestWeightRecord(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(WeightRecord::class)->ofMany(['measurement_date' => 'max', 'id' => 'max']);
+    }
+
     public function parasiteControls(): HasMany
     {
         return $this->hasMany(ParasiteControl::class);
@@ -157,6 +162,13 @@ class Pet extends Model
 
     public function getLatestWeightAttribute(): ?float
     {
+        if ($this->relationLoaded('latestWeightRecord')) {
+            $latest = $this->getRelation('latestWeightRecord');
+            if ($latest && $latest->weight !== null) {
+                return (float) $latest->weight;
+            }
+        }
+
         if ($this->relationLoaded('weightRecords') && $this->weightRecords->isNotEmpty()) {
             $latest = $this->weightRecords->sortByDesc(fn ($r) => ($r->measurement_date?->format('Y-m-d') ?? '0000-00-00') . '-' . str_pad((string) $r->id, 10, '0', STR_PAD_LEFT))->first();
             if ($latest && $latest->weight !== null) {

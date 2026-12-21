@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Support\SchemaCache as Schema;
 use App\Traits\ConsentLoggable;
 use App\Traits\HasPhoto;
 
@@ -19,10 +20,10 @@ class Tutor extends Authenticatable
     protected static function booted(): void
     {
         static::saving(function (Tutor $tutor) {
-            if (\Illuminate\Support\Facades\Schema::hasColumn('tutors', 'phone_normalized')) {
+            if (Schema::hasColumn('tutors', 'phone_normalized')) {
                 $tutor->phone_normalized = \App\Services\Notification\WhatsApp\WhatsAppPhoneNormalizer::normalize($tutor->phone);
             }
-            if (\Illuminate\Support\Facades\Schema::hasColumn('tutors', 'phone_secondary_normalized')) {
+            if (Schema::hasColumn('tutors', 'phone_secondary_normalized')) {
                 $tutor->phone_secondary_normalized = \App\Services\Notification\WhatsApp\WhatsAppPhoneNormalizer::normalize($tutor->phone_secondary);
             }
         });

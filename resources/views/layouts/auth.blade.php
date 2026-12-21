@@ -82,7 +82,7 @@
 
         .auth-subtitle {
             font-size: 0.875rem;
-            color: #718096;
+            color: #475569;
             margin: 0;
             font-weight: 500;
         }

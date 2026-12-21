@@ -33,9 +33,7 @@ class VetAvailabilityController extends Controller
         $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
         $minLead = max(0, (int) config('portal.appointments.min_lead_minutes', 60));
 
-        $vets = $this->availabilityService->getAvailableVets($date, $branchId)
-            ->filter(fn ($vet) => !empty($this->availabilityService->getSlotsForVet($vet->id, $date, 30, $branchId, true, $minLead)))
-            ->values();
+        $vets = $this->availabilityService->getAvailableVets($date, $branchId, 30, $minLead);
 
         return response()->json([
             'vets' => $vets->map(function ($vet) {
@@ -99,21 +97,13 @@ class VetAvailabilityController extends Controller
         $end = today()->addDays(max(7, (int) config('portal.appointments.max_advance_days', 60)));
         $minLead = max(0, (int) config('portal.appointments.min_lead_minutes', 60));
 
-        $shifts = $this->availabilityService->getVetShiftsForPeriod($vet->id, $start->toDateString(), $end->toDateString());
-
-        $datesWithSlots = [];
-        foreach ($shifts as $shift) {
-            $dateStr = $shift->work_date->toDateString();
-            $slots = $this->availabilityService->getSlotsForVet($vet->id, $dateStr, 30, null, true, $minLead);
-            if (!empty($slots)) {
-                $datesWithSlots[] = [
-                    'date' => $dateStr,
-                    'label' => $shift->work_date->format('d/m/Y'),
-                    'day_name' => $shift->work_date->translatedFormat('l'),
-                    'slots_count' => count($slots),
-                ];
-            }
-        }
+        $datesWithSlots = $this->availabilityService->getAvailableDatesForVet(
+            $vet->id,
+            $start->toDateString(),
+            $end->toDateString(),
+            30,
+            $minLead
+        );
 
         return response()->json(['dates' => $datesWithSlots]);
     }

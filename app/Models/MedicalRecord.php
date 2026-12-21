@@ -14,13 +14,17 @@ class MedicalRecord extends Model
 {
     use HasFactory, BranchScoped, DigitalSignable;
 
+    protected $attributes = [
+        'shared_with_tutor' => false,
+    ];
+
     protected $fillable = [
         'record_id', 'version', 'pet_id', 'appointment_id', 'user_id',
         'date', 'time', 'type', 'chief_complaint', 'anamnesis',
         'physical_exam', 'vital_signs', 'diagnosis', 'treatment',
         'prognosis', 'attachments', 'notes', 'content_hash',
         'digital_signature', 'signed_at', 'branch_id',
-        'shared_with_tutor', 'portal_summary', 'return_date',
+        'shared_with_tutor', 'shared_at', 'shared_by', 'portal_summary', 'return_date',
     ];
 
     protected $casts = [
@@ -30,6 +34,7 @@ class MedicalRecord extends Model
         'attachments' => 'array',
         'signed_at' => 'datetime',
         'shared_with_tutor' => 'boolean',
+        'shared_at' => 'datetime',
         'return_date' => 'date',
     ];
 

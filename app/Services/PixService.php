@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\PaymentGateway;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh;
+use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
 
 class PixService
@@ -150,15 +150,15 @@ class PixService
     public function generateQRCode($value, $txid = '', $size = 300)
     {
         $payload = $this->generatePayload($value, $txid);
-        
-        $result = Builder::create()
-            ->writer(new PngWriter())
-            ->data($payload)
-            ->encoding(new Encoding('UTF-8'))
-            ->errorCorrectionLevel(new ErrorCorrectionLevelHigh())
-            ->size($size)
-            ->margin(10)
-            ->build();
+
+        $result = (new Builder(
+            writer: new PngWriter(),
+            data: $payload,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: (int) $size,
+            margin: 10,
+        ))->build();
 
         return [
             'payload' => $payload,
@@ -168,26 +168,38 @@ class PixService
 
     public function generateQRCodeFromPayload(string $payload, int $size = 300): string
     {
-        $result = Builder::create()
-            ->writer(new PngWriter())
-            ->data($payload)
-            ->encoding(new Encoding('UTF-8'))
-            ->errorCorrectionLevel(new ErrorCorrectionLevelHigh())
-            ->size($size)
-            ->margin(10)
-            ->build();
+        $result = (new Builder(
+            writer: new PngWriter(),
+            data: $payload,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: $size,
+            margin: 10,
+        ))->build();
 
         return $result->getDataUri();
     }
 
     public function generateQRCodeFile($value, $txid = '', $size = 300, $filename = null)
     {
-        $result = $this->generateQRCode($value, $txid, $size);
-        
+        $payload = $this->generatePayload($value, $txid);
+
+        $result = (new Builder(
+            writer: new PngWriter(),
+            data: $payload,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: (int) $size,
+            margin: 10,
+        ))->build();
+
         if ($filename) {
-            $result['qrcode']->saveToFile($filename);
+            $result->saveToFile($filename);
         }
-        
-        return $result;
+
+        return [
+            'payload' => $payload,
+            'qrcode_base64' => $result->getDataUri(),
+        ];
     }
 }

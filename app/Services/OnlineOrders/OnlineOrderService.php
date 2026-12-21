@@ -376,7 +376,7 @@ class OnlineOrderService
      * Processa confirmação de pagamento vinda do webhook autenticado (chamado pelo PaymentService).
      * Garante idempotência, evita dupla contabilização e trata pagamentos atrasados sem estoque negativo ou dupla reserva.
      */
-    public function handlePaymentWebhook(OnlineOrder $order, Invoice $invoice, array $webhookData): array
+    public function handlePaymentWebhook(OnlineOrder $order, Invoice $invoice, array $webhookData, bool $deferNotification = false): array
     {
         $externalStatus = strtolower((string) ($webhookData['status'] ?? ''));
         $txid = (string) ($webhookData['transaction_id'] ?? $webhookData['txid'] ?? $webhookData['payment_id'] ?? $order->pix_txid ?? '');
@@ -489,10 +489,22 @@ class OnlineOrderService
         });
 
         if ($shouldNotifyPaid) {
-            $this->notifier->notifyEvent($order->fresh(), OnlineOrderNotificationService::EVENT_PIX_CONFIRMED);
+            if ($deferNotification) {
+                $result['_notify_paid_order_id'] = $order->id;
+            } else {
+                $this->notifyPaidOrder($order->id);
+            }
         }
 
         return $result;
+    }
+
+    public function notifyPaidOrder(int $orderId): void
+    {
+        $freshOrder = OnlineOrder::find($orderId);
+        if ($freshOrder) {
+            $this->notifier->notifyEvent($freshOrder, OnlineOrderNotificationService::EVENT_PIX_CONFIRMED);
+        }
     }
 
     /**
@@ -673,7 +685,7 @@ class OnlineOrderService
         $order->loadMissing('items');
 
         $systemUserId = $order->delivery_approved_by
-            ?: auth()->id()
+            ?: auth('web')->id()
             ?: User::where('is_active', true)->orderBy('id')->value('id')
             ?: User::orderBy('id')->value('id');
 

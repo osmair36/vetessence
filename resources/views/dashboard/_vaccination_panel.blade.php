@@ -75,7 +75,7 @@
         <div class="row">
             <div class="col-lg-3 col-md-6 col-6 mb-3">
                 <a href="{{ route('vaccination-center.index', ['tab' => 'aniversariantes', 'bday_bucket' => 'today']) }}" class="text-decoration-none">
-                    <div class="info-box mb-0 shadow-sm" style="background-color: #e83e8c; color: #fff;">
+                    <div class="info-box mb-0 shadow-sm" style="background-color: #b0175c; color: #fff;">
                         <span class="info-box-icon"><i class="fas fa-birthday-cake"></i></span>
                         <div class="info-box-content">
                             <span class="info-box-text">Aniversariantes Hoje</span>

@@ -1,6 +1,28 @@
 # Changelog
 
-## [Não versionado] — 2026-12-15
+## [Não versionado] — 2026-12-21
+
+### Consolidação das Fases 1 a 7 (Modernização, Segurança, Portal do Tutor, PWA, Performance e Acessibilidade)
+- **Fase 1 — Segurança, Privacidade Clínica e Integridade**:
+  - Privacidade por padrão (`shared_with_tutor NOT NULL DEFAULT 0`) em `medical_records`, `prescriptions`, `health_certificates`, `exams` e `pet_exam_results`, com auditoria de publicação (`shared_at`, `shared_by`) e isolamento entre tutores e unidades.
+  - Travas únicas de concorrência (`slot_lock_key`) em `appointments` e `online_slot_reservations`, impedindo agendamentos sobrepostos.
+  - Webhooks de pagamento fail-closed com proteção anti-replay e deduplicação transacional (`processed_payment_webhooks`), além de filas com retentativa para notificações externas.
+- **Fase 2 — Identidade Visual e Design System**:
+  - Sistema visual compartilhado (`public/css/amigobicho-design-system.css`) com paleta verde floresta, verde sálvia, areia, off-white e terracota, tipografia editorial e protótipos desktop/mobile.
+- **Fase 3 — Site Institucional e Loja Pública Integrada**:
+  - Nova página inicial institucional (`/`), catálogo público (`/loja`), detalhe de produto (`/loja/produto/{id}`), carrinho híbrido de visitante com mesclagem transacional e idempotente pós-OTP, e redirecionamento seguro para agendamento.
+- **Fase 4 — Portal do Tutor Modernizado**:
+  - Login sem senha via WhatsApp OTP com sessão persistente de 30 dias, dashboard, gestão de pets, central de saúde, agendamento, prontuários, exames PDF, receitas, vacinas, certificados, loja/pedidos PIX, notificações, preferências, gestão de sessões ativas e ajuda integrada (`/portal/docs`).
+- **Fase 5 — Aplicativo Instalável (PWA) e Modo Offline**:
+  - Manifesto web, ícones `any` e `maskable`, guia `/instalar-app`, página estática `/offline` (sem CSRF/cookies/dados privados), `PortalNoStoreHeaders`, limpeza de cache no logout (`CLEAR_PRIVATE_STATE`) e guarda contra reload espúrio na primeira ativação (`public/js/pwa.js`).
+- **Fase 6 — Performance e Acessibilidade (WCAG 2.2 AA)**:
+  - Assets locais do Portal (`npm run build:portal`), imagens editoriais em WebP com `preload`/`srcset`, `App\Support\SchemaCache` ampliado, índices compostos de banco (`2026_12_17_150000_add_phase6_performance_indexes`) e paginação nas listagens do portal (faturas, prontuários e exames).
+  - **0 violações axe WCAG 2.2 AA** nas 36 rotas auditadas (públicas, portal OTP e admin) e **0 px** de rolagem horizontal em 320 px (zoom 400%) em `/`, `/loja`, `/portal/login` e `/offline`.
+- **Fase 7 — Homologação, Atualização de Segurança e Manual PDF**:
+  - Atualização das dependências Composer (`laravel/framework` `13.9.0 -> 13.48.0`, `livewire/livewire` `3.8.0 -> 3.8.15`, `dompdf/dompdf` `3.1.5 -> 3.1.6`, `mercadopago/dx-php` `3.10.0 -> 3.17.0`, `spatie/laravel-permission` `7.4.1 -> 7.4.2`) — **`composer audit` com 0 vulnerabilidades**.
+  - `npm audit fix` aplicado — **`npm audit --omit=dev` com 0 vulnerabilidades em produção**.
+  - Novo teste `Phase7FinalValidationTest`, validação completa em CI GitHub Actions (run #26: PHP 8.4 + SQLite e MySQL 8.0 InnoDB verdes) e 16 documentos em `docs/modernizacao/fase7/`.
+  - Novo manual de instruções em PDF: `docs/manual/Manual-Amigo-Bicho-Fases-1-a-7-v1.31.0.pdf`.
 
 ## [v1.30.0] — 2026-12-15
 ## [v1.29.5] — 2026-12-14

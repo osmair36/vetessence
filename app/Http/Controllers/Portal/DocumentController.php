@@ -40,7 +40,7 @@ class DocumentController extends Controller
     public function downloadCertificate(Request $request, $id)
     {
         $tutor = Auth::guard('tutor')->user();
-        $certificate = HealthCertificate::withoutGlobalScopes()
+        $certificate = HealthCertificate::withoutBranch()
             ->with(['pet.tutors', 'issuerVet'])
             ->findOrFail($id);
 

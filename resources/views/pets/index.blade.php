@@ -29,7 +29,7 @@
                     <input type="text" name="search" class="form-control" placeholder="Buscar por nome ou raça..." value="{{ request('search') }}">
                 </div>
                 <div class="col-md-4 mb-2">
-                    <select name="species" class="form-control">
+                    <select name="species" class="form-control" aria-label="Filtrar por espécie">
                         <option value="">Todas as Espécies</option>
                         @foreach(config('species') as $key => $label)
                             <option value="{{ $key }}" {{ request('species') == $key ? 'selected' : '' }}>{{ $label }}</option>

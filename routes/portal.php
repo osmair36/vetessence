@@ -14,9 +14,11 @@ use App\Http\Controllers\Portal\OrderController;
 use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\AccountController;
 use App\Http\Controllers\Portal\DocController;
+use App\Http\Middleware\PortalNoStoreHeaders;
 use App\Http\Middleware\RestoreTutorPortalSession;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware([PortalNoStoreHeaders::class])->group(function () {
 Route::redirect('/', '/portal/login')->name('portal.home');
 
 Route::get('login', [OtpLoginController::class, 'create'])
@@ -115,4 +117,5 @@ Route::middleware([RestoreTutorPortalSession::class, 'auth:tutor'])->group(funct
 
     Route::get('docs', [DocController::class, 'index'])->name('portal.docs.index');
     Route::get('docs/{page}', [DocController::class, 'show'])->name('portal.docs.show');
+});
 });
