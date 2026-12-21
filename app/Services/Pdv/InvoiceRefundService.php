@@ -11,6 +11,7 @@ use App\Models\InvoiceRefundItem;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\Crm\TutorAccountService;
 use App\Services\FractionalInventoryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,6 +22,7 @@ class InvoiceRefundService
     public function __construct(
         protected CashSessionService $cashSessionService,
         protected FractionalInventoryService $fractionalInventoryService,
+        protected TutorAccountService $tutorAccountService,
     ) {}
 
     /**
@@ -235,8 +237,22 @@ class InvoiceRefundService
                     ->update(['status' => InvoicePayment::STATUS_REFUNDED]);
             }
 
-            // Movimentação de caixa para reembolso
-            if ($activeSession && $refundTotal > 0) {
+            // Movimentação de reembolso: crédito em conta-corrente do tutor OU saída do caixa
+            if ($refundMethod === InvoicePayment::METHOD_TUTOR_CREDIT && $refundTotal > 0) {
+                if (!$locked->tutor) {
+                    throw ValidationException::withMessages([
+                        'refund_method' => 'Não é possível converter o estorno em crédito pois a fatura não possui tutor vinculado.',
+                    ]);
+                }
+                $this->tutorAccountService->recordRefundCredit(
+                    $locked->tutor,
+                    $refundTotal,
+                    $locked,
+                    $refund,
+                    $operator,
+                    "refund-credit:{$refund->id}"
+                );
+            } elseif ($activeSession && $refundTotal > 0) {
                 $method = $refundMethod ?: ($locked->payments->first()?->method ?? $locked->payment_method ?? InvoicePayment::METHOD_CASH);
                 if ($method === 'mixed') {
                     $method = InvoicePayment::METHOD_CASH;

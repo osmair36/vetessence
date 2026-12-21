@@ -205,6 +205,16 @@
                     <div class="form-group mb-2">
                         <textarea name="reason" class="form-control form-control-sm" rows="2" placeholder="Motivo obrigatório do estorno/devolução..." required></textarea>
                     </div>
+                    <div class="form-group mb-2">
+                        <select name="refund_method" class="form-control form-control-sm">
+                            <option value="">Meio de devolução: padrão da fatura</option>
+                            <option value="dinheiro">Dinheiro (saída de caixa)</option>
+                            <option value="pix">PIX</option>
+                            @if($invoice->tutor_id)
+                            <option value="credito_tutor">Converter em Crédito na Conta-Corrente do Tutor</option>
+                            @endif
+                        </select>
+                    </div>
                     <div class="form-check mb-2 small">
                         <input type="checkbox" class="form-check-input" id="refundRestockCheck" name="restock_items" value="1" checked>
                         <label class="form-check-label" for="refundRestockCheck">Reintegrar produtos ao estoque</label>

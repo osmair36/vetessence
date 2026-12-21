@@ -101,12 +101,26 @@
 
         <div class="form-group mt-2 p-2 border rounded bg-light">
             <label class="mb-1"><i class="fab fa-whatsapp text-success mr-1"></i> Autorização para Mensagens e Lembretes via WhatsApp (LGPD)</label>
-            <select wire:model="whatsapp_opt_in" class="form-control">
+            <select wire:model="whatsapp_opt_in" class="form-control mb-2">
                 <option value="">Não confirmado (não enviar mensagens automáticas)</option>
                 <option value="1">Autorizado pelo tutor (receber lembretes de vacinas e avisos)</option>
                 <option value="0">Recusado / Não deseja receber mensagens pelo WhatsApp</option>
             </select>
-            <small class="text-muted">Mensagens automáticas só são enviadas quando houver autorização expressa registrada.</small>
+            <div class="d-flex flex-wrap" style="gap: 16px;">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="tfNotifyEmail" wire:model="notify_email">
+                    <label class="custom-control-label small" for="tfNotifyEmail">Aceita avisos por E-mail</label>
+                </div>
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="tfNotifySms" wire:model="notify_sms">
+                    <label class="custom-control-label small" for="tfNotifySms">Aceita avisos por SMS</label>
+                </div>
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="tfNotifyMkt" wire:model="portal_notify_marketing">
+                    <label class="custom-control-label small" for="tfNotifyMkt">Aceita comunicações comerciais / campanhas (LGPD)</label>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-1">Preferências e recusas (opt-out) são preservadas em cada edição conforme LGPD.</small>
         </div>
 
         <div class="text-right">

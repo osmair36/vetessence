@@ -24,6 +24,8 @@ class InvoicePayment extends Model
     public const METHOD_BOLETO = 'boleto';
     public const METHOD_TRANSFER = 'transferencia';
     public const METHOD_CONVENIO = 'convenio';
+    public const METHOD_TUTOR_CREDIT = 'credito_tutor';
+    public const METHOD_TUTOR_ACCOUNT_DEBIT = 'conta_corrente';
     public const METHOD_OTHER = 'outro';
 
     protected $fillable = [
@@ -84,6 +86,8 @@ class InvoicePayment extends Model
             self::METHOD_BOLETO => 'Boleto',
             self::METHOD_TRANSFER => 'Transferência',
             self::METHOD_CONVENIO => 'Convênio',
+            self::METHOD_TUTOR_CREDIT => 'Crédito do Tutor',
+            self::METHOD_TUTOR_ACCOUNT_DEBIT => 'Conta-Corrente (Débito)',
             default => 'Outro',
         };
     }

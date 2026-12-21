@@ -92,18 +92,25 @@ class PdvController extends Controller
             ->orderBy('name')
             ->limit(15)
             ->get()
-            ->map(fn (Tutor $t) => [
-                'id' => $t->id,
-                'name' => $t->name,
-                'phone' => $t->phone,
-                'cpf' => $t->cpf,
-                'pets' => $t->pets->map(fn ($p) => [
-                    'id' => $p->id,
-                    'name' => $p->name,
-                    'species' => $p->species,
-                    'size' => $p->size ?? null,
-                ])->values(),
-            ]);
+            ->map(function (Tutor $t) {
+                $branchId = auth()->user()?->branch_id;
+                $balance = $t->accountBalance($branchId);
+
+                return [
+                    'id' => $t->id,
+                    'name' => $t->name,
+                    'phone' => $t->phone,
+                    'cpf' => $t->cpf,
+                    'account_balance' => $balance,
+                    'available_credit' => max(0.0, $balance),
+                    'pets' => $t->pets->map(fn ($p) => [
+                        'id' => $p->id,
+                        'name' => $p->name,
+                        'species' => $p->species,
+                        'size' => $p->size ?? null,
+                    ])->values(),
+                ];
+            });
 
         return response()->json($tutors);
     }
@@ -134,9 +141,9 @@ class PdvController extends Controller
             'items.*.pricing_mode' => 'nullable|in:unit,fractional',
             'items.*.price' => 'nullable|numeric|min:0',
             'items.*.name' => 'nullable|string|max:255',
-            'payment_method' => 'required_without:payments|in:cash,dinheiro,card,cartao_credito,cartao_debito,pix,boleto,gateway',
+            'payment_method' => 'required_without:payments|in:cash,dinheiro,card,cartao_credito,cartao_debito,pix,boleto,gateway,credito_tutor,conta_corrente',
             'payments' => 'required_without:payment_method|array|min:1',
-            'payments.*.method' => 'required_with:payments|in:dinheiro,pix,cartao_debito,cartao_credito,boleto,transferencia,convenio,outro',
+            'payments.*.method' => 'required_with:payments|in:dinheiro,pix,cartao_debito,cartao_credito,boleto,transferencia,convenio,credito_tutor,conta_corrente,outro',
             'payments.*.amount' => 'required_with:payments|numeric|min:0',
             'payments.*.amount_received' => 'nullable|numeric|min:0',
             'payments.*.installments' => 'nullable|integer|min:1|max:12',

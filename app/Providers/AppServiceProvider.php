@@ -169,5 +169,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('nfe.emit', fn($user) => $user->hasPermissionTo('nfe.emit'));
         Gate::define('nfe.cancel', fn($user) => $user->hasPermissionTo('nfe.cancel'));
         Gate::define('nfe-config.edit', fn($user) => $user->hasPermissionTo('nfe-config.edit'));
+
+        // CRM e Conta-Corrente do Tutor (Etapa 2)
+        Gate::define('crm.view', fn($user) => $user->checkPermissionTo('crm.view'));
+        Gate::define('crm.contacts.create', fn($user) => $user->checkPermissionTo('crm.contacts.create'));
+        Gate::define('crm.segments.manage', fn($user) => $user->checkPermissionTo('crm.segments.manage'));
+        Gate::define('tutor-account.view', fn($user) => $user->checkPermissionTo('tutor-account.view'));
+        Gate::define('tutor-account.credit', fn($user) => $user->checkPermissionTo('tutor-account.credit'));
+        Gate::define('tutor-account.debit', fn($user) => $user->checkPermissionTo('tutor-account.debit'));
+        Gate::define('tutor-account.adjust', fn($user) => $user->checkPermissionTo('tutor-account.adjust'));
     }
 }

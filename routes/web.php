@@ -77,6 +77,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('tutors/{tutor}/print', 'App\Http\Controllers\TutorController@print')->name('tutors.print');
     Route::get('tutors/{tutor}/pdf', 'App\Http\Controllers\TutorController@pdf')->name('tutors.pdf');
 
+    // CRM & Conta-Corrente do Tutor (Etapa 2)
+    Route::get('crm', [\App\Http\Controllers\CrmController::class, 'index'])->name('crm.index');
+    Route::post('crm/segmentos', [\App\Http\Controllers\CrmController::class, 'storeSegment'])->name('crm.segments.store');
+    Route::delete('crm/segmentos/{segment}', [\App\Http\Controllers\CrmController::class, 'destroySegment'])->name('crm.segments.destroy');
+
+    Route::get('tutors/{tutor}/extrato', [\App\Http\Controllers\TutorAccountController::class, 'statement'])->name('tutors.statement');
+    Route::post('tutors/{tutor}/conta-corrente/credito', [\App\Http\Controllers\TutorAccountController::class, 'depositCredit'])->name('tutors.account.credit');
+    Route::post('tutors/{tutor}/conta-corrente/debito', [\App\Http\Controllers\TutorAccountController::class, 'authorizeDebit'])->name('tutors.account.debit');
+    Route::post('tutors/{tutor}/conta-corrente/quitar', [\App\Http\Controllers\TutorAccountController::class, 'settleDebit'])->name('tutors.account.settle');
+    Route::post('tutors/{tutor}/conta-corrente/ajuste', [\App\Http\Controllers\TutorAccountController::class, 'recordAdjustment'])->name('tutors.account.adjust');
+    Route::post('tutors/{tutor}/contatos', [\App\Http\Controllers\TutorAccountController::class, 'storeContact'])->name('tutors.contacts.store');
+
     // Pets
     Route::resource('pets', 'App\Http\Controllers\PetController')->names([
         'index' => 'pets.index',

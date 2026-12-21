@@ -735,6 +735,8 @@
                         <option value="cartao_credito" ${p.method === 'cartao_credito' ? 'selected' : ''}>Cartão de Crédito</option>
                         <option value="boleto" ${p.method === 'boleto' ? 'selected' : ''}>Boleto</option>
                         <option value="transferencia" ${p.method === 'transferencia' ? 'selected' : ''}>Transferência</option>
+                        <option value="credito_tutor" ${p.method === 'credito_tutor' ? 'selected' : ''}>Crédito do Tutor (CC)</option>
+                        <option value="conta_corrente" ${p.method === 'conta_corrente' ? 'selected' : ''}>Conta-Corrente (Débito)</option>
                     </select>
                     <input type="number" class="form-control form-control-sm text-right js-amount" style="width:110px;" min="0" step="0.01" value="${Number(p.amount || 0).toFixed(2)}">
                     ${state.payments.length > 1 ? '<button type="button" class="btn btn-xs btn-outline-danger js-rem-pay">&times;</button>' : ''}
@@ -988,7 +990,10 @@
         document.getElementById('pdvClearTutorBtn').classList.remove('d-none');
         document.getElementById('pdvSelectedTutorBox').classList.remove('d-none');
         document.getElementById('pdvSelectedTutorName').textContent = tutor.name;
-        document.getElementById('pdvSelectedTutorPhone').textContent = tutor.phone || 'Sem telefone';
+        const creditInfo = Number(tutor.available_credit || 0) > 0
+            ? ' · Crédito CC: ' + fmtMoney(tutor.available_credit)
+            : (Number(tutor.account_balance || 0) < 0 ? ' · Débito CC: ' + fmtMoney(Math.abs(tutor.account_balance)) : '');
+        document.getElementById('pdvSelectedTutorPhone').textContent = (tutor.phone || 'Sem telefone') + creditInfo;
 
         const petSel = document.getElementById('pdvPetSelect');
         petSel.innerHTML = '<option value="">Sem pet específico</option>';

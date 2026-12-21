@@ -802,8 +802,8 @@
                         </li>
 
                         <!-- CADASTROS -->
-                        @if(Gate::allows('tutores') || Gate::allows('pets') || Gate::allows('convenios'))
-                        <li class="nav-item has-treeview nav-group-cadastros k3d-c-cad {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('tutores') || Gate::allows('pets') || Gate::allows('convenios') || Gate::allows('crm.view'))
+                        <li class="nav-item has-treeview nav-group-cadastros k3d-c-cad {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') || request()->routeIs('crm.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-address-book"></i>
                                 <p>Cadastros <i class="right fas fa-angle-left"></i></p>
@@ -814,6 +814,14 @@
                                     <a href="{{ route('tutors.index') }}" class="nav-link {{ request()->routeIs('tutors.*') ? 'active' : '' }}">
                                         <i class="fas fa-users nav-icon"></i>
                                         <p>Tutores</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('crm.view')
+                                <li class="nav-item">
+                                    <a href="{{ route('crm.index') }}" class="nav-link {{ request()->routeIs('crm.*') ? 'active' : '' }}">
+                                        <i class="fas fa-chart-line nav-icon"></i>
+                                        <p>CRM / Carteira</p>
                                     </a>
                                 </li>
                                 @endcan

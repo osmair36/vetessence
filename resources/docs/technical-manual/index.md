@@ -222,6 +222,7 @@ Mapeamento entre tipo de atendimento e serviço com preço para geração de fat
 | 25 | Zoonoses | Cadastro, notificação compulsória, relatórios |
 | 26 | Pacotes Petshop | Pacotes de banho & tosa/hotel, assinaturas, consumo com economia |
 | 27 | PDV e Controle de Caixa | Frente de caixa expressa, pagamento misto, turnos de caixa (`cash_registers`/`cash_sessions`/`cash_movements`), parcelas (`invoice_payments`), estornos (`invoice_refunds`) e devolução parcial com restock e reversão de comissões |
+| 28 | CRM e Conta-Corrente do Tutor | Ledger imutável (`tutor_account_entries`), extrato consolidado filtrável, uso de crédito/débito no PDV, contatos comerciais (`tutor_contacts`), segmentos (`crm_segments`), indicadores comerciais sem dados clínicos e preservação de opt-out LGPD |
 
 ---
 
@@ -254,6 +255,7 @@ As permissões seguem o padrão `modulo.acao` (ex: `appointments.create`, `produ
 - **Farmácia:** products.*, stock.*, suppliers.*, categories.*, controlled-substances.*
 - **Financeiro:** invoices.*, payments.*, nfse.*, nfe.*, commissions.*, bank-reconciliation.*
 - **PDV e Caixa:** pdv.access, pdv.discount, pdv.cancel, pdv.refund, cash-register.open, cash-register.supply, cash-register.bleed, cash-register.close, cash-register.reports
+- **CRM e Conta-Corrente:** crm.view, crm.contacts.create, crm.segments.manage, tutor-account.view, tutor-account.credit, tutor-account.debit, tutor-account.adjust
 - **Estoque:** purchase-orders.*, stock.transfer, stock.forecast, stock.reorder
 - **Petshop:** pet-shop-packages.*, pet-shop-subscriptions.*
 - **Convênios:** convenio-claims.*, insurance.petlove

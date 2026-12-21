@@ -15,6 +15,7 @@ use App\Models\Service;
 use App\Models\ServicePriceTier;
 use App\Models\Tutor;
 use App\Models\User;
+use App\Services\Crm\TutorAccountService;
 use App\Services\PaymentService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ class PdvCheckoutService
     public function __construct(
         protected PaymentService $paymentService,
         protected CashSessionService $cashSessionService,
+        protected TutorAccountService $tutorAccountService,
     ) {}
 
     /**
@@ -310,6 +312,42 @@ class PdvCheckoutService
                         if (!empty($gatewayResult['transaction_id'])) {
                             $paymentRecord->update(['gateway_reference' => (string) $gatewayResult['transaction_id']]);
                         }
+                    } elseif ($pData['method'] === InvoicePayment::METHOD_TUTOR_CREDIT) {
+                        if (!$tutor) {
+                            throw ValidationException::withMessages([
+                                "payments.{$pIdx}.method" => 'Selecione um tutor para utilizar crédito da conta-corrente.',
+                            ]);
+                        }
+                        $this->tutorAccountService->consumeCredit(
+                            $tutor,
+                            $this->fromCents($pAmountCents),
+                            $operator,
+                            $invoice,
+                            $paymentRecord,
+                            "Uso de crédito PDV — {$invoice->invoice_number}",
+                            $idempotencyKey ? "{$idempotencyKey}:tc:{$pIdx}" : null,
+                            $branchId
+                        );
+                        $confirmedCents += $pAmountCents;
+                    } elseif ($pData['method'] === InvoicePayment::METHOD_TUTOR_ACCOUNT_DEBIT) {
+                        if (!$tutor) {
+                            throw ValidationException::withMessages([
+                                "payments.{$pIdx}.method" => 'Selecione um tutor para lançar débito em conta-corrente.',
+                            ]);
+                        }
+                        $debitReason = trim((string) ($pData['notes'] ?: ($payload['notes'] ?? 'Débito autorizado no PDV')));
+                        $this->tutorAccountService->authorizeDebit(
+                            $tutor,
+                            $this->fromCents($pAmountCents),
+                            $operator,
+                            $debitReason,
+                            $invoice,
+                            $paymentRecord,
+                            "Débito autorizado PDV — {$invoice->invoice_number}",
+                            $idempotencyKey ? "{$idempotencyKey}:td:{$pIdx}" : null,
+                            $branchId
+                        );
+                        $confirmedCents += $pAmountCents;
                     } elseif ($isConfirmedNow) {
                         $confirmedCents += $pAmountCents;
                         if ($cashSession) {
@@ -488,6 +526,8 @@ class PdvCheckoutService
             InvoicePayment::METHOD_BOLETO,
             InvoicePayment::METHOD_TRANSFER,
             InvoicePayment::METHOD_CONVENIO,
+            InvoicePayment::METHOD_TUTOR_CREDIT,
+            InvoicePayment::METHOD_TUTOR_ACCOUNT_DEBIT,
             InvoicePayment::METHOD_OTHER,
         ];
 

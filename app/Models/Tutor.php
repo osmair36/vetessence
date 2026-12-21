@@ -177,4 +177,29 @@ class Tutor extends Authenticatable
     {
         return $this->hasMany(TutorNotification::class);
     }
+
+    public function accountEntries(): HasMany
+    {
+        return $this->hasMany(TutorAccountEntry::class);
+    }
+
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(TutorContact::class);
+    }
+
+    public function notificationLogs(): HasMany
+    {
+        return $this->hasMany(NotificationLog::class);
+    }
+
+    public function accountBalance(?int $branchId = null): float
+    {
+        $query = $this->accountEntries();
+        if ($branchId !== null) {
+            $query->where('branch_id', $branchId);
+        }
+
+        return round((float) $query->sum('signed_amount'), 2);
+    }
 }

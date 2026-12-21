@@ -431,7 +431,7 @@ class InvoiceController extends Controller
         $validated = $request->validate([
             'reason' => 'required|string|min:3|max:500',
             'restock_items' => 'nullable|boolean',
-            'refund_method' => 'nullable|in:dinheiro,pix,cartao_debito,cartao_credito,boleto,transferencia,outro',
+            'refund_method' => 'nullable|in:dinheiro,pix,cartao_debito,cartao_credito,boleto,transferencia,credito_tutor,outro',
             'idempotency_key' => 'nullable|string|max:100',
             'items' => 'nullable|array',
             'items.*.invoice_item_id' => 'required_with:items|integer',
