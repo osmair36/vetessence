@@ -1,5 +1,9 @@
 <?php
 
+$isProduction = env('APP_ENV', 'production') === 'production';
+$demoEnabled = !$isProduction && filter_var(env('DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN);
+$demoSeedPassword = (string) env('DEMO_USER_PASSWORD', '');
+
 return [
 
     /*
@@ -7,45 +11,38 @@ return [
     | Modo Demonstração
     |--------------------------------------------------------------------------
     |
-    | Quando DEMO_MODE=true (env):
-    |  - a tela de login exibe a tabela de contas de demonstração;
-    |  - o link "Esqueceu a senha?" é ocultado;
-    |  - as senhas das contas de demonstração ficam bloqueadas para alteração
-    |    (reset de senha e edição por admin), garantindo que visitantes consigam
-    |    acessar o sistema com as credenciais publicadas.
-    |
-    | Em ambiente normal (false) nada disso ocorre.
+    | Nunca é habilitado em APP_ENV=production. Em ambientes não produtivos,
+    | exige DEMO_MODE=true explícito. Nenhuma senha previsível deve ser
+    | publicada no código ou usada em produção.
     |
     */
 
-    'enabled' => env('DEMO_MODE', false),
+    'enabled' => $demoEnabled,
 
     /*
     |--------------------------------------------------------------------------
-    | Contas de demonstração
+    | Contas de demonstração (somente quando DEMO_MODE=true fora de produção)
     |--------------------------------------------------------------------------
     |
-    | Fonte única de verdade para o seeder (UserSeeder), a tabela na tela de
-    | login e o bloqueio de alteração de senha. Mantenha sincronizado com o
-    | README (seção "Demonstração").
-    |
-    | Ordem: perfil (rótulo amigável), email, senha, role (slug do Spatie).
+    | A senha de seed é lida exclusivamente de DEMO_USER_PASSWORD; caso não
+    | seja fornecida, o DemoUserSeeder gera uma senha aleatória segura por
+    | conta sem registrá-la em logs.
     |
     */
 
-    'accounts' => [
-        ['profile' => 'Super Admin',        'email' => 'super@vet.com',     'password' => 'password',   'role' => 'super-admin'],
-        ['profile' => 'Admin',              'email' => 'admin@vet.com',     'password' => 'admin123',   'role' => 'admin'],
-        ['profile' => 'Veterinário',        'email' => 'vet@vet.com',       'password' => 'vet123',     'role' => 'veterinario'],
-        ['profile' => 'Veterinário',        'email' => 'vet2@vet.com',      'password' => 'vet2123',    'role' => 'veterinario'],
-        ['profile' => 'Recepcionista',      'email' => 'recep@vet.com',     'password' => 'recep123',   'role' => 'recepcionista'],
-        ['profile' => 'Recepcionista',      'email' => 'recep2@vet.com',    'password' => 'recep2123',  'role' => 'recepcionista'],
-        ['profile' => 'Financeiro',         'email' => 'financeiro@vet.com','password' => 'fin123',     'role' => 'financeiro'],
-        ['profile' => 'Super Financeiro',   'email' => 'superfin@vet.com',  'password' => 'superfin123','role' => 'super-financial'],
-        ['profile' => 'Estoque',            'email' => 'estoque@vet.com',   'password' => 'est123',     'role' => 'estoque'],
-        ['profile' => 'RH',                 'email' => 'rh@vet.com',        'password' => 'rh123',      'role' => 'human-resources'],
-        ['profile' => 'Auditor',            'email' => 'auditor@vet.com',   'password' => 'auditor123', 'role' => 'auditor'],
-        ['profile' => 'Tutor',              'email' => 'tutor@vet.com',     'password' => 'tutor123',   'role' => 'tutor'],
-    ],
+    'accounts' => $demoEnabled ? [
+        ['profile' => 'Super Admin',      'email' => 'super@vet.com',      'password' => $demoSeedPassword, 'role' => 'super-admin'],
+        ['profile' => 'Admin',            'email' => 'admin@vet.com',      'password' => $demoSeedPassword, 'role' => 'admin'],
+        ['profile' => 'Veterinário',      'email' => 'vet@vet.com',        'password' => $demoSeedPassword, 'role' => 'veterinario'],
+        ['profile' => 'Veterinário',      'email' => 'vet2@vet.com',       'password' => $demoSeedPassword, 'role' => 'veterinario'],
+        ['profile' => 'Recepcionista',    'email' => 'recep@vet.com',      'password' => $demoSeedPassword, 'role' => 'recepcionista'],
+        ['profile' => 'Recepcionista',    'email' => 'recep2@vet.com',     'password' => $demoSeedPassword, 'role' => 'recepcionista'],
+        ['profile' => 'Financeiro',       'email' => 'financeiro@vet.com', 'password' => $demoSeedPassword, 'role' => 'financeiro'],
+        ['profile' => 'Super Financeiro', 'email' => 'superfin@vet.com',   'password' => $demoSeedPassword, 'role' => 'super-financial'],
+        ['profile' => 'Estoque',          'email' => 'estoque@vet.com',    'password' => $demoSeedPassword, 'role' => 'estoque'],
+        ['profile' => 'RH',               'email' => 'rh@vet.com',         'password' => $demoSeedPassword, 'role' => 'human-resources'],
+        ['profile' => 'Auditor',          'email' => 'auditor@vet.com',    'password' => $demoSeedPassword, 'role' => 'auditor'],
+        ['profile' => 'Tutor',            'email' => 'tutor@vet.com',      'password' => $demoSeedPassword, 'role' => 'tutor'],
+    ] : [],
 
 ];
