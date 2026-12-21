@@ -1116,25 +1116,35 @@
                         @endif
 
                         <!-- FINANCEIRO -->
-                        @if(Gate::allows('financeiro') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
-                        <li class="nav-item has-treeview nav-group-financeiro k3d-c-fin {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('financeiro') || Gate::allows('pdv.access') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
+                        <li class="nav-item has-treeview nav-group-financeiro k3d-c-fin {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('cash-sessions.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-dollar-sign"></i>
                                 <p>Financeiro <i class="right fas fa-angle-left"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
+                                @can('financeiro')
                                 <li class="nav-item">
                                     <a href="{{ route('invoices.index') }}" class="nav-link {{ request()->routeIs('invoices.index') ? 'active' : '' }}">
                                         <i class="fas fa-file-invoice-dollar nav-icon"></i>
                                         <p>Faturas</p>
                                     </a>
                                 </li>
+                                @endcan
+                                @can('pdv.access')
                                 <li class="nav-item">
                                     <a href="{{ route('pdv.index') }}" class="nav-link {{ request()->routeIs('pdv.*') ? 'active' : '' }}">
                                         <i class="fas fa-cash-register nav-icon"></i>
                                         <p>PDV — Ponto de Venda</p>
                                     </a>
                                 </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('cash-sessions.index') }}" class="nav-link {{ request()->routeIs('cash-sessions.*') ? 'active' : '' }}">
+                                        <i class="fas fa-vault nav-icon"></i>
+                                        <p>Caixa / Turnos</p>
+                                    </a>
+                                </li>
+                                @endcan
                                 @can('financeiro')
                                 <li class="nav-item">
                                     <a href="{{ route('online-orders.index') }}" class="nav-link {{ request()->routeIs('online-orders.*') ? 'active' : '' }}">

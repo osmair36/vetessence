@@ -98,8 +98,19 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('controle-peso', fn($user) => $user->hasPermissionTo('weight-records.view'));
 
         // Financeiro
-        Gate::define('financeiro', fn($user) => $user->hasPermissionTo('invoices.view'));
-        Gate::define('gateway-pagamento', fn($user) => $user->hasPermissionTo('payment-gateways.view'));
+        Gate::define('financeiro', fn($user) => $user->checkPermissionTo('invoices.view'));
+        Gate::define('gateway-pagamento', fn($user) => $user->checkPermissionTo('payment-gateways.view'));
+
+        // PDV e Caixa (Etapa 1 — Evolução Funcional)
+        Gate::define('pdv.access', fn($user) => $user->checkPermissionTo('pdv.access') || $user->checkPermissionTo('invoices.view'));
+        Gate::define('pdv.discount', fn($user) => $user->checkPermissionTo('pdv.discount'));
+        Gate::define('pdv.cancel', fn($user) => $user->checkPermissionTo('pdv.cancel') || $user->checkPermissionTo('invoices.edit'));
+        Gate::define('pdv.refund', fn($user) => $user->checkPermissionTo('pdv.refund'));
+        Gate::define('cash-register.open', fn($user) => $user->checkPermissionTo('cash-register.open') || $user->checkPermissionTo('invoices.view'));
+        Gate::define('cash-register.supply', fn($user) => $user->checkPermissionTo('cash-register.supply'));
+        Gate::define('cash-register.bleed', fn($user) => $user->checkPermissionTo('cash-register.bleed'));
+        Gate::define('cash-register.close', fn($user) => $user->checkPermissionTo('cash-register.close') || $user->checkPermissionTo('invoices.view'));
+        Gate::define('cash-register.reports', fn($user) => $user->checkPermissionTo('cash-register.reports') || $user->checkPermissionTo('invoices.view'));
 
         // Estoque
         Gate::define('estoque', fn($user) => $user->hasPermissionTo('products.view'));

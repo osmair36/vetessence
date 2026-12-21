@@ -2,53 +2,107 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\InvoicePaid;
-use App\Models\Invoice;
-use App\Models\InvoiceItem;
+use App\Models\CashRegister;
 use App\Models\PaymentGateway;
-use App\Models\Product;
 use App\Models\Service;
 use App\Models\ServicePriceTier;
 use App\Models\Tutor;
-use App\Services\PaymentService;
+use App\Services\Pdv\CashSessionService;
+use App\Services\Pdv\PdvCatalogService;
+use App\Services\Pdv\PdvCheckoutService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class PdvController extends Controller
 {
     public function __construct(
-        protected PaymentService $paymentService,
+        protected PdvCatalogService $catalogService,
+        protected CashSessionService $cashSessionService,
+        protected PdvCheckoutService $checkoutService,
     ) {
-        $this->middleware('can:financeiro');
+        $this->middleware('can:pdv.access');
     }
 
     public function index()
     {
-        $services = Service::where('is_active', true)->orderBy('name')->get();
-        $products = Product::where('is_active', true)->orderBy('name')->get();
+        $user = auth()->user();
+        $branchId = $user?->branch_id;
+
+        $categories = $this->catalogService->categories();
         $gateways = PaymentGateway::where('is_active', true)
             ->where(fn ($q) => $q->where('channel', 'pdv')->orWhere('channel', 'both'))
             ->get();
 
-        return view('pdv.index', compact('services', 'products', 'gateways'));
+        $activeSession = $user ? $this->cashSessionService->getActiveSessionForOperator($user, $branchId) : null;
+        $sessionSummary = $activeSession ? $this->cashSessionService->summarizeSession($activeSession) : null;
+
+        $defaultRegister = $this->cashSessionService->ensureDefaultRegister($branchId);
+        $registers = CashRegister::withoutBranch()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->whereNull('branch_id'))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        $canDiscount = Gate::allows('pdv.discount');
+        $canBleed = Gate::allows('cash-register.bleed');
+        $canSupply = Gate::allows('cash-register.supply');
+
+        return view('pdv.index', compact(
+            'categories',
+            'gateways',
+            'activeSession',
+            'sessionSummary',
+            'defaultRegister',
+            'registers',
+            'canDiscount',
+            'canBleed',
+            'canSupply'
+        ));
+    }
+
+    public function catalog(Request $request)
+    {
+        $branchId = auth()->user()?->branch_id;
+        $result = $this->catalogService->searchCatalog($request->only([
+            'tab',
+            'q',
+            'barcode',
+            'category_id',
+            'page',
+            'per_page',
+        ]), $branchId);
+
+        return response()->json($result);
     }
 
     public function search(Request $request)
     {
-        $query = $request->get('q', '');
+        $query = trim((string) $request->get('q', ''));
 
-        $tutors = Tutor::where('name', 'like', "%{$query}%")
-            ->orWhere('phone', 'like', "%{$query}%")
-            ->orWhere('cpf', 'like', "%{$query}%")
-            ->with('pets')
-            ->limit(10)
+        $tutors = Tutor::query()
+            ->when($query !== '', function ($q) use ($query) {
+                $q->where(function ($sub) use ($query) {
+                    $sub->where('name', 'like', "%{$query}%")
+                        ->orWhere('phone', 'like', "%{$query}%")
+                        ->orWhere('cpf', 'like', "%{$query}%");
+                });
+            })
+            ->with(['pets' => fn ($q) => $q->where('is_active', true)->orderBy('name')])
+            ->orderBy('name')
+            ->limit(15)
             ->get()
-            ->map(fn ($t) => [
-                'id'    => $t->id,
-                'name'  => $t->name,
+            ->map(fn (Tutor $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
                 'phone' => $t->phone,
-                'pets'  => $t->pets->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'species' => $p->species, 'size' => $p->size ?? null]),
+                'cpf' => $t->cpf,
+                'pets' => $t->pets->map(fn ($p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'species' => $p->species,
+                    'size' => $p->size ?? null,
+                ])->values(),
             ]);
 
         return response()->json($tutors);
@@ -59,130 +113,69 @@ class PdvController extends Controller
         $tiers = ServicePriceTier::where('service_id', $service->id)->get();
 
         return response()->json([
-            'base_price' => $service->price,
+            'base_price' => (float) $service->price,
             'tiers' => $tiers->map(fn ($t) => [
                 'species' => $t->species,
-                'size'    => $t->size,
-                'price'   => $t->price,
+                'size' => $t->size,
+                'price' => (float) $t->price,
             ]),
         ]);
     }
 
     public function checkout(Request $request)
     {
-        $request->validate([
-            'items'          => 'required|array|min:1',
-            'items.*.type'   => 'required|in:service,product',
-            'items.*.id'     => 'required|integer',
-            'items.*.qty'    => 'required|integer|min:1',
-            'items.*.price'  => 'required|numeric|min:0',
-            'items.*.name'   => 'required|string',
-            'payment_method' => 'required|in:cash,card,pix,gateway',
-            'tutor_id'       => 'nullable|exists:tutors,id',
-            'pet_id'         => 'nullable|exists:pets,id',
-            'gateway_id'     => 'nullable|exists:payment_gateways,id',
-            'discount'       => 'nullable|numeric|min:0',
+        $validated = $request->validate([
+            'idempotency_key' => 'nullable|string|max:100',
+            'cash_session_id' => 'nullable|integer|exists:cash_sessions,id',
+            'items' => 'required|array|min:1',
+            'items.*.type' => 'required|in:service,product',
+            'items.*.id' => 'required|integer',
+            'items.*.qty' => 'required|numeric|gt:0',
+            'items.*.pricing_mode' => 'nullable|in:unit,fractional',
+            'items.*.price' => 'nullable|numeric|min:0',
+            'items.*.name' => 'nullable|string|max:255',
+            'payment_method' => 'required_without:payments|in:cash,dinheiro,card,cartao_credito,cartao_debito,pix,boleto,gateway',
+            'payments' => 'required_without:payment_method|array|min:1',
+            'payments.*.method' => 'required_with:payments|in:dinheiro,pix,cartao_debito,cartao_credito,boleto,transferencia,convenio,outro',
+            'payments.*.amount' => 'required_with:payments|numeric|min:0',
+            'payments.*.amount_received' => 'nullable|numeric|min:0',
+            'payments.*.installments' => 'nullable|integer|min:1|max:12',
+            'payments.*.use_gateway' => 'nullable|boolean',
+            'payments.*.gateway_id' => 'nullable|integer|exists:payment_gateways,id',
+            'payments.*.confirmed' => 'nullable|boolean',
+            'payments.*.nsu' => 'nullable|string|max:60',
+            'payments.*.card_brand' => 'nullable|string|max:40',
+            'payments.*.notes' => 'nullable|string|max:255',
+            'tutor_id' => 'nullable|integer|exists:tutors,id',
+            'pet_id' => 'nullable|integer|exists:pets,id',
+            'gateway_id' => 'nullable|integer|exists:payment_gateways,id',
+            'discount' => 'nullable|numeric|min:0',
+            'discount_reason' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:1000',
+            'installments' => 'nullable|integer|min:1|max:12',
+            'amount_received' => 'nullable|numeric|min:0',
+            'confirmed' => 'nullable|boolean',
+            'nsu' => 'nullable|string|max:60',
+            'card_brand' => 'nullable|string|max:40',
         ]);
 
-        $paymentMethodMap = [
-            'cash'    => 'dinheiro',
-            'pix'     => 'pix',
-            'card'    => 'cartao_credito',
-            'gateway' => 'cartao_credito',
-        ];
-        $mappedMethod = $paymentMethodMap[$request->payment_method] ?? $request->payment_method;
-
-        DB::beginTransaction();
         try {
-            $tutor = $request->tutor_id ? Tutor::find($request->tutor_id) : null;
+            $result = $this->checkoutService->checkout($validated, auth()->user());
 
-            foreach ($request->items as $item) {
-                if ($item['type'] === 'product') {
-                    $product = Product::lockForUpdate()->find($item['id']);
-                    if (!$product) {
-                        throw new \RuntimeException("Produto #{$item['id']} não encontrado.");
-                    }
-                    if ((float) $product->stock < (float) $item['qty']) {
-                        throw new \RuntimeException(
-                            "Estoque insuficiente para \"{$product->name}\" (disponível: {$product->stock})."
-                        );
-                    }
-                }
-            }
-
-            $subtotal = round(collect($request->items)->sum(fn ($i) => $i['price'] * $i['qty']), 2);
-            $discount = round((float) ($request->discount ?? 0), 2);
-            $total    = round(max(0, $subtotal - $discount), 2);
-
-            $invoiceData = [
-                'invoice_number' => Invoice::generateNumber(),
-                'tutor_id'       => $tutor?->id,
-                'pet_id'         => $request->pet_id,
-                'user_id'        => auth()->id(),
-                'subtotal'       => $subtotal,
-                'discount'       => $discount,
-                'total'          => $total,
-                'status'         => 'pending',
-                'payment_method' => $mappedMethod,
-                'notes'          => 'Venda PDV — ' . now()->format('d/m/Y H:i'),
-                'due_date'       => today(),
-                'branch_id'      => auth()->user()->branch_id ?? null,
-            ];
-
-            if (Schema::hasColumn('invoices', 'origin')) {
-                $invoiceData['origin'] = 'pdv';
-            }
-
-            $invoice = Invoice::create($invoiceData);
-
-            foreach ($request->items as $item) {
-                $isProduct = $item['type'] === 'product';
-                InvoiceItem::create([
-                    'invoice_id'  => $invoice->id,
-                    'description' => $item['name'],
-                    'quantity'    => $item['qty'],
-                    'unit_price'  => $item['price'],
-                    'total'       => round($item['price'] * $item['qty'], 2),
-                    'item_type'   => $item['type'],
-                    'item_id'     => $item['id'],
-                    'product_id'  => $isProduct ? $item['id'] : null,
-                    'service_id'  => !$isProduct ? $item['id'] : null,
-                    'branch_id'   => $invoice->branch_id,
-                ]);
-            }
-
-            $gatewayResult = null;
-            $shouldDispatchPaid = false;
-
-            // Pagamento em dinheiro ou PIX presencial — liquida e dispara InvoicePaid (baixa estoque + fiscal)
-            if (in_array($request->payment_method, ['cash', 'pix'], true)) {
-                $invoice->update([
-                    'status'         => 'paid',
-                    'paid_at'        => now(),
-                    'payment_method' => $mappedMethod,
-                ]);
-                $shouldDispatchPaid = true;
-            } elseif ($request->payment_method === 'gateway') {
-                $gatewayResult = $this->paymentService->charge($invoice, 'pdv');
-            }
-
-            DB::commit();
-
-            if ($shouldDispatchPaid) {
-                InvoicePaid::dispatch($invoice->fresh());
-            }
+            return response()->json($result, 200);
+        } catch (ValidationException $e) {
+            $firstMessage = collect($e->errors())->flatten()->first() ?: $e->getMessage();
 
             return response()->json([
-                'success'     => true,
-                'invoice_id'  => $invoice->id,
-                'invoice_url' => route('invoices.show', $invoice),
-                'total'       => number_format($total, 2, ',', '.'),
-                'gateway'     => $gatewayResult,
-            ]);
+                'success' => false,
+                'message' => $firstMessage,
+                'errors' => $e->errors(),
+            ], 422);
         } catch (\Throwable $e) {
-            DB::rollBack();
-
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         }
     }
 }

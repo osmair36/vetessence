@@ -11,14 +11,16 @@ class CommissionLog extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 'invoice_id', 'commission_rate_id', 'description',
+        'user_id', 'invoice_id', 'invoice_item_id', 'commission_rate_id', 'description',
         'base_value', 'commission_value', 'status', 'paid_at',
+        'reversed_at', 'reversed_by', 'reversal_reason',
     ];
 
     protected $casts = [
         'base_value' => 'decimal:2',
         'commission_value' => 'decimal:2',
         'paid_at' => 'datetime',
+        'reversed_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

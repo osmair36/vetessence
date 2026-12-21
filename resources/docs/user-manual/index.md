@@ -32,6 +32,7 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 | 24 | [Odontologia](24-odontologia) | Odontograma, procedimentos, classificação periodontal |
 | 25 | [Zoonoses](25-zoonoses) | Cadastro, notificação compulsória, relatórios epidemiológicos |
 | 26 | [Pacotes Petshop](26-pacotes-petshop) | Pacotes de banho & tosa/hotel, assinaturas, consumo com economia |
+| 27 | [PDV e Controle de Caixa](27-pdv-e-caixa) | Frente de caixa expressa, pagamento misto, turnos de caixa, suprimento, sangria, fechamento e estornos |
 
 ---
 
@@ -42,6 +43,8 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 - **Exames**: Clínico > Exames
 - **Agenda**: Agenda > Calendário
 - **Estoque**: Estoque > Produtos
+- **PDV (Frente de Caixa)**: Financeiro > PDV (`/pdv`)
+- **Caixa / Turnos**: Financeiro > Caixa / Turnos (`/caixa`)
 - **Financeiro**: Financeiro > Contas a Receber
 - **NFSe**: Financeiro > NFSe
 - **NFC-e**: Financeiro > NFC-e

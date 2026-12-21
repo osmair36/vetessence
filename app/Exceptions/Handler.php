@@ -43,6 +43,13 @@ class Handler extends ExceptionHandler
         }
 
         if ($e instanceof AuthorizationException || $e instanceof AccessDeniedHttpException) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Acesso negado. Você não tem permissão para acessar esta funcionalidade.',
+                ], 403);
+            }
+
             return redirect()->route('dashboard')
                 ->with('error', 'Acesso negado. Você não tem permissão para acessar esta funcionalidade.');
         }

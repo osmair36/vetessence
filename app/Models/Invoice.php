@@ -16,10 +16,12 @@ class Invoice extends Model
     use HasFactory, BranchScoped;
 
     protected $fillable = [
-        'invoice_number', 'tutor_id', 'pet_id',
-        'subtotal', 'discount', 'total', 'status', 'origin', 'due_date',
-        'paid_at', 'payment_method', 'payment_proof', 'pix_code',
-        'pix_expiration', 'convenio_discount', 'notes', 'user_id', 'branch_id',
+        'invoice_number', 'idempotency_key', 'tutor_id', 'pet_id',
+        'subtotal', 'discount', 'discount_authorized_by', 'discount_reason',
+        'total', 'refunded_amount', 'status', 'origin', 'due_date',
+        'paid_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason',
+        'payment_method', 'payment_proof', 'pix_code',
+        'pix_expiration', 'convenio_discount', 'notes', 'user_id', 'cash_session_id', 'branch_id',
         'nfse_status', 'nfse_invoice_id', 'nfe_status', 'nfe_invoice_id', 'medical_record_id',
         'gateway_id', 'gateway_transaction_id', 'gateway_status', 'gateway_paid_at',
         'boarding_id', 'convenio_subscription_id',
@@ -28,10 +30,13 @@ class Invoice extends Model
     protected $casts = [
         'due_date' => 'date',
         'paid_at' => 'datetime',
+        'cancelled_at' => 'datetime',
         'pix_expiration' => 'datetime',
+        'gateway_paid_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
         'total' => 'decimal:2',
+        'refunded_amount' => 'decimal:2',
     ];
 
     public function gateway(): BelongsTo
@@ -65,6 +70,50 @@ class Invoice extends Model
         return $this->hasMany(InvoiceItem::class);
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(InvoicePayment::class);
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(InvoiceRefund::class);
+    }
+
+    public function cashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class);
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function discountAuthorizedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'discount_authorized_by');
+    }
+
+    public function paidAmount(): float
+    {
+        $confirmedPayments = (float) $this->payments()
+            ->withoutGlobalScope(BranchScope::class)
+            ->where('status', InvoicePayment::STATUS_CONFIRMED)
+            ->sum('amount');
+
+        if ($confirmedPayments > 0) {
+            return round($confirmedPayments, 2);
+        }
+
+        return $this->status === 'paid' ? round((float) $this->total, 2) : 0.0;
+    }
+
+    public function remainingAmount(): float
+    {
+        return round(max(0.0, (float) $this->total - $this->paidAmount()), 2);
+    }
+
     public function nfseInvoice()
     {
         return $this->belongsTo(NfseInvoice::class);
@@ -94,9 +143,26 @@ class Invoice extends Model
     {
         $prefix = 'FAT';
         $year = date('Y');
-        $last = self::withoutGlobalScope(BranchScope::class)->whereYear('created_at', $year)->max('invoice_number');
-        $sequence = $last ? (int) substr($last, -6) + 1 : 1;
-        return sprintf('%s-%s-%06d', $prefix, $year, $sequence);
+        $pattern = sprintf('%s-%s-%%', $prefix, $year);
+
+        $last = self::withoutGlobalScope(BranchScope::class)
+            ->where('invoice_number', 'like', $pattern)
+            ->lockForUpdate()
+            ->orderByDesc('invoice_number')
+            ->value('invoice_number');
+
+        $sequence = $last ? ((int) substr($last, -6)) + 1 : 1;
+
+        while (true) {
+            $candidate = sprintf('%s-%s-%06d', $prefix, $year, $sequence);
+            $exists = self::withoutGlobalScope(BranchScope::class)
+                ->where('invoice_number', $candidate)
+                ->exists();
+            if (!$exists) {
+                return $candidate;
+            }
+            $sequence++;
+        }
     }
 
     public function generatePixCode(): array

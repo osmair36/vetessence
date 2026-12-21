@@ -247,6 +247,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('invoices/{invoice}/pay-with-gateway', 'App\Http\Controllers\InvoiceController@payWithGateway')->name('invoices.pay-with-gateway');
     Route::get('pinpdv/pre-venda/{identifier}', [\App\Http\Controllers\Api\PinPdvPollController::class, 'query'])->name('pinpdv.query');
     Route::post('invoices/{invoice}/cancel', 'App\Http\Controllers\InvoiceController@cancel')->name('invoices.cancel');
+    Route::post('invoices/{invoice}/refund', 'App\Http\Controllers\InvoiceController@refund')->name('invoices.refund');
     Route::post('invoices/{invoice}/emitir-nota-fiscal', 'App\Http\Controllers\InvoiceController@emitirNotaFiscal')->name('invoices.emitir-nota-fiscal');
 
     // NFSe
@@ -1004,11 +1005,24 @@ Route::middleware(['auth'])->group(function () {
     Route::get('grooming-board', 'App\Http\Controllers\GroomingBoardController@index')->name('grooming-board.index');
     Route::post('grooming-board/{appointment}/status', 'App\Http\Controllers\GroomingBoardController@updateStatus')->name('grooming-board.update-status');
 
-    // PDV (Ponto de Venda)
+    // PDV (Ponto de Venda) e Caixa Operacional
     Route::get('pdv', 'App\Http\Controllers\PdvController@index')->name('pdv.index');
+    Route::get('pdv/catalog', 'App\Http\Controllers\PdvController@catalog')->name('pdv.catalog');
     Route::get('pdv/search', 'App\Http\Controllers\PdvController@search')->name('pdv.search');
     Route::get('pdv/service-tiers/{service}', 'App\Http\Controllers\PdvController@serviceTiers')->name('pdv.service-tiers');
     Route::post('pdv/checkout', 'App\Http\Controllers\PdvController@checkout')->name('pdv.checkout');
+
+    Route::prefix('caixa')->name('cash-sessions.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\CashSessionController::class, 'index'])->name('index');
+        Route::post('/registrar-terminal', [\App\Http\Controllers\CashSessionController::class, 'storeRegister'])->name('registers.store');
+        Route::post('/abrir', [\App\Http\Controllers\CashSessionController::class, 'open'])->name('open');
+        Route::get('/{cashSession}', [\App\Http\Controllers\CashSessionController::class, 'show'])->name('show');
+        Route::post('/{cashSession}/suprimento', [\App\Http\Controllers\CashSessionController::class, 'supply'])->name('supply');
+        Route::post('/{cashSession}/sangria', [\App\Http\Controllers\CashSessionController::class, 'bleed'])->name('bleed');
+        Route::post('/{cashSession}/fechar', [\App\Http\Controllers\CashSessionController::class, 'close'])->name('close');
+        Route::get('/{cashSession}/relatorio', [\App\Http\Controllers\CashSessionController::class, 'report'])->name('report');
+        Route::get('/{cashSession}/pdf', [\App\Http\Controllers\CashSessionController::class, 'pdf'])->name('pdf');
+    });
 
     // Pedidos Online via WhatsApp (Painel Administrativo)
     Route::prefix('pedidos-online')->middleware('can:financeiro')->group(function () {
