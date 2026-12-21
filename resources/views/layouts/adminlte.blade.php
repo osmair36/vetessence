@@ -533,16 +533,22 @@
     <link rel="stylesheet" href="{{ asset('css/sidebar-3d.css') }}?v={{ filemtime(public_path('css/sidebar-3d.css')) }}">
     @stack('styles')
 </head>
-<body class="hold-transition sidebar-mini layout-fixed">
+@php $isModernDashboard = request()->routeIs('dashboard'); @endphp
+<body class="hold-transition sidebar-mini layout-fixed{{ $isModernDashboard ? ' is-dashboard-modernizado' : '' }}">
     <div class="wrapper">
         <!-- Navbar -->
         <nav class="main-header navbar navbar-expand navbar-white navbar-light">
             <ul class="navbar-nav">
                 <li class="nav-item">
-                    <a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Alternar menu lateral" title="Alternar menu lateral"><i class="fas fa-bars" aria-hidden="true"></i></a>
+                    <a class="nav-link{{ $isModernDashboard ? ' dm-pushmenu-link' : '' }}" data-widget="pushmenu" href="#" role="button" aria-label="Alternar menu lateral" title="Alternar menu lateral"><i class="fas fa-bars" aria-hidden="true"></i></a>
                 </li>
+                @if($isModernDashboard)
                 <li class="nav-item d-flex align-items-center">
-                    <button type="button" class="k3d-toggle" id="k3dToggleBtn" aria-pressed="true" title="Ligar ou desligar o efeito 3D do menu">
+                    <span class="dm-breadcrumb" aria-label="Localização atual: Visão geral, Dashboard">Visão geral › <b>Dashboard</b></span>
+                </li>
+                @endif
+                <li class="nav-item d-flex align-items-center">
+                    <button type="button" class="k3d-toggle" id="k3dToggleBtn" aria-pressed="true" title="Ligar ou desligar o efeito 3D">
                         <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22">
                             <path class="k3d-top" d="M12 3l8 4.5-8 4.5-8-4.5z"/>
                             <path class="k3d-face" d="M4 7.5V16.5L12 21v-9z"/>
@@ -583,6 +589,16 @@
                     $navGroomTotalBadge = $navGroomTodayCount;
                 @endphp
                 <li class="nav-item dropdown">
+                    @if($isModernDashboard)
+                    <a class="nav-link dm-nav-btn yellow" data-toggle="dropdown" href="#" role="button" title="Lembretes de Banho e Tosa" aria-label="Notificações e lembretes">
+                        <span>Lembretes<span class="sr-only"> de Banho e Tosa</span></span>
+                        @if($navGroomTotalBadge > 0)
+                            <span class="dm-nav-badge critical">{{ $navGroomTotalBadge }}</span>
+                        @elseif($navGroomTomorrowCount > 0)
+                            <span class="dm-nav-badge">{{ $navGroomTomorrowCount }}</span>
+                        @endif
+                    </a>
+                    @else
                     <a class="nav-link d-inline-flex align-items-center" data-toggle="dropdown" href="#" title="Lembretes de Banho e Tosa">
                         <i class="fas fa-bell {{ $navGroomTodayCount > 0 ? 'text-warning' : '' }} mr-1"></i>
                         <span>Lembretes de Banho e Tosa</span>
@@ -592,6 +608,7 @@
                             <span class="badge badge-info ml-1">{{ $navGroomTomorrowCount }}</span>
                         @endif
                     </a>
+                    @endif
                     <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right menu-3d">
                         <span class="dropdown-item dropdown-header">
                             <i class="fas fa-bath mr-1 text-teal"></i> Lembretes Banho &amp; Tosa
@@ -614,12 +631,47 @@
                 @php
                     $navUser = Auth::user();
                     $navUserLogin = $navUser?->email ?: ($navUser?->name ?? 'Usuário');
+                    $navUserName = trim((string) ($navUser?->name ?? 'Usuário'));
+                    $navNameParts = preg_split('/\s+/', $navUserName) ?: ['US'];
+                    $navUserInitials = strtoupper(
+                        count($navNameParts) >= 2
+                            ? mb_substr($navNameParts[0], 0, 1) . mb_substr(end($navNameParts), 0, 1)
+                            : mb_substr($navNameParts[0], 0, 2)
+                    );
+                    $navUserShortLabel = mb_strlen($navUserName) > 18 ? ($navNameParts[0] . (count($navNameParts) > 1 ? ' ' . mb_substr(end($navNameParts), 0, 1) . '.' : '')) : $navUserName;
                     $navCanManageUsers = $navUser && \Illuminate\Support\Facades\Gate::allows('admin') && \Illuminate\Support\Facades\Route::has('users.index');
                     $navUserUrl = $navCanManageUsers
                         ? route('users.index')
                         : (\Illuminate\Support\Facades\Route::has('profile.edit') ? route('profile.edit') : '#');
                     $navUserTitle = $navCanManageUsers ? 'Abrir Configuração de Usuários' : 'Meu Perfil';
                 @endphp
+                @if($isModernDashboard)
+                <li class="nav-item dropdown">
+                    <a class="nav-link dm-nav-btn green" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false" title="{{ $navUserLogin }} — Menu do usuário">
+                        <span>{{ $navUserInitials }} · {{ $navUserShortLabel }} ▾</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right menu-3d" style="min-width: 240px;">
+                        <a class="dropdown-item" href="{{ $navUserUrl }}" title="{{ $navUserTitle }}" id="navbar-user-login-link">
+                            <i class="far fa-user mr-2 text-success"></i>
+                            <strong>{{ $navUserLogin }}</strong>
+                            <div class="small text-muted">{{ $navUserTitle }}</div>
+                        </a>
+                        @can('docs.view')
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{{ route('docs.index') }}">
+                            <i class="fas fa-book mr-2 text-info"></i> Manual do Sistema
+                        </a>
+                        @endcan
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item text-danger" href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                            <i class="fas fa-sign-out-alt mr-2"></i> Sair
+                        </a>
+                    </div>
+                    <form id="logout-form" method="POST" action="{{ route('logout') }}" style="display: none;">
+                        @csrf
+                    </form>
+                </li>
+                @else
                 <li class="nav-item">
                     <a class="nav-link" href="{{ $navUserUrl }}" title="{{ $navUserTitle }}" id="navbar-user-login-link">
                         <i class="far fa-user mr-1"></i> {{ $navUserLogin }}
@@ -640,6 +692,7 @@
                         @csrf
                     </form>
                 </li>
+                @endif
             </ul>
         </nav>
 
@@ -1372,6 +1425,12 @@
             </section>
             <section class="content">
                 <div class="container-fluid">
+                    @php
+                        $hasFlashAlerts = session()->has('success') || session()->has('error') || session()->has('warning') || session()->has('info') || (isset($errors) && $errors->any());
+                    @endphp
+                    @if($isModernDashboard && $hasFlashAlerts)
+                    <div class="dm-flash-stack">
+                    @endif
                     @if(session()->has('success'))
                     <div class="alert alert-success alert-dismissible">
                         <button type="button" class="close" data-dismiss="alert">&times;</button>
@@ -1405,6 +1464,9 @@
                                 <li>{{ $err }}</li>
                             @endforeach
                         </ul>
+                    </div>
+                    @endif
+                    @if($isModernDashboard && $hasFlashAlerts)
                     </div>
                     @endif
                     @yield('content')
@@ -1903,10 +1965,13 @@
             }
             function syncUi(mode) {
                 document.documentElement.dataset.k3d = mode;
+                var on = mode === 'on';
+                document.querySelectorAll('.dashboard-modernizado').forEach(function (el) {
+                    el.classList.toggle('d3', on);
+                });
                 var btn = document.getElementById('k3dToggleBtn');
                 var txt = document.getElementById('k3dToggleText');
                 if (!btn) return;
-                var on = mode === 'on';
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
                 if (txt) txt.innerHTML = on ? '3D <b>ligado</b>' : '3D desligado';
             }

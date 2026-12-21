@@ -2,6 +2,13 @@
 
 ## [Não versionado] — 2026-12-21
 
+## [v1.33.0] — 2026-12-21
+
+### Dashboard Modernizado (Tela Única, Tons Pastel e Efeito 3D)
+- Atualizado o dashboard principal em `resources/views/dashboard.blade.php` com parciais `resources/views/dashboard/_workspace_left.blade.php` e `resources/views/dashboard/_workspace_right.blade.php`, CSS isolado em `public/css/dashboard-modernizado.css` e fonte local `DM Sans` em `public/css/dm-sans-dashboard.css`.
+- Layout de tela única sem rolagem vertical ou horizontal a partir de `1366 × 650 px` (cabeçalho 52 px, abertura 44 px, avisos 40 px em `3fr 2fr`, 8 indicadores em 2×56 px e área de trabalho 350 px em `3fr 2fr`), preservando integralmente o menu lateral esquerdo e todas as demais páginas.
+- Reutilizado o botão único `3D ligado / 3D desligado` (`#k3dToggleBtn`, `vetessence:k3d`) posicionado após `"Visão geral › Dashboard"` no cabeçalho, sincronizando sidebar e dashboard sem duplicar controles.
+- Preservados todos os dados reais do `DashboardController`, permissões (`@can`/Gates), links, modais de WhatsApp/notificação manual, avanço rápido de status de banho e tosa, busca/ordenação/paginação de vacinações e aniversariantes, com atalho `+ Novo atendimento` apontando para o atendimento clínico real (`medical-records.create`).
 ## [v1.32.0] — 2026-12-21
 
 ### Sidebar 3D Colorida (AdminLTE) + Botão "3D ligado/desligado"
