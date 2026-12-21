@@ -72,23 +72,32 @@ return new class extends Migration
             if (!Schema::hasColumn('commission_logs', 'reversal_reason')) {
                 $table->string('reversal_reason', 255)->nullable()->after('reversed_by');
             }
-            $table->index(['invoice_id', 'user_id', 'invoice_item_id'], 'commission_logs_invoice_user_item_idx');
+            $table->index(['invoice_item_id', 'invoice_id', 'user_id'], 'commission_logs_invoice_user_item_idx');
         });
     }
 
     public function down(): void
     {
+        // 1. Remover FKs antes de remover índice e colunas (compatível com MySQL 8.0 InnoDB e SQLite)
         Schema::table('commission_logs', function (Blueprint $table) {
-            $table->dropIndex('commission_logs_invoice_user_item_idx');
             foreach (['invoice_item_id', 'reversed_by'] as $fkCol) {
                 if (Schema::hasColumn('commission_logs', $fkCol)) {
-                    $table->dropConstrainedForeignId($fkCol);
+                    $table->dropForeign([$fkCol]);
                 }
             }
-            foreach (['reversed_at', 'reversal_reason'] as $col) {
-                if (Schema::hasColumn('commission_logs', $col)) {
-                    $table->dropColumn($col);
-                }
+        });
+
+        Schema::table('commission_logs', function (Blueprint $table) {
+            $table->dropIndex('commission_logs_invoice_user_item_idx');
+        });
+
+        Schema::table('commission_logs', function (Blueprint $table) {
+            $cols = array_values(array_filter(
+                ['invoice_item_id', 'reversed_at', 'reversed_by', 'reversal_reason'],
+                fn (string $col) => Schema::hasColumn('commission_logs', $col)
+            ));
+            if ($cols !== []) {
+                $table->dropColumn($cols);
             }
         });
 
@@ -101,17 +110,21 @@ return new class extends Migration
         Schema::table('invoices', function (Blueprint $table) {
             foreach (['cash_session_id', 'cancelled_by', 'discount_authorized_by'] as $fkCol) {
                 if (Schema::hasColumn('invoices', $fkCol)) {
-                    $table->dropConstrainedForeignId($fkCol);
+                    $table->dropForeign([$fkCol]);
                 }
             }
             if (Schema::hasColumn('invoices', 'idempotency_key')) {
                 $table->dropUnique(['idempotency_key']);
-                $table->dropColumn('idempotency_key');
             }
-            foreach (['refunded_amount', 'cancelled_at', 'cancellation_reason', 'discount_reason'] as $col) {
-                if (Schema::hasColumn('invoices', $col)) {
-                    $table->dropColumn($col);
-                }
+        });
+
+        Schema::table('invoices', function (Blueprint $table) {
+            $cols = array_values(array_filter(
+                ['cash_session_id', 'cancelled_by', 'discount_authorized_by', 'idempotency_key', 'refunded_amount', 'cancelled_at', 'cancellation_reason', 'discount_reason'],
+                fn (string $col) => Schema::hasColumn('invoices', $col)
+            ));
+            if ($cols !== []) {
+                $table->dropColumn($cols);
             }
         });
     }
