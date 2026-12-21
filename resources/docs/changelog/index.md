@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-21
 
+## [v1.31.1] — 2026-12-21
+
+### Atalho para Login da Equipe no Topo do Site Público
+- Alterado o link do logotipo e nome da clínica no topo de `resources/views/layouts/public.blade.php` (`.ab-brand`) para redirecionar diretamente para `/login` (`route('login')`), facilitando o acesso dos funcionários ao sistema administrativo (o link **Início** no menu permanece apontando para `/` e o rodapé mantém **Área da Equipe**).
+- Atualizado `tests/Feature/Phase7FinalValidationTest.php` para validar o atalho no topo.
 ## [v1.31.0] — 2026-12-21
 
 ### Consolidação das Fases 1 a 7 (Modernização, Segurança, Portal do Tutor, PWA, Performance e Acessibilidade)

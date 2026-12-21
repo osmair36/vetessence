@@ -182,7 +182,8 @@ class Phase7FinalValidationTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('contact-panel-card', false);
+            ->assertSee('contact-panel-card', false)
+            ->assertSee('href="' . route('login') . '" class="ab-brand"', false);
 
         $pwaJs = (string) file_get_contents(public_path('js/pwa.js'));
         $this->assertStringContainsString('hadControllerAtBoot', $pwaJs);

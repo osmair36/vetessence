@@ -33,7 +33,7 @@
 
 <header class="ab-navbar">
     <div class="ab-container ab-navbar-inner">
-        <a href="{{ route('home') }}" class="ab-brand">
+        <a href="{{ route('login') }}" class="ab-brand" title="Área da Equipe — Acessar sistema administrativo" aria-label="{{ $clinicName }} — Clínica Veterinária e Pet Shop (acessar login da equipe)">
             <span class="ab-brand-mark">
                 @if($useDefaultLogoWebp)
                     <picture>
