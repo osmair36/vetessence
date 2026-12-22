@@ -1,9 +1,11 @@
-﻿@extends('layouts.adminlte', ['title' => 'Agenda de Banho & Tosa'])
+﻿@extends('layouts.adminlte', ['title' => 'Agenda — Banho & Tosa'])
 
 @section('content')
+@include('scheduling._unified_tabs', ['activeTab' => 'grooming', 'selectedDate' => $date])
+
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-cut mr-2"></i>Agenda de Banho &amp; Tosa</h3>
+        <h3 class="card-title"><i class="fas fa-cut mr-2 text-success"></i>Quadro Operacional — Banho &amp; Tosa</h3>
         <div class="card-tools d-flex align-items-center gap-2">
             <form method="GET" class="d-inline-flex align-items-center mr-2">
                 <input type="date" name="date" value="{{ $date }}" class="form-control form-control-sm mr-2">
@@ -12,11 +14,8 @@
             <a href="{{ route('grooming-board.print', ['date' => $date]) }}" target="_blank" class="btn btn-secondary btn-sm mr-1">
                 <i class="fas fa-print"></i> Imprimir Dia
             </a>
-            <a href="{{ route('grooming-board.pdf', ['date' => $date]) }}" class="btn btn-success btn-sm mr-2">
+            <a href="{{ route('grooming-board.pdf', ['date' => $date]) }}" class="btn btn-success btn-sm">
                 <i class="fas fa-file-pdf"></i> PDF Dia
-            </a>
-            <a href="{{ route('appointments.create') }}?type=grooming" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> Novo Agendamento
             </a>
         </div>
     </div>

@@ -8,29 +8,11 @@
 @endpush
 
 @section('content')
+@include('scheduling._unified_tabs', ['activeTab' => 'appointments', 'selectedDate' => request('date', today()->toDateString())])
+
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap: .5rem;">
-    <div class="d-flex flex-wrap align-items-center" style="gap: .5rem;">
-        <a href="{{ route('appointments.create') }}" class="btn btn-primary btn-sm">
-            <i class="fas fa-plus mr-1"></i> Nova Consulta
-        </a>
-        @can('schedule.consolidated.view')
-            <a href="{{ route('schedule.consolidated') }}" class="btn btn-success btn-sm">
-                <i class="fas fa-columns mr-1"></i> Agenda Consolidada
-            </a>
-        @endcan
-        <a href="{{ route('appointments.flow-board') }}" class="btn btn-outline-info btn-sm">
-            <i class="fas fa-stream mr-1"></i> Painel de Fluxo
-        </a>
-        @can('waitlist.view')
-            <a href="{{ route('waitlist.index') }}" class="btn btn-outline-warning btn-sm">
-                <i class="fas fa-hourglass-half mr-1"></i> Lista de Espera
-            </a>
-        @endcan
-        @can('resources.view')
-            <a href="{{ route('clinic-resources.index') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fas fa-door-open mr-1"></i> Salas e Recursos
-            </a>
-        @endcan
+    <div class="small text-muted">
+        <i class="fas fa-info-circle mr-1"></i> Visualize consultas, retornos, cirurgias, vacinas, exames e banho &amp; tosa em calendário ou lista.
     </div>
     <div class="btn-group btn-group-sm">
         <a href="{{ route('appointments.index', array_merge(request()->except('view', 'page'), ['view' => 'calendar'])) }}"

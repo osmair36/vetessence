@@ -102,6 +102,16 @@ body.is-dashboard-modernizado .main-header .dm-nav-btn.green {
     --e: #9FCBAE;
 }
 
+body.is-dashboard-modernizado .main-header .dm-nav-btn.peach {
+    background: #FFE8D2 !important;
+    --e: #E9BC92;
+}
+
+body.is-dashboard-modernizado .main-header .dm-nav-btn.lilac {
+    background: #EAE5FB !important;
+    --e: #BFB4E6;
+}
+
 body.is-dashboard-modernizado .main-header .dm-nav-btn .dm-nav-badge {
     display: inline-flex;
     align-items: center;

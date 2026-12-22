@@ -134,4 +134,56 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $this->assertStringContainsString("admin: '/dashboard'", $smartBackJs);
         $this->assertStringContainsString("pathname === '/contato'", $smartBackJs);
     }
+
+    public function test_sidebar_reorganization_manual_top_button_and_unified_agenda_hub(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk();
+        $html = $dash->getContent();
+
+        // 1. CRM / Carteira dentro de Financeiro e fora de Cadastros
+        $cadStart = strpos($html, '<!-- CADASTROS -->');
+        $atdStart = strpos($html, '<!-- ATENDIMENTO -->');
+        $finStart = strpos($html, '<!-- FINANCEIRO -->');
+        $estStart = strpos($html, '<!-- ESTOQUE -->');
+
+        $this->assertNotFalse($cadStart);
+        $this->assertNotFalse($atdStart);
+        $this->assertNotFalse($finStart);
+        $this->assertNotFalse($estStart);
+
+        $cadBlock = substr($html, $cadStart, $atdStart - $cadStart);
+        $finBlock = substr($html, $finStart, $estStart - $finStart);
+        $atdBlock = substr($html, $atdStart, $finStart - $atdStart);
+
+        $this->assertStringNotContainsString('CRM / Carteira', $cadBlock);
+        $this->assertStringContainsString('CRM / Carteira', $finBlock);
+
+        // 2. DOCUMENTAÇÃO removida do menu lateral e botão Manual presente no topo logo após 3D ligado
+        $this->assertStringNotContainsString('DOCUMENTAÇÃO', $html);
+        $k3dPos = strpos($html, 'id="k3dToggleBtn"');
+        $manualTopPos = strpos($html, 'id="navbar-manual-btn"');
+        $this->assertNotFalse($k3dPos);
+        $this->assertNotFalse($manualTopPos);
+        $this->assertGreaterThan($k3dPos, $manualTopPos);
+
+        // 3. Atendimento possui um único item unificado de agenda priorizando Banho & Tosa
+        $this->assertStringContainsString('Agenda &amp; Banho/Tosa', $atdBlock);
+        $this->assertStringNotContainsString('<p>Agenda Consolidada</p>', $atdBlock);
+        $this->assertStringNotContainsString('<p>Agendamentos</p>', $atdBlock);
+        $this->assertStringNotContainsString('<p>Agenda Banho & Tosa</p>', $atdBlock);
+
+        // Todas as 3 visões da Central de Agenda respondem 200 OK com o hub unificado de abas
+        foreach ([route('grooming-board.index'), route('appointments.index'), route('schedule.consolidated')] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('id="unified-agenda-hub"', false)
+                ->assertSee('Banho &amp; Tosa', false)
+                ->assertSee('Consultas &amp; Agendamentos', false)
+                ->assertSee('Agenda Consolidada (Equipe &amp; Recursos)', false);
+        }
+    }
 }

@@ -68,32 +68,7 @@
     $m = $board['metrics'];
 @endphp
 <div class="container-fluid">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:.5rem;">
-        <div>
-            <h4 class="mb-0 font-weight-bold text-dark">
-                <i class="fas fa-columns text-success mr-1"></i> Agenda Consolidada — Equipe e Recursos
-            </h4>
-            <small class="text-muted">Visão simultânea de veterinários, especialistas, banho &amp; tosa, salas, consultórios e equipamentos com indicadores operacionais.</small>
-        </div>
-        <div class="d-flex flex-wrap" style="gap:.4rem;">
-            <a href="{{ route('appointments.create', ['date' => $date]) }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus mr-1"></i> Novo Agendamento
-            </a>
-            <a href="{{ route('appointments.flow-board', ['date' => $date]) }}" class="btn btn-outline-info btn-sm">
-                <i class="fas fa-stream mr-1"></i> Painel de Fluxo
-            </a>
-            @can('resources.view')
-                <a href="{{ route('clinic-resources.index') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-door-open mr-1"></i> Salas e Recursos
-                </a>
-            @endcan
-            @can('waitlist.view')
-                <a href="{{ route('waitlist.index') }}" class="btn btn-outline-warning btn-sm">
-                    <i class="fas fa-hourglass-half mr-1"></i> Lista de Espera ({{ $m['waitlist_active'] }})
-                </a>
-            @endcan
-        </div>
-    </div>
+    @include('scheduling._unified_tabs', ['activeTab' => 'consolidated', 'selectedDate' => $date])
 
     {{-- Painel Operacional (KPIs do dia) --}}
     <div class="row mb-3">

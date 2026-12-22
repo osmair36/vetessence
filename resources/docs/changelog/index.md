@@ -2,6 +2,12 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.34.2] — 2026-12-22
+
+### Reorganização de Menus, Botão Manual no Topo e Central de Agenda Unificada
+- **CRM / Carteira movido para Financeiro:** transferido o subitem `CRM / Carteira` do grupo `Cadastros` para dentro do grupo `Financeiro` em `resources/views/layouts/adminlte.blade.php`, atualizando os filtros de visibilidade e abertura automática (`menu-open`).
+- **Botão "Manual" no topo após "3D ligado":** removida a seção `DOCUMENTAÇÃO` / `Manual` do menu lateral e adicionado o botão `Manual` (`#navbar-manual-btn`) diretamente na barra superior do Dashboard logo após o botão `3D ligado`.
+- **Agenda Unificada no menu Atendimento (prioridade Banho & Tosa):** unificados os 3 itens anteriores (`Agenda Consolidada`, `Agendamentos` e `Agenda Banho & Tosa`) em um único item `Agenda & Banho/Tosa`, abrindo diretamente na **Central de Agenda** (`resources/views/scheduling/_unified_tabs.blade.php`) com **Banho & Tosa** como aba prioritária e navegação em abas para **Consultas & Agendamentos** e **Agenda Consolidada (Equipe & Recursos)**, além de atalhos diretos para `+ Agendar Banho & Tosa`, `+ Nova Consulta`, Painel de Fluxo, Lista de Espera e Salas/Recursos.
 ## [v1.34.1] — 2026-12-22
 
 ### Ajustes de Navegação, Autenticação, Ícone Contato e Proporção do Dashboard
