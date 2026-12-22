@@ -1,7 +1,24 @@
 # Changelog
 
-## [Não versionado] — 2026-12-21
+## [Não versionado] — 2026-12-22
 
+## [v1.34.0] — 2026-12-22
+
+### Nova Página Inicial de Tela Única & Navegação Institucional Integrada
+- Substituído o layout da página inicial (`/`) pela nova composição de tela única sem rolagem vertical no desktop (`1280×720`, `1366×768`, `1440×900`, `1920×1080`) e responsiva mobile-first (`390×844`, `360×800`), com cabeçalho 3D (logotipo original preservado, 5 botões em pílula com ícones e botão destacado **Área da Equipe ›**), banner institucional principal com foto acolhedora de cão e gato, faixa horizontal de 5 destaques (**Atendimento Integrado**) e rodapé verde escuro em 5 colunas (sem a expressão "farmácia confiável" e com faixa OTP).
+- Criadas páginas institucionais dedicadas preservando integralmente todo o conteúdo real da clínica: `/servicos` (`public.services`), `/a-clinica` (`public.clinic`) e `/contato` (`public.contact`), mantendo `/loja`, `/loja/carrinho`, `/portal/*`, `/instalar-app` e `/login` íntegros.
+
+### Projeto de Evolução Funcional — 6 Frentes Completas
+- **Frente 1 — Frente de Caixa Expressa & PDV:** gestão de turnos de caixa (`cash_sessions`, abertura/fechamento, sangria/suprimento), pagamento misto (`invoice_payments`), cálculo de troco, estornos totais/parciais com devolução de estoque e ajuste de comissões.
+- **Frente 2 — CRM Comercial & Conta-Corrente do Tutor:** segmentação automática de retenção, histórico de contatos com proteção LGPD opt-out, livro-razão imutável de conta-corrente do tutor, extrato consolidado e uso de crédito disponível no PDV.
+- **Frente 3 — Políticas Comerciais & Gestão de Preços:** `PricingService` central, tabelas de preço nomeadas, promoções com regra anti-empilhamento, grupos de clientes, reajuste em lote com simulação e histórico auditável, alçadas de desconto, `ConvenioService` e faixas de preço por porte/espécie.
+- **Frente 4 — Estoque Operacional, Etiquetas & Scanner:** leitor/scanner rápido (`/scanner`), geração e impressão de etiquetas Code128B/QR (`/labels`), inventário físico em duas etapas (`/inventory-counts`) e sugestões de reposição convertíveis em Pedido de Compra.
+- **Frente 5 — Agenda Consolidada da Equipe e Recursos:** painel consolidado de profissionais e recursos compartilhados (`/scheduling/consolidated`, `/scheduling/resources`), bloqueios, lista de espera/encaixes (`/scheduling/waitlist`) e trava unificada anticonflito.
+- **Frente 6 — Biblioteca Clínica & Farmacologia:** biblioteca de protocolos e templates SOAP (`/clinical-library`), apoio farmacológico em tempo real (dose por peso/espécie e interações), curva de peso com alertas e governança versionada CRMV.
+
+### Segurança, Manual & Instalador Windows
+- Atualizado `league/commonmark` (`2.10.15 → 2.11.1`) resolvendo o advisory `GHSA-3jp3-hwvj-8g9p` (`composer audit` com 0 advisories).
+- Gerado novo Manual Completo em PDF (`docs/manual/Manual-Amigo-Bicho-v1.34.0.pdf`) e novo Instalador Windows (`AmigoBicho-Instalador-v1.34.0.exe`).
 ## [v1.33.1] — 2026-12-21
 
 ### Botão 3D restrito ao Dashboard + Botão "Voltar" inteligente nas sub-telas
