@@ -276,9 +276,6 @@
         </div>
         <div class="signature-sub">{{ branding_clinic_name() }}</div>
     </div>
-    <div style="text-align: center; font-size: 8.5px; color: #777; margin-top: 10px;">
-        Documento sujeito à assinatura e carimbo do profissional responsável.
-    </div>
 </div>
 @endforeach
 @endsection

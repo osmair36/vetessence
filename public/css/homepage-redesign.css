@@ -501,8 +501,8 @@ body.ab-home-single-screen main {
   box-shadow:
     0 14px 30px rgba(74, 43, 14, 0.14),
     0 0 0 5px rgba(255, 253, 247, 0.65);
-  background: #EFE4CE;
-  aspect-ratio: 16 / 9.8;
+  background: #FFFDF7;
+  aspect-ratio: 1024 / 624;
 }
 .ab-v2-hero-photo-frame picture {
   display: block;
@@ -513,7 +513,7 @@ body.ab-home-single-screen main {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 38% 35%;
+  object-position: center center;
 }
 
 /* Badge decorativo "Seu pet sempre bem!" + coração e pata */

@@ -360,6 +360,7 @@ class PetDeactivationVaccinationWeightAndPrescriptionTest extends TestCase
             ->assertSee('Amoxicilina 50mg')
             ->assertSee('0,250 kg')
             ->assertDontSee('Verificação digital')
+            ->assertDontSee('Documento sujeito à assinatura e carimbo do profissional responsável.')
             ->assertDontSee('<svg', false);
     }
 }

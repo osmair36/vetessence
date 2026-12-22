@@ -1,7 +1,8 @@
 @extends('layouts.public', ['title' => 'Clínica Veterinária & Pet Shop'])
 
 @push('styles')
-<link rel="preload" as="image" type="image/webp" href="{{ asset('img/editorial/hero-pets-together.webp') }}" imagesrcset="{{ asset('img/editorial/hero-pets-together-768.webp') }} 768w, {{ asset('img/editorial/hero-pets-together.webp') }} 1344w" imagesizes="(max-width: 1023px) 100vw, 560px" fetchpriority="high">
+@php $heroImgVer = filemtime(public_path('img/editorial/hero-pets-together.webp')); @endphp
+<link rel="preload" as="image" type="image/webp" href="{{ asset('img/editorial/hero-pets-together.webp') }}?v={{ $heroImgVer }}" imagesrcset="{{ asset('img/editorial/hero-pets-together-768.webp') }}?v={{ $heroImgVer }} 768w, {{ asset('img/editorial/hero-pets-together.webp') }}?v={{ $heroImgVer }} 1024w" imagesizes="(max-width: 1023px) 100vw, 560px" fetchpriority="high">
 @endpush
 
 @section('content')
@@ -45,21 +46,14 @@
         <div class="ab-v2-hero-visual">
             <div class="ab-v2-hero-photo-frame">
                 <picture>
-                    <source srcset="{{ asset('img/editorial/hero-pets-together-768.webp') }} 768w, {{ asset('img/editorial/hero-pets-together.webp') }} 1344w" sizes="(max-width: 1023px) 100vw, 560px" type="image/webp">
-                    <img src="{{ asset('img/editorial/hero-pets-together.jpg') }}"
-                         alt="Cachorro golden retriever sorrindo ao lado de um gato tigrado em ambiente iluminado e acolhedor"
-                         width="1344"
-                         height="756"
+                    <source srcset="{{ asset('img/editorial/hero-pets-together-768.webp') }}?v={{ $heroImgVer }} 768w, {{ asset('img/editorial/hero-pets-together.webp') }}?v={{ $heroImgVer }} 1024w" sizes="(max-width: 1023px) 100vw, 560px" type="image/webp">
+                    <img src="{{ asset('img/editorial/hero-pets-together.jpg') }}?v={{ $heroImgVer }}"
+                         alt="Seu pet sempre bem! Cachorro golden retriever sorrindo ao lado de um gato tigrado em ambiente iluminado e acolhedor"
+                         width="1024"
+                         height="624"
                          fetchpriority="high"
                          decoding="async">
                 </picture>
-                <div class="ab-v2-hero-slogan" aria-hidden="true">
-                    <span class="ab-v2-hero-slogan-text">Seu pet<br>sempre bem!</span>
-                    <span class="ab-v2-hero-slogan-icons">
-                        <svg width="24" height="22" viewBox="0 0 36 34" fill="none"><path d="M18 30.2C14.8 27.6 5.2 21.1 3.7 13.4C2.6 7.8 6.8 3.6 11.7 3.8C14.7 3.9 16.9 5.9 18 8.2C19.1 5.9 21.3 3.9 24.3 3.8C29.2 3.6 33.4 7.8 32.3 13.4C30.8 21.1 21.2 27.6 18 30.2Z" stroke="#4F9A27" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#E3921B"><circle cx="7" cy="9.5" r="2.1"/><circle cx="11" cy="6.2" r="2.1"/><circle cx="15.5" cy="6.8" r="2.1"/><circle cx="18.5" cy="10.8" r="2"/><path d="M12 11.2c-3 0-5.4 2.5-5.4 5.2 0 1.7 1.3 2.8 2.9 2.8 1.1 0 1.8-.4 2.5-.4s1.4.4 2.5.4c1.6 0 2.9-1.1 2.9-2.8 0-2.7-2.4-5.2-5.4-5.2Z"/></svg>
-                    </span>
-                </div>
             </div>
         </div>
     </div>

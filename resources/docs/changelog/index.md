@@ -2,6 +2,12 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.35.3] — 2026-12-22
+
+### Ajustes no Rodapé do Receituário, Nova Imagem do Banner Inicial e Instalador Windows v1.35.3
+- **Receituário Veterinário:** removido o texto de rodapé `"Documento sujeito à assinatura e carimbo do profissional responsável."` em `resources/views/prescriptions/print.blade.php`.
+- **Página Inicial:** substituída a foto principal do quadro direito do banner pela nova arte `pets-logo` (`public/img/editorial/hero-pets-together.{jpg,webp}` e `-768.webp`), ajustada a proporção `1024/624` e o enquadramento centralizado em `public/css/homepage-redesign.css` e removido o selo HTML duplicado em `resources/views/public/home.blade.php`.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.35.3.exe`).
 ## [v1.35.2] — 2026-12-22
 
 ### Novo Efeito Visual "Relevo 3D" no Dashboard e Menu Lateral
