@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -93,6 +94,13 @@ return new class extends Migration
                 $table->json('specialties')->nullable()->after('crmv');
             }
         });
+
+        // Em MySQL/MariaDB, appointments.status era ENUM legado sem 'checked_in' e 'waiting';
+        // promove para VARCHAR(30) para suportar todos os estados do Painel de Fluxo sem truncamento.
+        $driver = DB::connection()->getDriverName();
+        if (in_array($driver, ['mysql', 'mariadb'], true) && Schema::hasColumn('appointments', 'status')) {
+            DB::statement("ALTER TABLE `appointments` MODIFY COLUMN `status` VARCHAR(30) NOT NULL DEFAULT 'scheduled'");
+        }
     }
 
     public function down(): void
