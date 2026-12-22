@@ -97,11 +97,47 @@ foreach ($dirs as $rel) {
     }
 }
 
-// 2. Remover caches compilados antigos que possam ter caminhos de outra maquina
+// 2. Remover caches compilados antigos que possam ter caminhos ou pacotes obsoletos de versoes anteriores
+$bootstrapCacheDir = $baseDir . DIRECTORY_SEPARATOR . 'bootstrap' . DIRECTORY_SEPARATOR . 'cache';
 foreach (['config.php', 'routes-v7.php', 'events.php'] as $cacheFile) {
-    $path = $baseDir . DIRECTORY_SEPARATOR . 'bootstrap' . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . $cacheFile;
+    $path = $bootstrapCacheDir . DIRECTORY_SEPARATOR . $cacheFile;
     if (is_file($path)) {
         @unlink($path);
+    }
+}
+
+$installedJson = $baseDir . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'composer' . DIRECTORY_SEPARATOR . 'installed.json';
+$installedMtime = is_file($installedJson) ? (int) @filemtime($installedJson) : 0;
+$packagesCache = $bootstrapCacheDir . DIRECTORY_SEPARATOR . 'packages.php';
+$servicesCache = $bootstrapCacheDir . DIRECTORY_SEPARATOR . 'services.php';
+
+$needsPackageDiscovery = $isInstall || !is_file($packagesCache) || !is_file($servicesCache);
+if (!$needsPackageDiscovery) {
+    $pkgMtime = (int) @filemtime($packagesCache);
+    $svcMtime = (int) @filemtime($servicesCache);
+    if ($installedMtime > 0 && ($pkgMtime < $installedMtime || $svcMtime < $installedMtime)) {
+        $needsPackageDiscovery = true;
+    } else {
+        $pkgRaw = (string) @file_get_contents($packagesCache);
+        $svcRaw = (string) @file_get_contents($servicesCache);
+        if (str_contains($pkgRaw, 'SimpleSoftwareIO\\QrCode') || str_contains($svcRaw, 'SimpleSoftwareIO\\QrCode')) {
+            $needsPackageDiscovery = true;
+        }
+    }
+}
+
+if ($needsPackageDiscovery) {
+    foreach ([$packagesCache, $servicesCache] as $manifestFile) {
+        if (is_file($manifestFile)) {
+            @unlink($manifestFile);
+        }
+    }
+    // Limpa tambem views Blade compiladas antigas na instalacao/atualizacao
+    if ($isInstall) {
+        $compiledViews = glob($baseDir . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'framework' . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEPARATOR . '*.php') ?: [];
+        foreach ($compiledViews as $viewFile) {
+            @unlink($viewFile);
+        }
     }
 }
 
@@ -164,6 +200,10 @@ if (is_file($envFile)) {
             fwrite(STDERR, "[AVISO] Nao foi possivel atualizar o arquivo .env (verifique permissoes de escrita).\n");
         }
     }
+}
+
+if ($needsPackageDiscovery) {
+    runArtisan($baseDir, ['package:discover', '--ansi'], true);
 }
 
 // 4. Validar banco de dados SQLite (rapido via PDO; so executa artisan se realmente necessario)

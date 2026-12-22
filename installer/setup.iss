@@ -5,7 +5,7 @@
 ; ============================================================
 
 #define AppName "Amigo Bicho"
-#define AppVersion "1.34.3"
+#define AppVersion "1.34.4"
 #define AppPublisher "Amigo Bicho - Clínica Veterinária"
 #define AppURL "https://github.com/osmair36/vetessence"
 #define AppExeName "iniciar.bat"
@@ -37,6 +37,12 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho do Servidor na Área de Trabalho"; GroupDescription: "Atalhos adicionais:"
 Name: "startmenuicon"; Description: "Criar atalho no Menu Iniciar"; GroupDescription: "Atalhos adicionais:"
+
+[InstallDelete]
+; Remove caches compilados e pacotes removidos de versoes anteriores antes de copiar a nova versao
+Type: files; Name: "{app}\bootstrap\cache\*.php"
+Type: files; Name: "{app}\storage\framework\views\*.php"
+Type: filesandordirs; Name: "{app}\vendor\simplesoftwareio"
 
 [Files]
 ; Aplicação Amigo Bicho completa com dependências vendor (sem arquivos locais de dev)

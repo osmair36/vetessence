@@ -2,6 +2,12 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.34.4] — 2026-12-22
+
+### Correção do Instalador Windows em Atualizações Sobre Versões Anteriores
+- Adicionada seção `[InstallDelete]` em `installer/setup.iss` para remover automaticamente caches compilados antigos (`bootstrap/cache/*.php`, `storage/framework/views/*.php`) e restos do pacote legado `vendor/simplesoftwareio` antes de aplicar a nova versão.
+- Aprimorado `installer/bootstrap.php` para detectar e limpar `bootstrap/cache/packages.php` e `bootstrap/cache/services.php` obsoletos (incluindo referências a `SimpleSoftwareIO\QrCode\QrCodeServiceProvider` ou desatualizados frente a `vendor/composer/installed.json`) e executar `php artisan package:discover` antes de iniciar o servidor ou migrations.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.34.4.exe`).
 ## [v1.34.3] — 2026-12-22
 
 ### Manual Completo Atualizado e Instalador Windows v1.34.3
