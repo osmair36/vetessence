@@ -186,4 +186,21 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
                 ->assertSee('Agenda Consolidada (Equipe &amp; Recursos)', false);
         }
     }
+
+    public function test_dashboard_loads_relevo_3d_stylesheet_and_syncs_tema_relevo_toggle(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk();
+        $dash->assertSee('css/relevo.css', false);
+        $dash->assertSee("classList.toggle('tema-relevo'", false);
+        $dash->assertSee('id="k3dToggleBtn"', false);
+
+        $this->assertFileExists(public_path('css/relevo.css'));
+        $css = (string) file_get_contents(public_path('css/relevo.css'));
+        $this->assertStringContainsString('.tema-relevo', $css);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $css);
+    }
 }

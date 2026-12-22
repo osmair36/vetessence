@@ -1,0 +1,831 @@
+/* ==========================================================================
+   Relevo 3D — Amigo Bicho / VetEssence
+   Ativado somente quando o modo 3D está ligado (html.tema-relevo).
+   Quando desligado (sem .tema-relevo), nenhuma regra deste arquivo se aplica
+   e o sistema permanece exatamente como no modo plano atual.
+
+   Sobre o uso pontual de !important:
+   Os arquivos legados (adminlte.blade.php inline, sidebar-3d.css e
+   dashboard-modernizado.css) são mantidos intactos para preservar o modo
+   "3D desligado" sem alterações. Como eles declaram !important em regras da
+   barra superior, .content-wrapper e .nav-link da sidebar, este arquivo usa
+   !important APENAS nessas propriedades específicas para sobrepor tais regras.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. FUNDOS GERAIS (Área principal + Menu lateral)
+   ========================================================================== */
+html.tema-relevo body.is-dashboard-modernizado {
+  background: linear-gradient(180deg, #EEF5F4, #D5E3E2) !important; /* vence background-color !important de dashboard-modernizado.css */
+}
+
+html.tema-relevo body.is-dashboard-modernizado .content-wrapper {
+  background: linear-gradient(180deg, #EEF5F4, #D5E3E2) !important; /* vence background !important de dashboard-modernizado.css */
+  height: auto !important;                                         /* vence height: calc(100vh - 52px) !important para permitir rolagem suave sem cortar sombras */
+  min-height: calc(100vh - 64px) !important;                       /* vence min-height: calc(100vh - 52px) !important */
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .content,
+html.tema-relevo body.is-dashboard-modernizado .content > .container-fluid {
+  overflow: visible;
+}
+
+html.tema-relevo .main-sidebar,
+html.tema-relevo .main-sidebar.sidebar-dark-primary {
+  width: 250px;
+  background: linear-gradient(180deg, #24443B, #0F231E) !important; /* vence .main-sidebar.sidebar-dark-primary !important do layout base */
+}
+
+/* ==========================================================================
+   2. PALETAS DE CORES RELEVO 3D (--topo, --fundo, --borda, --base)
+   ========================================================================== */
+
+/* Cores claras (texto #14251F) */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .green,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn.green {
+  --topo: #DCF2E3;
+  --fundo: #BADEC7;
+  --borda: #A8C2B1;
+  --base: #82A890;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .peach,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn.peach {
+  --topo: #FDE8D4;
+  --fundo: #F1D0B1;
+  --borda: #D2B8A1;
+  --base: #BE9A79;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .lilac,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn.lilac {
+  --topo: #EAE3FA;
+  --fundo: #D2C6EF;
+  --borda: #BAB1D1;
+  --base: #9D8FBD;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .rose,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn.rose {
+  --topo: #FBE0E2;
+  --fundo: #EFC1C5;
+  --borda: #D1ADB1;
+  --base: #BD8A8F;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .blue,
+html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn.blue {
+  --topo: #DFEDFB;
+  --fundo: #C1D8EF;
+  --borda: #AEBFD1;
+  --base: #8BA3BD;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .yellow,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn.yellow {
+  --topo: #FAF2CC;
+  --fundo: #EBDD9F;
+  --borda: #CCC192;
+  --base: #B6A664;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .p,
+html.tema-relevo body.is-dashboard-modernizado .main-header {
+  --topo: #FFFFFF;
+  --fundo: #F4F7F8;
+  --borda: #CED7D9;
+  --base: #B9C6C9;
+  --texto: #14251F;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-state-muted {
+  --topo: #F2F5F4;
+  --fundo: #E1E8E6;
+  --borda: #C7D2CF;
+  --base: #AEBDB9;
+  --texto: #4F5E56;
+}
+
+/* Verde escuro (+ Novo atendimento, + Agendar banho, abas ativas) */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dark,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado button.dark,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a.btn.dark,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a.tile.dark {
+  --topo: #6D9284;
+  --fundo: #2F6450;
+  --borda: #5F736B;
+  --base: #1A372C;
+  --texto: #FFFFFF;
+}
+
+/* Cores escuras do menu lateral (texto #FFFFFF) */
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-dash {
+  --topo: #D69480;
+  --fundo: #C4664A;
+  --borda: #987469;
+  --base: #6C3829;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-cad {
+  --topo: #7294BC;
+  --fundo: #35669F;
+  --borda: #617489;
+  --base: #1D3857;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-atd {
+  --topo: #6DA886;
+  --fundo: #2F8252;
+  --borda: #5F7F6C;
+  --base: #1A482D;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-fin {
+  --topo: #B89E60;
+  --fundo: #9A741C;
+  --borda: #887957;
+  --base: #55400F;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-est {
+  --topo: #9E79C4;
+  --fundo: #7440AB;
+  --borda: #79658E;
+  --base: #40235E;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-x2 {
+  --topo: #8286C2;
+  --fundo: #4C52A8;
+  --borda: #6A6C8D;
+  --base: #2A2D5C;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-rel {
+  --topo: #C67598;
+  --fundo: #AD3A6C;
+  --borda: #8F6376;
+  --base: #5F203B;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.k3d-c-x1 {
+  --topo: #63A6B0;
+  --fundo: #1F7F8C;
+  --borda: #4D8088;
+  --base: #124850;
+}
+
+/* ==========================================================================
+   3. MENU LATERAL — ESPAÇAMENTO E BLOCOS RELEVO 3D
+   - Botões: 42px de altura, 18px entre eles
+   - Margem lateral: 16px (menu com 250px de largura)
+   - Espaço maior antes do título "Administração" (~30px)
+   ========================================================================== */
+html.tema-relevo .main-sidebar .sidebar {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-bottom: 24px;
+  overflow-x: hidden;
+}
+
+html.tema-relevo .main-sidebar .sidebar-quick-search {
+  padding: 12px 0 18px;
+  margin: 0;
+}
+
+html.tema-relevo .main-sidebar .k3d-search {
+  border-radius: 16px !important; /* vence border-radius !important de sidebar-3d.css */
+  min-height: 40px;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar {
+  padding: 0 0 28px 0;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-header {
+  margin-top: 12px; /* + 18px do item anterior = 30px de distância até ADMINISTRAÇÃO */
+  margin-bottom: 12px;
+  padding: 0 4px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.70rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link,
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link.active {
+  min-height: 42px;
+  height: auto;
+  padding: 8px 14px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--borda) !important; /* vence border: none !important de sidebar-3d.css */
+  background: linear-gradient(180deg, var(--topo), var(--fundo)) !important; /* vence background !important de sidebar-3d.css */
+  color: #FFFFFF !important; /* vence --k3d-fg escuro de k3d-c-dash/k3d-c-fin em sidebar-3d.css */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  box-shadow:
+    0 6px 0 var(--base),
+    0 16px 22px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important; /* vence box-shadow !important de sidebar-3d.css */
+  transform: none;
+  translate: 0 0;
+  filter: none;
+  transition: translate .12s ease, box-shadow .12s ease !important; /* vence transition de sidebar-3d.css */
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link > .nav-icon,
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link i.nav-icon {
+  color: #FFFFFF !important; /* vence cor escura de k3d-c-dash/k3d-c-fin em sidebar-3d.css */
+  filter: none;
+}
+
+/* Selo ("29%") e ícones sem relevo */
+html.tema-relevo .main-sidebar .nav-sidebar .nav-link .badge {
+  box-shadow: none;
+  border: 0;
+  text-shadow: none;
+  transform: none;
+  translate: none;
+}
+
+@media (hover: hover) {
+  html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link:hover,
+  html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link.active:hover {
+    transform: none;
+    translate: 0 -2px;
+    filter: none;
+    box-shadow:
+      0 6px 0 var(--base),
+      0 16px 22px rgba(20, 45, 55, .28),
+      inset 0 3px 3px rgba(255, 255, 255, .75),
+      inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+  }
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link:active,
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link.active:active {
+  transform: none;
+  translate: 0 5px;
+  filter: none;
+  box-shadow:
+    0 1px 0 var(--base),
+    0 4px 8px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link:focus-visible,
+html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link:focus-visible {
+  outline: 3px solid #FFFFFF;
+  outline-offset: 3px;
+}
+
+/* Submenus com mesmo respiro e bloco claro derivado da cor do grupo */
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-link {
+  margin-bottom: 14px !important; /* vence margin-bottom: 0 !important de .menu-open > .nav-link em adminlte.blade.php */
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview {
+  margin: 0 0 18px 10px !important; /* vence margin !important de sidebar-3d.css */
+  padding: 6px 0 4px 12px !important; /* vence padding !important de sidebar-3d.css */
+  overflow: visible;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview > .nav-item > .nav-link,
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview > .nav-item > .nav-link.active {
+  --sub-topo: color-mix(in srgb, var(--topo), white 72%);
+  --sub-fundo: color-mix(in srgb, var(--fundo), white 58%);
+  --sub-borda: color-mix(in srgb, var(--borda), white 38%);
+  --sub-base: color-mix(in srgb, var(--base), white 28%);
+  min-height: 38px;
+  padding: 7px 12px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--sub-borda) !important;
+  background: linear-gradient(180deg, var(--sub-topo), var(--sub-fundo)) !important;
+  color: #14251F !important;
+  text-shadow: none;
+  box-shadow:
+    0 6px 0 var(--sub-base),
+    0 14px 18px rgba(20, 45, 55, .24),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+  transform: none;
+  translate: 0 0;
+  filter: none;
+  transition: translate .12s ease, box-shadow .12s ease !important;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview > .nav-item:last-child > .nav-link {
+  margin-bottom: 6px;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar > .nav-item.has-treeview > .nav-treeview > .nav-item > .nav-link.active {
+  box-shadow:
+    inset 4px 0 0 var(--fundo),
+    0 6px 0 var(--sub-base),
+    0 14px 18px rgba(20, 45, 55, .24),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link > .nav-icon,
+html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link i.nav-icon {
+  color: #14251F !important;
+  filter: none;
+}
+
+@media (hover: hover) {
+  html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link:hover,
+  html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link.active:hover {
+    transform: none;
+    translate: 0 -2px;
+    filter: none;
+  }
+}
+
+html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link:active,
+html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link.active:active {
+  transform: none;
+  translate: 0 5px;
+  box-shadow:
+    0 1px 0 var(--sub-base),
+    0 4px 8px rgba(20, 45, 55, .24),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+}
+
+/* Menu lateral recolhido (mini) preservado */
+html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar {
+  width: 4.6rem;
+}
+
+html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .sidebar {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar > .nav-item > .nav-link {
+  padding: 8px 6px;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   4. BARRA SUPERIOR (64px, bloco branco com border-radius 0, botões 34px, gap 20px)
+   ========================================================================== */
+html.tema-relevo body.is-dashboard-modernizado .main-header {
+  height: 64px !important;      /* vence height: 52px !important de dashboard-modernizado.css */
+  min-height: 64px !important;
+  max-height: none !important;
+  padding: 0 24px !important;
+  border-radius: 0;
+  border: 0 !important;
+  border-bottom: 1px solid var(--borda) !important;
+  background: linear-gradient(180deg, var(--topo), var(--fundo)) !important;
+  box-shadow:
+    0 6px 0 var(--base),
+    0 16px 22px rgba(20, 45, 55, .22),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .06);
+  position: relative;
+  z-index: 1034;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .main-header .navbar-nav {
+  gap: 20px;
+  flex-wrap: nowrap;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn {
+  height: 34px !important;       /* vence height: 32px !important de dashboard-modernizado.css */
+  min-height: 34px;
+  padding: 0 16px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--borda) !important;
+  color: var(--texto, #14251F) !important;
+  background: linear-gradient(180deg, var(--topo), var(--fundo)) !important;
+  box-shadow:
+    0 6px 0 var(--base),
+    0 16px 22px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+  transform: none !important;
+  translate: 0 0;
+  transition: translate .12s ease, box-shadow .12s ease !important;
+}
+
+@media (hover: hover) {
+  html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle:hover,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn:hover {
+    transform: none !important;
+    translate: 0 -2px;
+    box-shadow:
+      0 6px 0 var(--base),
+      0 16px 22px rgba(20, 45, 55, .28),
+      inset 0 3px 3px rgba(255, 255, 255, .75),
+      inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+  }
+}
+
+html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle:active,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn:active {
+  transform: none !important;
+  translate: 0 5px;
+  box-shadow:
+    0 1px 0 var(--base),
+    0 4px 8px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle:focus-visible,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn:focus-visible,
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-pushmenu-link:focus-visible {
+  outline: 3px solid #14251F !important;
+  outline-offset: 3px !important;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn .dm-nav-badge {
+  box-shadow: none;
+  border: 0;
+}
+
+/* ==========================================================================
+   5. ÁREA PRINCIPAL DO DASHBOARD — LAYOUT E ESPAÇAMENTOS AMPLIADOS
+   ========================================================================== */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado {
+  background: transparent;
+  color: #14251F;
+  display: block;
+  max-width: none;
+  width: 100%;
+  height: auto;
+  min-height: calc(100vh - 64px);
+  padding: 26px 32px 40px;
+  overflow: visible;
+}
+
+/* Faixa 1: Abertura — Botões "+ Novo atendimento" e data com 38px de altura */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening {
+  min-height: 44px;
+  margin-bottom: 22px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening > .r {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening .btn {
+  min-height: 38px;
+  height: auto;
+  padding: 8px 18px;
+}
+
+/* Faixa 2: Validade dos produtos e Pedidos online — 46px altura, 22px entre elas, 24px até os KPIs */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices {
+  grid-template-columns: 3fr 2fr;
+  gap: 22px;
+  margin-bottom: 24px;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices .tile {
+  min-height: 46px;
+  height: auto;
+  padding: 10px 20px;
+}
+
+/* Faixa 3: Indicadores — 80px altura, 22px entre colunas e linhas, 26px até os painéis grandes */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(80px, auto);
+  gap: 22px;
+  margin-bottom: 26px;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpis .tile {
+  min-height: 80px;
+  padding: 12px 18px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpi-label,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpi-val,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpi-arrow {
+  color: #14251F;
+}
+
+/* Faixa 4: Dois painéis grandes — 22px entre eles, padding interno 20px, bloco branco */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-workspace {
+  grid-template-columns: 3fr 2fr;
+  gap: 22px;
+  height: auto;
+  min-height: 0;
+  align-items: stretch;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .p {
+  padding: 20px;
+  gap: 22px;
+  height: auto;
+  overflow: visible;
+  border-radius: 16px;
+  border: 1px solid var(--borda);
+  background: linear-gradient(180deg, var(--topo), var(--fundo));
+  box-shadow:
+    0 6px 0 var(--base),
+    0 16px 22px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10);
+}
+
+/* Abas e botões — 36px de altura, 20px entre eles, quebra de linha sem perder espaçamento */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-tabs {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-pane {
+  gap: 22px;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bath-actions {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-subtabs {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .btn {
+  min-height: 36px;
+  height: auto;
+  padding: 7px 16px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .btn.dm-btn-compact {
+  min-height: 32px;
+  height: auto;
+  padding: 5px 12px;
+}
+
+/* Indicadores do Banho e tosa — 70px altura, 22px entre eles */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bath-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(70px, auto);
+  gap: 22px;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bath-kpis .tile {
+  min-height: 70px;
+  padding: 10px 14px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bath-kpis .dm-sub-label,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bath-kpis .dm-sub-val {
+  color: #14251F;
+}
+
+/* Cartões de Prevenção — 76px altura, 22px entre linhas e 20px entre colunas */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-prev-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(76px, auto);
+  row-gap: 22px;
+  column-gap: 20px;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-prev-grid .tile {
+  min-height: 76px;
+  padding: 12px 16px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-prev-label,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-prev-val {
+  color: #14251F;
+}
+
+/* Painel WhatsApp & Aniversariantes com o mesmo respiro */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-wa-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(76px, auto);
+  row-gap: 22px;
+  column-gap: 20px;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-wa-grid .tile {
+  min-height: 76px;
+  padding: 12px 16px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-wa-grid .tile:last-child {
+  min-height: 46px;
+  height: auto;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bday-list {
+  grid-auto-rows: minmax(64px, auto);
+  gap: 20px;
+  padding: 4px 6px 14px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bday-item {
+  min-height: 64px;
+  padding: 10px 16px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bday-footer {
+  min-height: 46px;
+  height: auto;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-empty {
+  padding: 20px 12px;
+  gap: 12px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-scroll-area {
+  padding: 4px 4px 12px;
+}
+
+/* ==========================================================================
+   6. EFEITO RELEVO 3D COMUM NOS BLOCOS DO DASHBOARD
+   ========================================================================== */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .tile,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .btn,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-pill-static,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bday-item {
+  border-radius: 16px;
+  border: 1px solid var(--borda);
+  color: var(--texto, #14251F);
+  background: linear-gradient(180deg, var(--topo), var(--fundo));
+  box-shadow:
+    0 6px 0 var(--base),
+    0 16px 22px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10);
+  transform: none;
+  translate: 0 0;
+  transition: translate .12s ease, box-shadow .12s ease;
+}
+
+/* Sub-aba ativa mantém o mesmo relevo 3D sem perder a borda inferior */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-subtabs .btn.is-sub-active {
+  box-shadow:
+    0 6px 0 var(--base),
+    0 16px 22px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10);
+}
+
+/* Interação SOMENTE em elementos clicáveis */
+@media (hover: hover) {
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a.tile:hover,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado button.tile:hover,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a.btn:hover,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado button.btn:hover:not(:disabled) {
+    transform: none;
+    translate: 0 -2px;
+    color: var(--texto, #14251F);
+    box-shadow:
+      0 6px 0 var(--base),
+      0 16px 22px rgba(20, 45, 55, .28),
+      inset 0 3px 3px rgba(255, 255, 255, .75),
+      inset 0 -5px 8px rgba(0, 0, 0, .10);
+  }
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a.tile:active,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado button.tile:active,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a.btn:active,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado button.btn:active:not(:disabled) {
+  transform: none;
+  translate: 0 5px;
+  box-shadow:
+    0 1px 0 var(--base),
+    0 4px 8px rgba(20, 45, 55, .28),
+    inset 0 3px 3px rgba(255, 255, 255, .75),
+    inset 0 -5px 8px rgba(0, 0, 0, .10);
+}
+
+/* Foco visível acessível */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado a:focus-visible,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado button:focus-visible,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado input:focus-visible,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado select:focus-visible {
+  outline: 3px solid #14251F;
+  outline-offset: 3px;
+}
+
+/* Elementos que NÃO devem receber relevo (selos, tags, botões de menu interno, itens de dropdown) */
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-tab-alert-tag,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-tag {
+  box-shadow: none;
+  border: 0;
+  transform: none;
+  translate: none;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-more-item {
+  border-radius: 8px;
+  border: 0;
+  box-shadow: none;
+  translate: none;
+}
+
+/* ==========================================================================
+   7. RESPONSIVIDADE (preserva espaçamentos e quebra de linha em telas menores)
+   ========================================================================== */
+@media (max-width: 1280px) {
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado {
+    padding: 20px 20px 36px;
+  }
+
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-bath-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices {
+    grid-template-columns: 1fr;
+  }
+
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  html.tema-relevo body.is-dashboard-modernizado .main-header {
+    height: auto !important;
+    min-height: 64px !important;
+    padding: 10px 12px !important;
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  html.tema-relevo body.is-dashboard-modernizado .main-header .navbar-nav {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado {
+    padding: 18px 14px 32px;
+  }
+
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpis,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-prev-grid,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-wa-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   8. ACESSIBILIDADE — prefers-reduced-motion: reduce
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html.tema-relevo .main-sidebar .nav-sidebar .nav-link,
+  html.tema-relevo .main-sidebar .nav-sidebar .nav-link:hover,
+  html.tema-relevo .main-sidebar .nav-sidebar .nav-link:active,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle:hover,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle:active,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn:hover,
+  html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn:active,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .tile,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .tile:hover,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .tile:active,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .btn,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .btn:hover,
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .btn:active {
+    transition: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
+}

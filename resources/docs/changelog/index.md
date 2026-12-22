@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.35.2] — 2026-12-22
+
+### Novo Efeito Visual "Relevo 3D" no Dashboard e Menu Lateral
+- Criada folha de estilo dedicada `public/css/relevo.css` com todos os seletores isolados sob `html.tema-relevo`, sincronizada ao botão existente **3D ligado / 3D desligado** (`#k3dToggleBtn` e `localStorage['vetessence:k3d']`) em `resources/views/layouts/adminlte.blade.php`.
+- Aplicado o efeito **Relevo 3D** (blocos com `border-radius: 16px`, gradiente `--topo`/`--fundo`, base de `6px` `--base`, brilho interno superior, sombras sem corte e interação `:hover`/`translate: 0 -2px`, `:active`/`translate: 0 5px` e `:focus-visible`) com espaçamento ampliado conforme especificação de referência em `1920px` (menu lateral 42px/18px/16px, barra superior 64px/34px/20px, faixas 46px, KPIs 80px/22px, painéis brancos 20px de padding, Banho & Tosa 70px/22px e Prevenção 76px/22px×20px), respeitando `prefers-reduced-motion: reduce` e mantendo o modo **3D desligado** 100% preservado.
 ## [v1.35.1] — 2026-12-22
 
 ### Correção de Compatibilidade MySQL 8.0 na Impressão/PDF da Ficha do Pet e Instalador Windows v1.35.1

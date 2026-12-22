@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script>(function(){var m='on';try{if(localStorage.getItem('vetessence:k3d')==='off')m='off';}catch(e){}document.documentElement.dataset.k3d=m;})();</script>
+    <script>(function(){var m='on';try{if(localStorage.getItem('vetessence:k3d')==='off')m='off';}catch(e){}document.documentElement.dataset.k3d=m;document.documentElement.classList.toggle('tema-relevo',m==='on');})();</script>
     @include('partials.session-tab-guard')
     <title>{{ $title ?? branding('clinic_name', 'Amigo Bicho') }} - {{ branding('clinic_name', 'Amigo Bicho') }}</title>
     <link rel="icon" type="image/x-icon" href="{{ branding_favicon_url() }}">
@@ -562,6 +562,7 @@
     </style>
     <link rel="stylesheet" href="{{ asset('css/sidebar-3d.css') }}?v={{ filemtime(public_path('css/sidebar-3d.css')) }}">
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/relevo.css') }}?v={{ filemtime(public_path('css/relevo.css')) }}">
 </head>
 @php $isModernDashboard = request()->routeIs('dashboard'); @endphp
 <body class="hold-transition sidebar-mini layout-fixed{{ $isModernDashboard ? ' is-dashboard-modernizado' : '' }}">
@@ -770,7 +771,7 @@
 
         <!-- Sidebar -->
         @php $sidebarBg = branding('sidebar_bg', '#051c12'); @endphp
-        <aside class="main-sidebar sidebar-dark-primary elevation-4" style="background: {{ $sidebarBg }} !important;">
+        <aside class="main-sidebar sidebar-dark-primary elevation-4" style="--sidebar-bg: {{ $sidebarBg }};">
             @php
                 $clinicName = branding('clinic_name', 'Amigo Bicho - Clínica Veterinária');
                 $logoPath = file_exists(public_path('img/logo-sidebar.png')) ? 'img/logo-sidebar.png' : 'img/logo-amigobicho.png';
@@ -2116,6 +2117,7 @@
             function syncUi(mode) {
                 document.documentElement.dataset.k3d = mode;
                 var on = mode === 'on';
+                document.documentElement.classList.toggle('tema-relevo', on);
                 document.querySelectorAll('.dashboard-modernizado').forEach(function (el) {
                     el.classList.toggle('d3', on);
                 });
