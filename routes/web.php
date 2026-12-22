@@ -11,6 +11,9 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [\App\Http\Controllers\Public\PublicSiteController::class, 'home'])->name('home');
+Route::get('/servicos', [\App\Http\Controllers\Public\PublicSiteController::class, 'services'])->name('public.services');
+Route::get('/a-clinica', [\App\Http\Controllers\Public\PublicSiteController::class, 'clinic'])->name('public.clinic');
+Route::get('/contato', [\App\Http\Controllers\Public\PublicSiteController::class, 'contact'])->name('public.contact');
 Route::get('/offline', [\App\Http\Controllers\Public\PwaController::class, 'offline'])
     ->withoutMiddleware([
         \App\Http\Middleware\EncryptCookies::class,

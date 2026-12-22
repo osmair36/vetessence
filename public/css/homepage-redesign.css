@@ -1,0 +1,1138 @@
+/* ==========================================================================
+   AMIGO BICHO — IDENTIDADE VISUAL INSTITUCIONAL E PÁGINA INICIAL TELA ÚNICA
+   Paleta: Verde Floresta / Folha, Dourado Quente, Creme Acolhedor e Marrom
+   Acessibilidade: WCAG 2.2 AA (contraste >= 4.5:1, alvos >= 44px, foco visível)
+   ========================================================================== */
+
+:root {
+  --ab-v2-cream-top: #FFFDF7;
+  --ab-v2-cream-mid: #FDF5E4;
+  --ab-v2-cream-warm: #F9EED4;
+  --ab-v2-gold-light: #F6D876;
+  --ab-v2-gold-main: #DFA82A;
+  --ab-v2-gold-deep: #B47812;
+  --ab-v2-green-bright: #56A829;
+  --ab-v2-green-mid: #2F7D28;
+  --ab-v2-green-dark: #1A5721;
+  --ab-v2-green-deep: #124018;
+  --ab-v2-green-footer-bar: #0D3212;
+  --ab-v2-brown-900: #4A2B0E;
+  --ab-v2-brown-700: #6B4423;
+  --ab-v2-brown-500: #876342;
+  --ab-v2-font-script: 'Caveat', 'Segoe Script', 'Fraunces', cursive;
+  --ab-v2-container: 1280px;
+}
+
+/* Container alinhado entre Cabeçalho, Banner, Faixa e Rodapé */
+.ab-v2-container {
+  width: 100%;
+  max-width: var(--ab-v2-container);
+  margin: 0 auto;
+  padding: 0 18px;
+}
+@media (min-width: 768px) {
+  .ab-v2-container { padding: 0 28px; }
+}
+@media (min-width: 1360px) {
+  .ab-v2-container { padding: 0 36px; }
+}
+
+/* ==========================================================================
+   CABEÇALHO INSTITUCIONAL 3D
+   ========================================================================== */
+.ab-v2-header {
+  position: sticky;
+  top: 0;
+  z-index: 55;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FDF4DF 100%);
+  border-bottom: 3px solid var(--ab-v2-gold-main);
+  box-shadow: 0 4px 16px rgba(90, 56, 16, 0.08);
+}
+
+.ab-v2-header-inner {
+  min-height: 64px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ab-v2-logo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 2px 4px;
+  border-radius: 14px;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.ab-v2-logo-link:hover {
+  transform: translateY(-1px);
+}
+
+.ab-v2-logo-img {
+  height: 46px;
+  width: auto;
+  max-width: 185px;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 2px 1px rgba(74, 43, 14, 0.24))
+    drop-shadow(0 6px 8px rgba(74, 43, 14, 0.18));
+}
+
+.ab-v2-logo-custom {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid var(--ab-v2-gold-main);
+  box-shadow: 0 4px 10px rgba(74, 43, 14, 0.18);
+}
+
+.ab-v2-logo-custom-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.ab-v2-logo-custom-name {
+  font-family: var(--ab-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ab-v2-green-dark);
+}
+.ab-v2-logo-custom-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ab-v2-brown-700);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Menu Principal Desktop — 5 botões individuais em pílula 3D */
+.ab-v2-nav {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.ab-v2-nav-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ab-v2-brown-900);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FDF2DA 100%);
+  border: 1.5px solid #EAD7B0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 0 #DFC48F,
+    0 4px 10px rgba(90, 56, 16, 0.08);
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ab-v2-nav-item svg {
+  flex-shrink: 0;
+  color: var(--ab-v2-brown-700);
+  transition: color 0.15s ease;
+}
+.ab-v2-nav-item:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F9E6BE 100%);
+  border-color: var(--ab-v2-gold-main);
+  color: var(--ab-v2-green-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 0 #D8B468,
+    0 6px 14px rgba(90, 56, 16, 0.12);
+}
+.ab-v2-nav-item:hover svg {
+  color: var(--ab-v2-green-mid);
+}
+.ab-v2-nav-item:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #DFC48F, 0 2px 4px rgba(90, 56, 16, 0.1);
+}
+
+/* Estado Ativo (pílula verde 3D brilhante conforme preview) */
+.ab-v2-nav-item.active {
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #5EB12E 0%, #38851C 58%, #296B14 100%);
+  border-color: #2B6E16;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 3px 0 #1F5410,
+    0 6px 14px rgba(41, 107, 20, 0.30);
+}
+.ab-v2-nav-item.active svg {
+  color: #FFFFFF;
+}
+.ab-v2-nav-item.active:hover {
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #65BC33 0%, #3E8E20 60%, #2E7317 100%);
+}
+.ab-v2-nav-item.active:hover svg {
+  color: #FFFFFF;
+}
+
+/* Ações da Direita (Botão Área da Equipe + Toggle Mobile) */
+.ab-v2-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ab-v2-staff-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #2D7D32 0%, #1C5B22 60%, #144719 100%);
+  border: 1.5px solid #164C1B;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    0 3px 0 #0E3512,
+    0 6px 14px rgba(20, 71, 25, 0.28);
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.ab-v2-staff-btn:hover {
+  transform: translateY(-1px);
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #358C3A 0%, #206827 60%, #17521D 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.38),
+    0 4px 0 #0E3512,
+    0 8px 18px rgba(20, 71, 25, 0.34);
+}
+.ab-v2-staff-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #0E3512, 0 2px 6px rgba(20, 71, 25, 0.25);
+}
+
+.ab-v2-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid #D8BA80;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF0D8 100%);
+  color: var(--ab-v2-green-dark);
+  cursor: pointer;
+  box-shadow: 0 2px 0 #DFC48F;
+}
+.ab-v2-menu-toggle:hover {
+  background: #F9E6BE;
+}
+
+/* Menu Gaveta Mobile */
+.ab-v2-mobile-drawer {
+  display: none;
+  background: #FFFDF8;
+  border-top: 1px solid #EAD7B0;
+  box-shadow: 0 12px 24px rgba(74, 43, 14, 0.12);
+  padding: 12px 16px 16px;
+}
+.ab-v2-mobile-drawer.is-open {
+  display: block;
+}
+.ab-v2-mobile-drawer-list {
+  display: grid;
+  gap: 8px;
+}
+.ab-v2-mobile-drawer-list .ab-v2-nav-item,
+.ab-v2-mobile-drawer-list .ab-v2-staff-btn {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 10px 16px;
+}
+.ab-v2-mobile-drawer-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed #E5D1A7;
+}
+
+@media (min-width: 1024px) {
+  .ab-v2-header-inner {
+    min-height: 68px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    gap: 14px;
+  }
+  .ab-v2-logo-img {
+    height: clamp(46px, 6.2vh, 58px);
+    max-width: 230px;
+  }
+  .ab-v2-nav {
+    display: flex;
+  }
+  .ab-v2-menu-toggle,
+  .ab-v2-mobile-drawer {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1140px) and (min-width: 1024px) {
+  .ab-v2-nav { gap: 5px; }
+  .ab-v2-nav-item { padding: 7px 11px; font-size: 13px; }
+  .ab-v2-staff-btn { padding: 8px 13px; font-size: 13px; }
+}
+
+@media (max-width: 520px) {
+  .ab-v2-staff-btn-header { display: none; }
+  .ab-v2-logo-img { height: 42px; max-width: 165px; }
+}
+
+/* ==========================================================================
+   PÁGINA INICIAL — COMPOSIÇÃO DE TELA ÚNICA (DESKTOP SEM ROLAGEM)
+   ========================================================================== */
+body.ab-home-single-screen {
+  background: var(--ab-v2-cream-mid);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+body.ab-home-single-screen main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Banner Institucional Principal */
+.ab-v2-hero {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 46%),
+    radial-gradient(circle at 86% 24%, rgba(255, 249, 228, 0.8) 0%, rgba(255, 249, 228, 0) 48%),
+    linear-gradient(108deg, #FDF5E2 0%, #FAF0D6 48%, #F4E6C5 100%);
+  overflow-x: clip;
+  padding: 20px 0 22px;
+}
+
+/* Ondas decorativas sutis nas extremidades do banner */
+.ab-v2-hero::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background: linear-gradient(90deg, #EAB932 0%, #F4D569 36%, #56A829 72%, #1D6422 100%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.ab-v2-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.ab-v2-hero-copy {
+  min-width: 0;
+}
+
+.ab-v2-hero-title {
+  margin: 0 0 10px;
+  font-family: var(--ab-font-sans);
+  font-weight: 800;
+  font-size: clamp(1.85rem, 4.4vw, 2.95rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ab-v2-green-dark);
+}
+
+.ab-v2-hero-script-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.ab-v2-hero-script {
+  position: relative;
+  display: inline-block;
+  font-family: var(--ab-v2-font-script);
+  font-weight: 700;
+  font-size: 1.24em;
+  line-height: 0.95;
+  color: #3D8B1E;
+  padding-bottom: 4px;
+}
+.ab-v2-hero-script::after {
+  content: '';
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: -2px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #EAB932 0%, #F5D66B 60%, rgba(234, 185, 50, 0.25) 100%);
+}
+
+.ab-v2-hero-heart {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transform: translateY(-4px);
+}
+
+.ab-v2-hero-sub {
+  margin: 0 0 8px;
+  font-size: clamp(1rem, 1.55vw, 1.28rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ab-v2-brown-900);
+  max-width: 44ch;
+}
+
+.ab-v2-hero-desc {
+  margin: 0 0 18px;
+  font-size: clamp(0.875rem, 1.15vw, 0.975rem);
+  line-height: 1.52;
+  color: #3D3327;
+  max-width: 54ch;
+}
+
+.ab-v2-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Botões CTA 3D do Banner */
+.ab-v2-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 9999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.ab-v2-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+.ab-v2-cta:active {
+  transform: translateY(1px);
+}
+
+.ab-v2-cta-green {
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #5EB12E 0%, #37831B 60%, #286913 100%);
+  border: 1.5px solid #266412;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.42),
+    0 4px 0 #1B4E0C,
+    0 8px 18px rgba(40, 105, 19, 0.30);
+}
+.ab-v2-cta-green:hover { color: #FFFFFF; }
+
+.ab-v2-cta-gold {
+  color: #3D2005;
+  background: linear-gradient(180deg, #FFD34D 0%, #F2A81D 62%, #D9890E 100%);
+  border: 1.5px solid #B87209;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 4px 0 #9D5F06,
+    0 8px 18px rgba(184, 114, 9, 0.28);
+}
+.ab-v2-cta-gold:hover { color: #2B1503; }
+
+/* Lado Direito do Banner — Foto Cachorro + Gato + Frase Decorativa */
+.ab-v2-hero-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.ab-v2-hero-photo-frame {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 2px solid rgba(223, 168, 42, 0.42);
+  box-shadow:
+    0 14px 30px rgba(74, 43, 14, 0.14),
+    0 0 0 5px rgba(255, 253, 247, 0.65);
+  background: #EFE4CE;
+  aspect-ratio: 16 / 9.8;
+}
+.ab-v2-hero-photo-frame picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ab-v2-hero-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 38% 35%;
+}
+
+/* Badge decorativo "Seu pet sempre bem!" + coração e pata */
+.ab-v2-hero-slogan {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 13px;
+  border-radius: 16px;
+  background: rgba(255, 253, 247, 0.90);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(223, 168, 42, 0.35);
+  box-shadow: 0 6px 16px rgba(74, 43, 14, 0.12);
+}
+.ab-v2-hero-slogan-text {
+  font-family: var(--ab-v2-font-script);
+  font-size: clamp(1.15rem, 1.75vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.02;
+  color: var(--ab-v2-green-dark);
+}
+.ab-v2-hero-slogan-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+/* ==========================================================================
+   FAIXA ATENDIMENTO INTEGRADO (5 ITENS HORIZONTAIS)
+   ========================================================================== */
+.ab-v2-strip-section {
+  background: linear-gradient(180deg, #FBF1D9 0%, #F7E8C6 100%);
+  padding: 12px 0 14px;
+}
+
+.ab-v2-strip-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  background: linear-gradient(180deg, #FFFDF9 0%, #FDF4E0 100%);
+  border: 1.5px solid #E7D2A3;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 5px 16px rgba(90, 56, 16, 0.08);
+  padding: 6px 8px;
+}
+
+.ab-v2-strip-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+
+.ab-v2-strip-item + .ab-v2-strip-item {
+  border-top: 1px solid rgba(212, 179, 114, 0.35);
+}
+
+.ab-v2-strip-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #E8F5DF 0%, #D3ECC3 100%);
+  border: 1px solid #B9DF9F;
+  color: var(--ab-v2-green-dark);
+  box-shadow: 0 2px 6px rgba(26, 87, 33, 0.12);
+}
+
+.ab-v2-strip-icon-whatsapp {
+  background: linear-gradient(180deg, #43C854 0%, #229B35 100%);
+  border-color: #1D862D;
+  color: #FFFFFF;
+}
+
+.ab-v2-strip-text {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ab-v2-brown-900);
+}
+.ab-v2-strip-text strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #2B1A08;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .ab-v2-strip-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ab-v2-strip-item + .ab-v2-strip-item {
+    border-top: none;
+  }
+  .ab-v2-strip-item {
+    border-bottom: 1px solid rgba(212, 179, 114, 0.25);
+  }
+  .ab-v2-strip-item:last-child {
+    grid-column: 1 / -1;
+    border-bottom: none;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ab-v2-strip-card {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 8px 6px;
+  }
+  .ab-v2-strip-item {
+    padding: 6px 12px;
+    gap: 10px;
+  }
+  .ab-v2-strip-item + .ab-v2-strip-item {
+    border-top: none;
+    border-left: 1px solid rgba(202, 168, 102, 0.45);
+  }
+}
+
+/* ==========================================================================
+   RODAPÉ INSTITUCIONAL VERDE ESCURO + DETALHES DOURADOS
+   ========================================================================== */
+.ab-v2-footer {
+  background: linear-gradient(180deg, #1E6324 0%, #154B1A 65%, #113F15 100%);
+  color: rgba(255, 250, 238, 0.90);
+  border-top: 3px solid var(--ab-v2-gold-main);
+  margin-top: 48px;
+}
+body.ab-home-single-screen .ab-v2-footer {
+  margin-top: 0;
+}
+
+.ab-v2-footer-main {
+  padding: 24px 0 18px;
+}
+
+.ab-v2-footer-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+.ab-v2-footer-grid > * {
+  min-width: 0;
+}
+
+.ab-v2-footer-logo {
+  height: 44px;
+  width: auto;
+  max-width: 195px;
+  object-fit: contain;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.34));
+}
+
+.ab-v2-footer-sub {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ab-v2-gold-light);
+  margin: 0 0 5px;
+  letter-spacing: 0.01em;
+}
+
+.ab-v2-footer-desc {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: rgba(255, 250, 238, 0.88);
+  margin: 0;
+  max-width: 34ch;
+}
+
+.ab-v2-footer-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 0.01em;
+}
+.ab-v2-footer-heading svg {
+  color: var(--ab-v2-gold-light);
+  flex-shrink: 0;
+}
+
+.ab-v2-footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.ab-v2-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 250, 238, 0.88);
+  padding: 2px 0;
+  transition: color 0.15s ease;
+}
+.ab-v2-footer-links a:hover {
+  color: var(--ab-v2-gold-light);
+  text-decoration: underline;
+}
+
+.ab-v2-footer-social {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ab-v2-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(246, 216, 118, 0.45);
+  color: #FFFFFF;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.ab-v2-social-btn:hover {
+  transform: translateY(-1px);
+  background: var(--ab-v2-gold-main);
+  color: #163026;
+}
+
+.ab-v2-footer-copy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 250, 238, 0.84);
+}
+
+.ab-v2-footer-bar {
+  background: var(--ab-v2-green-footer-bar);
+  border-top: 1px solid rgba(246, 216, 118, 0.25);
+  padding: 9px 0;
+}
+.ab-v2-footer-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 250, 238, 0.92);
+}
+.ab-v2-footer-bar-inner svg {
+  color: var(--ab-v2-gold-light);
+  flex-shrink: 0;
+}
+
+.ab-v2-footer :focus-visible {
+  outline: 2.5px solid var(--ab-v2-gold-light);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .ab-v2-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .ab-v2-footer-grid {
+    grid-template-columns: 1.45fr 1fr 1.15fr 0.95fr 1.15fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .ab-v2-footer-col + .ab-v2-footer-col {
+    border-left: 1px solid rgba(246, 216, 118, 0.20);
+    padding-left: 18px;
+  }
+}
+
+/* ==========================================================================
+   ORÇAMENTO DE ALTURA DESKTOP (TELA ÚNICA SEM ROLAGEM VERTICAL EM 1280×720 A 1920×1080)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  body.ab-home-single-screen.has-bottom-nav {
+    padding-bottom: 0;
+  }
+  body.ab-home-single-screen {
+    height: 100dvh;
+    min-height: 680px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  body.ab-home-single-screen main {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .ab-v2-hero {
+    padding: clamp(10px, 2vh, 28px) 0 clamp(14px, 2.4vh, 30px);
+    min-height: 0;
+  }
+  .ab-v2-hero-grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: clamp(18px, 2.5vw, 40px);
+  }
+  .ab-v2-hero-photo-frame {
+    max-width: min(100%, 620px);
+    max-height: clamp(240px, 44vh, 430px);
+  }
+  .ab-v2-strip-section {
+    padding: clamp(8px, 1.2vh, 14px) 0 clamp(10px, 1.4vh, 16px);
+  }
+  .ab-v2-footer-main {
+    padding: clamp(14px, 2vh, 22px) 0 clamp(12px, 1.6vh, 18px);
+  }
+}
+
+/* Ajuste fino para notebooks compactos (1280×720 e 1366×768) sem cortar nada e mantendo >= 12px */
+@media (min-width: 1024px) and (max-height: 790px) {
+  .ab-v2-header-inner {
+    min-height: 62px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .ab-v2-logo-img {
+    height: 49px;
+  }
+  .ab-v2-nav-item,
+  .ab-v2-staff-btn {
+    min-height: 38px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .ab-v2-hero-title {
+    font-size: clamp(1.75rem, 2.85vw, 2.45rem);
+    margin-bottom: 6px;
+  }
+  .ab-v2-hero-sub {
+    font-size: clamp(0.95rem, 1.3vw, 1.12rem);
+    margin-bottom: 6px;
+  }
+  .ab-v2-hero-desc {
+    font-size: 0.875rem;
+    line-height: 1.44;
+    margin-bottom: 12px;
+  }
+  .ab-v2-cta {
+    min-height: 42px;
+    padding: 8px 18px;
+    font-size: 13.5px;
+  }
+  .ab-v2-hero-photo-frame {
+    max-height: clamp(220px, 39vh, 305px);
+  }
+  .ab-v2-strip-section {
+    padding: 7px 0 8px;
+  }
+  .ab-v2-strip-card {
+    padding: 5px 4px;
+  }
+  .ab-v2-strip-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .ab-v2-strip-text {
+    font-size: 12px;
+  }
+  .ab-v2-strip-text strong {
+    font-size: 12.5px;
+  }
+  .ab-v2-footer-main {
+    padding: 12px 0 10px;
+  }
+  .ab-v2-footer-logo {
+    height: 36px;
+    margin-bottom: 4px;
+  }
+  .ab-v2-footer-sub {
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .ab-v2-footer-desc {
+    font-size: 12px;
+    line-height: 1.38;
+  }
+  .ab-v2-footer-heading {
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .ab-v2-footer-links {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .ab-v2-footer-links a {
+    padding: 1px 0;
+  }
+  .ab-v2-footer-bar {
+    padding: 6px 0;
+  }
+  .ab-v2-footer-bar-inner {
+    font-size: 12px;
+  }
+}
+
+/* Presença visual ampliada para telas Full HD (1920×1080+) mantendo tela única */
+@media (min-width: 1600px) and (min-height: 960px) {
+  .ab-v2-container {
+    max-width: 1400px;
+  }
+  .ab-v2-logo-img {
+    height: 62px;
+    max-width: 245px;
+  }
+  .ab-v2-hero-title {
+    font-size: 3.35rem;
+    margin-bottom: 14px;
+  }
+  .ab-v2-hero-sub {
+    font-size: 1.38rem;
+    margin-bottom: 12px;
+  }
+  .ab-v2-hero-desc {
+    font-size: 1.04rem;
+    margin-bottom: 24px;
+  }
+  .ab-v2-cta {
+    min-height: 50px;
+    padding: 12px 26px;
+    font-size: 15.5px;
+  }
+  .ab-v2-hero-photo-frame {
+    max-width: 660px;
+    max-height: 460px;
+  }
+  .ab-v2-strip-section {
+    padding: 16px 0 18px;
+  }
+  .ab-v2-strip-item {
+    padding: 10px 16px;
+  }
+}
+
+/* ==========================================================================
+   PÁGINAS INSTITUCIONAIS INTERNAS (/servicos, /a-clinica, /contato)
+   ========================================================================== */
+.ab-page-hero {
+  background: linear-gradient(108deg, #FDF5E2 0%, #FAF0D6 55%, #F2E4C2 100%);
+  border-bottom: 1px solid #E8D5AE;
+  padding: 28px 0 32px;
+  margin-bottom: 32px;
+}
+.ab-page-hero h1 {
+  margin: 10px 0 10px;
+  font-family: var(--ab-font-display);
+  font-size: clamp(1.8rem, 3.4vw, 2.65rem);
+  line-height: 1.12;
+  color: var(--ab-v2-green-dark);
+}
+.ab-page-hero p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.62;
+  color: #3D3327;
+  max-width: 64ch;
+}
+
+.ab-section-v2 {
+  padding: 12px 0 44px;
+}
+
+.ab-services-grid-v2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+@media (min-width: 680px) {
+  .ab-services-grid-v2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1060px) {
+  .ab-services-grid-v2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.ab-service-card-v2 {
+  background: #FFFFFF;
+  border: 1px solid #EADCC1;
+  border-radius: 20px;
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 14px rgba(74, 43, 14, 0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.ab-service-card-v2:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(26, 87, 33, 0.10);
+  border-color: var(--ab-v2-gold-main);
+}
+.ab-service-icon-v2 {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #E8F5DF 0%, #D3ECC3 100%);
+  color: var(--ab-v2-green-dark);
+  margin-bottom: 16px;
+}
+.ab-service-card-v2 h2 {
+  margin: 0 0 8px;
+  font-family: var(--ab-font-display);
+  font-size: 19px;
+  color: var(--ab-v2-green-dark);
+}
+.ab-service-card-v2 p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--ab-ink-600);
+  flex: 1;
+}
+
+.ab-clinic-split-v2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .ab-clinic-split-v2 { grid-template-columns: 1fr 1.15fr; gap: 44px; }
+}
+.ab-clinic-media-v2 {
+  border-radius: 24px;
+  overflow: hidden;
+  border: 2px solid #EADCC1;
+  box-shadow: 0 12px 32px rgba(74, 43, 14, 0.10);
+  aspect-ratio: 4 / 3;
+  background: #F4E9D2;
+}
+.ab-clinic-media-v2 img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ab-vets-grid-v2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 20px;
+}
+@media (min-width: 640px) {
+  .ab-vets-grid-v2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 960px) {
+  .ab-vets-grid-v2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.ab-vet-card-v2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #FFFFFF;
+  border: 1px solid #EADCC1;
+  border-radius: 16px;
+  box-shadow: 0 3px 10px rgba(74, 43, 14, 0.05);
+}
+.ab-vet-avatar-v2 {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1E6324 0%, #3E8B1E 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ab-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.ab-contact-grid-v2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+@media (min-width: 920px) {
+  .ab-contact-grid-v2 { grid-template-columns: 1.05fr 1fr; }
+}
+.contact-panel-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.contact-panel-card h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: var(--ab-v2-green-dark);
+}
+.contact-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.contact-panel-actions .ab-btn {
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
+}

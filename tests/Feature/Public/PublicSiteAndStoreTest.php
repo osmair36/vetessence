@@ -131,19 +131,67 @@ class PublicSiteAndStoreTest extends TestCase
             'branch_id' => $this->branch->id,
         ]);
 
+        // 1. Nova página inicial de tela única (cabeçalho 3D + banner + faixa 5 itens + rodapé)
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Clínica Amigo Bicho Matriz')
-            ->assertSee('Dra. Danieli Cristiane Martins Hafemann')
-            ->assertSee('CRMV 10554')
-            ->assertSee('Ração Natural Premium 10kg')
-            ->assertSee('Banho Botânico Completo')
+            ->assertSee('Medicina Veterinária')
+            ->assertSee('Acolhimento')
+            ->assertSee('Cuidado clínico de excelência para quem faz parte da sua família.')
+            ->assertSee('Agendar Consulta')
+            ->assertSee('Explorar Loja Virtual')
+            ->assertSee('Seu pet')
+            ->assertSee('Prontuário digital')
+            ->assertSee('Acesso seguro')
+            ->assertSee('Pagamento rápido e seguro')
+            ->assertSee('Produtos e banho')
+            ->assertSee('Atendimento')
+            ->assertSee('Integrado')
+            ->assertSee('Área da Equipe')
+            ->assertSee('Medicina veterinária acolhedora e acompanhamento digital seguro para o bem-estar do seu pet.')
+            ->assertSee('Autenticação de tutores exclusivamente por código OTP via WhatsApp')
+            ->assertDontSee('farmácia confiável')
+            ->assertSee(route('public.services'))
+            ->assertSee(route('public.clinic'))
             ->assertSee(route('public.store.index'))
+            ->assertSee(route('public.contact'))
             ->assertSee(route('portal.appointments.create'))
             ->assertSee(route('portal.login'))
+            ->assertSee(route('pwa.install'))
             ->assertSee(route('login'))
             ->assertDontSee('Anestésico Uso Exclusivo Interno')
+            ->assertDontSee('Veterinário Inativo Oculto')
+            ->assertDontSee('id="public-back-btn"', false);
+
+        // 2. Página dedicada Serviços preserva serviços clínicos e serviços online reais
+        $this->get(route('public.services'))
+            ->assertOk()
+            ->assertSee('Clínica Geral &amp; Preventiva', false)
+            ->assertSee('Vacinação &amp; Imunização', false)
+            ->assertSee('Exames &amp; Laudos em PDF', false)
+            ->assertSee('Banho &amp; Tosa Botânico', false)
+            ->assertSee('Banho Botânico Completo')
+            ->assertSee('id="public-back-btn"', false)
+            ->assertDontSee('farmácia confiável')
+            ->assertDontSee('Anestésico Uso Exclusivo Interno');
+
+        // 3. Página dedicada A Clínica preserva corpo clínico real com CRMV e oculta inativos
+        $this->get(route('public.clinic'))
+            ->assertOk()
+            ->assertSee('Dra. Danieli Cristiane Martins Hafemann')
+            ->assertSee('CRMV 10554')
+            ->assertSee('id="public-back-btn"', false)
+            ->assertDontSee('farmácia confiável')
             ->assertDontSee('Veterinário Inativo Oculto');
+
+        // 4. Página dedicada Contato preserva unidade real e agendamento integrado pelo Portal
+        $this->get(route('public.contact'))
+            ->assertOk()
+            ->assertSee('Clínica Amigo Bicho Matriz')
+            ->assertSee('(44) 99910-2641')
+            ->assertSee(route('portal.appointments.create'))
+            ->assertSee(route('online-store.identify'))
+            ->assertSee('id="public-back-btn"', false)
+            ->assertDontSee('farmácia confiável');
     }
 
     public function test_public_store_catalog_filters_properly_and_blocks_non_online_product_detail(): void

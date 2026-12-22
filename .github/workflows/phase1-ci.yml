@@ -13,6 +13,7 @@ on:
       - feature/phase7-final-validation
       - feature/final-consolidation-release
       - feature/evolution-functional-project
+      - feature/homepage-single-screen-redesign
       - main
 
 permissions:
@@ -99,6 +100,7 @@ jobs:
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Public/PublicSiteAndStoreTest.php \
+            tests/Feature/NavigationBackAnd3dVisibilityTest.php \
             tests/Feature/ExampleTest.php
 
       - name: Run Phase 4 Tutor Portal Redesign PHPUnit suite
@@ -249,6 +251,7 @@ jobs:
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Public/PublicSiteAndStoreTest.php \
+            tests/Feature/NavigationBackAnd3dVisibilityTest.php \
             tests/Feature/ExampleTest.php
 
       - name: Run Phase 4 Tutor Portal Redesign PHPUnit suite on MySQL 8.0
