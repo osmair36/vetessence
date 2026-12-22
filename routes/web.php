@@ -179,6 +179,18 @@ Route::middleware(['auth'])->group(function () {
     Route::post('lista-espera/{waitlist}/converter', [\App\Http\Controllers\WaitlistController::class, 'convert'])->name('waitlist.convert');
     Route::post('lista-espera/{waitlist}/cancelar', [\App\Http\Controllers\WaitlistController::class, 'cancel'])->name('waitlist.cancel');
 
+    // Biblioteca Clínica, Modelos SOAP, Farmacologia Integrada e Governança (Etapa 6)
+    Route::get('biblioteca-clinica', [\App\Http\Controllers\ClinicalLibraryController::class, 'index'])->name('clinical-library.index');
+    Route::get('biblioteca-clinica/pesquisa', [\App\Http\Controllers\ClinicalLibraryController::class, 'search'])->name('clinical-library.search');
+    Route::post('biblioteca-clinica/entradas', [\App\Http\Controllers\ClinicalLibraryController::class, 'storeEntry'])->name('clinical-library.entries.store');
+    Route::put('biblioteca-clinica/entradas/{entry}', [\App\Http\Controllers\ClinicalLibraryController::class, 'updateEntry'])->name('clinical-library.entries.update');
+    Route::post('biblioteca-clinica/modelos-soap', [\App\Http\Controllers\ClinicalLibraryController::class, 'storeTemplate'])->name('clinical-library.templates.store');
+    Route::post('biblioteca-clinica/bulario', [\App\Http\Controllers\ClinicalLibraryController::class, 'storeDrug'])->name('clinical-library.drugs.store');
+    Route::post('biblioteca-clinica/governanca/{type}/{id}/revisar', [\App\Http\Controllers\ClinicalLibraryController::class, 'submitReview'])->name('clinical-library.governance.review');
+    Route::post('biblioteca-clinica/governanca/{type}/{id}/aprovar', [\App\Http\Controllers\ClinicalLibraryController::class, 'approve'])->name('clinical-library.governance.approve');
+    Route::post('biblioteca-clinica/governanca/{type}/{id}/status', [\App\Http\Controllers\ClinicalLibraryController::class, 'transitionStatus'])->name('clinical-library.governance.status');
+    Route::post('farmacologia/verificar-prescricao', [\App\Http\Controllers\ClinicalLibraryController::class, 'evaluatePrescription'])->name('pharmacology.evaluate');
+
     // Medical Records
     Route::get('medical-records/{medicalRecord}/print', 'App\Http\Controllers\MedicalRecordController@print')->name('medical-records.print');
     Route::get('medical-records/{medicalRecord}/pdf', 'App\Http\Controllers\MedicalRecordController@pdf')->name('medical-records.pdf');

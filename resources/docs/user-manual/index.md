@@ -37,6 +37,7 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 | 29 | [Políticas Comerciais e Preços](29-politicas-de-precos) | Motor central único de precificação, tabelas nomeadas, promoções com vigência, grupos de clientes, alçadas de desconto e reajuste em lote |
 | 30 | [Estoque Operacional, Etiquetas e Scanner](30-estoque-etiquetas-scanner) | Scanner operacional USB/câmera/manual, etiquetas 1D Code128 + QR Code (A4 e térmica) com auditoria imutável, inventário físico com aprovação segregada e reposição automatizada |
 | 31 | [Agenda Consolidada, Recursos e Lista de Espera](31-agenda-consolidada-recursos) | Visão simultânea de equipe e salas/equipamentos, travas reais de concorrência, bloqueios de manutenção, encaixes autorizados, lista de espera priorizada e painel operacional |
+| 32 | [Biblioteca Clínica, SOAP e Farmacologia](32-biblioteca-clinica-farmacologia) | Biblioteca clínica com governança editorial/CRMV e revisões imutáveis, modelos SOAP no prontuário, farmacologia/interações em tempo real na prescrição e evolução ponderal com gráfico e alertas |
 
 ---
 

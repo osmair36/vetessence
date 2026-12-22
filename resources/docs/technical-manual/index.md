@@ -1181,6 +1181,15 @@ Para variáveis de integração (WhatsApp, NFSe, PIX, etc.), veja a seção [Int
 - **Permissões RBAC**: `schedule.consolidated.view`, `schedule.fit-in`, `resources.view`, `resources.manage`, `waitlist.view`, `waitlist.manage`.
 - **Testes**: `tests/Feature/Scheduling/ConsolidatedScheduleAndResourcesTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
 
+### Biblioteca Clínica, Modelos SOAP, Farmacologia e Peso (Evolução Funcional — Etapa 6)
+- **Migrations**: `2026_12_21_250000_create_clinical_library_governance_and_weight_enhancements` (`clinical_library_entries`, `attendance_templates`, `clinical_content_revisions`, expansão de `drug_formulary` e `weight_records`) e `2026_12_21_250100_seed_clinical_library_and_governance_permissions`.
+- **Serviços (`app/Services/Clinical/`)**:
+  - `ClinicalGovernanceService`: fluxo editorial (`draft`/`in_review`/`approved`/`outdated`/`archived`), aprovação restrita a permissão `clinical-library.approve` + CRMV cadastrado, versionamento automático e snapshots imutáveis em `ClinicalContentRevision`.
+  - `PharmacologyService`: avaliação em tempo real de prescrições (`POST /farmacologia/verificar-prescricao`), checagem de interações case-insensitive (`DrugInteractionService`), cálculo de faixa posológica estritamente veterinária (sem extrapolação humana/interespécies), alertas de sobredose, contraindicações e status editorial.
+  - `WeightTrackingService`: variação kg/%, níveis de alerta informativos (sem diagnóstico automático), sincronização automática de `vital_signs.weight` do prontuário e dataset Chart.js.
+- **Permissões RBAC**: `clinical-library.view`, `clinical-library.manage`, `clinical-library.review`, `clinical-library.approve`, `attendance-templates.manage`, `pharmacology.evaluate`.
+- **Testes**: `tests/Feature/Clinical/ClinicalLibraryPharmacologyAndWeightTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
+
 ---
 
 ## Diagrama do Processo

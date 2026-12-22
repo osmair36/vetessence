@@ -7,15 +7,27 @@ use Illuminate\Support\Collection;
 
 class DrugInteractionService
 {
+    private const SEVERITY_ORDER = [
+        'contraindicated' => 1,
+        'major' => 2,
+        'high' => 2,
+        'moderate' => 3,
+        'minor' => 4,
+        'low' => 4,
+    ];
+
     /**
-     * Check for interactions among a list of drug names.
-     *
-     * @param  array|Collection  $drugs  List of drug names.
-     * @return Collection  Collection of interaction results.
+     * Verifica interações entre uma lista de nomes de medicamentos (case-insensitive)
+     * e ordena da gravidade mais crítica para a menor.
      */
     public function check($drugs): Collection
     {
-        $drugs = collect($drugs)->map(fn ($d) => trim(strtolower($d)))->unique()->values();
+        $drugs = collect($drugs)
+            ->map(fn ($d) => mb_strtolower(trim((string) $d)))
+            ->filter(fn ($d) => $d !== '')
+            ->unique()
+            ->values();
+
         $interactions = collect();
 
         if ($drugs->count() < 2) {
@@ -30,9 +42,13 @@ class DrugInteractionService
                 $b = $drugs[$j];
 
                 $match = $all->first(function ($interaction) use ($a, $b) {
-                    $ia = strtolower($interaction->drug_a);
-                    $ib = strtolower($interaction->drug_b);
-                    return ($ia === $a && $ib === $b) || ($ia === $b && $ib === $a);
+                    $ia = mb_strtolower(trim((string) $interaction->drug_a));
+                    $ib = mb_strtolower(trim((string) $interaction->drug_b));
+
+                    return ($ia === $a && $ib === $b)
+                        || ($ia === $b && $ib === $a)
+                        || (str_contains($a, $ia) && str_contains($b, $ib))
+                        || (str_contains($a, $ib) && str_contains($b, $ia));
                 });
 
                 if ($match) {
@@ -41,31 +57,41 @@ class DrugInteractionService
             }
         }
 
-        return $interactions;
+        return $interactions
+            ->unique('id')
+            ->sortBy(fn ($i) => self::SEVERITY_ORDER[mb_strtolower((string) $i->severity)] ?? 9)
+            ->values();
     }
 
     /**
-     * Get all known interactions for a specific drug.
+     * Retorna todas as interações conhecidas de um fármaco (case-insensitive, SQLite + MySQL).
      */
     public function forDrug(string $drugName): Collection
     {
-        return DrugInteraction::active()->forDrug($drugName)->get();
+        $normalized = mb_strtolower(trim($drugName));
+
+        return DrugInteraction::active()
+            ->where(function ($q) use ($normalized) {
+                $q->whereRaw('LOWER(drug_a) = ?', [$normalized])
+                    ->orWhereRaw('LOWER(drug_b) = ?', [$normalized]);
+            })
+            ->get();
     }
 
     /**
-     * Check if a specific pair has an interaction.
+     * Verifica interação entre um par específico de fármacos (case-insensitive em SQLite e MySQL).
      */
     public function between(string $drugA, string $drugB): ?DrugInteraction
     {
-        $a = strtolower($drugA);
-        $b = strtolower($drugB);
+        $a = mb_strtolower(trim($drugA));
+        $b = mb_strtolower(trim($drugB));
 
         return DrugInteraction::active()
             ->where(function ($q) use ($a, $b) {
                 $q->where(function ($q2) use ($a, $b) {
-                    $q2->where('drug_a', $a)->where('drug_b', $b);
+                    $q2->whereRaw('LOWER(drug_a) = ?', [$a])->whereRaw('LOWER(drug_b) = ?', [$b]);
                 })->orWhere(function ($q2) use ($a, $b) {
-                    $q2->where('drug_a', $b)->where('drug_b', $a);
+                    $q2->whereRaw('LOWER(drug_a) = ?', [$b])->whereRaw('LOWER(drug_b) = ?', [$a]);
                 });
             })
             ->first();

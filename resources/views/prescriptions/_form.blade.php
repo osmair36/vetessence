@@ -188,12 +188,20 @@
     </div>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:.4rem;">
     <h5 class="mb-0"><i class="fas fa-prescription-bottle-alt mr-1"></i> Medicamentos Prescritos *</h5>
-    <button type="button" id="btn_add_blank_item" class="btn btn-success btn-sm">
-        <i class="fas fa-plus mr-1"></i> Adicionar Medicamento Livre
-    </button>
+    <div class="d-flex flex-wrap" style="gap:.4rem;">
+        @can('pharmacology.evaluate')
+            <button type="button" id="btn_check_pharmacology" class="btn btn-outline-warning btn-sm font-weight-bold">
+                <i class="fas fa-shield-alt mr-1"></i> Verificar Interações e Posologia
+            </button>
+        @endcan
+        <button type="button" id="btn_add_blank_item" class="btn btn-success btn-sm">
+            <i class="fas fa-plus mr-1"></i> Adicionar Medicamento Livre
+        </button>
+    </div>
 </div>
+<div id="rx_pharmacology_alerts" class="mb-3 d-none"></div>
 
 <div id="rx_items_container">
     @foreach($initialItems as $idx => $item)
@@ -570,6 +578,64 @@
     if (rxTypeEl) {
         rxTypeEl.addEventListener('change', syncControlledUI);
         syncControlledUI();
+    }
+
+    const checkPharmBtn = document.getElementById('btn_check_pharmacology');
+    const pharmBox = document.getElementById('rx_pharmacology_alerts');
+    if (checkPharmBtn && pharmBox) {
+        checkPharmBtn.addEventListener('click', async () => {
+            const items = [];
+            container.querySelectorAll('.rx-item-card').forEach((card) => {
+                const name = (card.querySelector('.rx-med-name')?.value || '').trim();
+                const fid = card.querySelector('.rx-formulary-id')?.value || null;
+                if (name) {
+                    items.push({ name: name, drug_formulary_id: fid ? parseInt(fid, 10) : null });
+                }
+            });
+            if (items.length === 0) {
+                pharmBox.className = 'alert alert-info mb-3 small';
+                pharmBox.textContent = 'Adicione ao menos um medicamento para verificar interações e referências posológicas.';
+                return;
+            }
+            const species = (document.getElementById('rxs_species')?.textContent || '').trim();
+            const rawWeight = (document.getElementById('rxs_weight')?.textContent || '').replace(',', '.').replace(/[^0-9.]/g, '');
+            const weightKg = rawWeight ? parseFloat(rawWeight) : null;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+            pharmBox.className = 'alert alert-light border mb-3 small';
+            pharmBox.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Verificando interações medicamentosas e bulário veterinário...';
+
+            try {
+                const resp = await fetch(@json(route('pharmacology.evaluate')), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ species: species || null, weight_kg: weightKg || null, items: items })
+                });
+                const data = await resp.json();
+                let html = '';
+                if (Array.isArray(data.interactions) && data.interactions.length > 0) {
+                    html += '<div class="alert alert-danger py-2 mb-2"><strong><i class="fas fa-exclamation-triangle mr-1"></i> Interações Medicamentosas Detectadas (' + data.interactions.length + '):</strong><ul class="mb-0 mt-1">';
+                    data.interactions.forEach((it) => {
+                        html += '<li><strong>' + it.drug_a + ' + ' + it.drug_b + '</strong> [' + it.severity + ']: ' + (it.description || '') + (it.management ? ' <em>Conduta: ' + it.management + '</em>' : '') + '</li>';
+                    });
+                    html += '</ul></div>';
+                }
+                if (Array.isArray(data.alerts) && data.alerts.length > 0) {
+                    data.alerts.forEach((al) => {
+                        const cls = al.severity === 'danger' ? 'alert-danger' : (al.severity === 'warning' ? 'alert-warning' : 'alert-info');
+                        html += '<div class="alert ' + cls + ' py-1 px-2 mb-1 small">' + al.message + '</div>';
+                    });
+                }
+                if (!html) {
+                    html = '<div class="alert alert-success py-2 mb-0 small"><i class="fas fa-check-circle mr-1"></i> Nenhuma interação medicamentosa cadastrada nem alerta crítico encontrado para os itens informados.</div>';
+                }
+                pharmBox.className = 'mb-3';
+                pharmBox.innerHTML = html;
+            } catch (err) {
+                pharmBox.className = 'alert alert-danger mb-3 small';
+                pharmBox.textContent = 'Erro ao consultar o serviço farmacológico.';
+            }
+        });
     }
 })();
 </script>

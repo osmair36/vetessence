@@ -48,54 +48,54 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Admin
-        Gate::define('admin', fn($user) => $user->hasPermissionTo('admin.view'));
-        Gate::define('unidades', fn($user) => $user->hasPermissionTo('branches.view'));
-        Gate::define('configuracoes', fn($user) => $user->hasPermissionTo('configuracoes.view'));
+        Gate::define('admin', fn($user) => $user->checkPermissionTo('admin.view'));
+        Gate::define('unidades', fn($user) => $user->checkPermissionTo('branches.view'));
+        Gate::define('configuracoes', fn($user) => $user->checkPermissionTo('configuracoes.view'));
 
         // HR
-        Gate::define('departments.view', fn($user) => $user->hasPermissionTo('departments.view'));
-        Gate::define('positions.view', fn($user) => $user->hasPermissionTo('positions.view'));
-        Gate::define('employees.view', fn($user) => $user->hasPermissionTo('employees.view'));
+        Gate::define('departments.view', fn($user) => $user->checkPermissionTo('departments.view'));
+        Gate::define('positions.view', fn($user) => $user->checkPermissionTo('positions.view'));
+        Gate::define('employees.view', fn($user) => $user->checkPermissionTo('employees.view'));
 
         // Cadastro
-        Gate::define('tutores', fn($user) => $user->hasPermissionTo('tutors.view'));
-        Gate::define('pets', fn($user) => $user->hasPermissionTo('pets.view'));
-        Gate::define('convenios', fn($user) => $user->hasPermissionTo('convenios.view'));
+        Gate::define('tutores', fn($user) => $user->checkPermissionTo('tutors.view'));
+        Gate::define('pets', fn($user) => $user->checkPermissionTo('pets.view'));
+        Gate::define('convenios', fn($user) => $user->checkPermissionTo('convenios.view'));
 
         // Atendimento
-        Gate::define('atendimentos', fn($user) => $user->hasPermissionTo('appointments.view'));
-        Gate::define('prontuarios', fn($user) => $user->hasPermissionTo('medical-records.view'));
-        Gate::define('vacinas', fn($user) => $user->hasPermissionTo('vaccinations.view'));
-        Gate::define('exames', fn($user) => $user->hasPermissionTo('exams.view'));
-        Gate::define('cirurgias', fn($user) => $user->hasPermissionTo('surgeries.view'));
-        Gate::define('prescricoes', fn($user) => $user->hasPermissionTo('prescriptions.view'));
-        Gate::define('hospitalizacao', fn($user) => $user->hasPermissionTo('hospitalizations.view'));
-        Gate::define('laboratorio', fn($user) => $user->hasPermissionTo('laboratory.view'));
-        Gate::define('imagem', fn($user) => $user->hasPermissionTo('imaging.view'));
-        Gate::define('exam-results.view', fn($user) => $user->hasPermissionTo('exam-results.view'));
-        Gate::define('exam-results.create', fn($user) => $user->hasPermissionTo('exam-results.create'));
-        Gate::define('exam-results.edit', fn($user) => $user->hasPermissionTo('exam-results.edit'));
-        Gate::define('exam-results.replace', fn($user) => $user->hasPermissionTo('exam-results.replace'));
-        Gate::define('exam-results.delete', fn($user) => $user->hasPermissionTo('exam-results.delete'));
-        Gate::define('exam-results.download', fn($user) => $user->hasPermissionTo('exam-results.download'));
-        Gate::define('referral', fn($user) => $user->hasPermissionTo('referrals.view'));
-        Gate::define('parasitario', fn($user) => $user->hasPermissionTo('parasite-controls.view'));
-        Gate::define('protocolo-vacinas', fn($user) => $user->hasPermissionTo('vaccine-protocols.view'));
-        Gate::define('lembrete-vacinas', fn($user) => $user->hasPermissionTo('vaccination-reminders.view'));
-        Gate::define('teleconsulta', fn($user) => $user->hasPermissionTo('teleconsultations.view'));
-        Gate::define('agendamento-online', fn($user) => $user->hasPermissionTo('online-bookings.view'));
-        Gate::define('interacao-medicamentosa', fn($user) => $user->hasPermissionTo('drug-interactions.view'));
-        Gate::define('modelo-laudo', fn($user) => $user->hasPermissionTo('clinical-report-templates.view'));
-        Gate::define('certificado-sanitario', fn($user) => $user->hasPermissionTo('health-certificates.view'));
-        Gate::define('obito', fn($user) => $user->hasPermissionTo('pet-death-records.view'));
-        Gate::define('servicos', fn($user) => $user->hasPermissionTo('services.view'));
-        Gate::define('terapias', fn($user) => $user->hasPermissionTo('therapy-sessions.view'));
-        Gate::define('hospedagem', fn($user) => $user->hasPermissionTo('boardings.view'));
-        Gate::define('zoonoses', fn($user) => $user->hasPermissionTo('zoonotic-diseases.view'));
-        Gate::define('plano-tratamento', fn($user) => $user->hasPermissionTo('treatment-plans.view'));
-        Gate::define('odontologia', fn($user) => $user->hasPermissionTo('dental-charts.view'));
-        Gate::define('termo-consentimento', fn($user) => $user->hasPermissionTo('consent-forms.view'));
-        Gate::define('controle-peso', fn($user) => $user->hasPermissionTo('weight-records.view'));
+        Gate::define('atendimentos', fn($user) => $user->checkPermissionTo('appointments.view'));
+        Gate::define('prontuarios', fn($user) => $user->checkPermissionTo('medical-records.view'));
+        Gate::define('vacinas', fn($user) => $user->checkPermissionTo('vaccinations.view'));
+        Gate::define('exames', fn($user) => $user->checkPermissionTo('exams.view'));
+        Gate::define('cirurgias', fn($user) => $user->checkPermissionTo('surgeries.view'));
+        Gate::define('prescricoes', fn($user) => $user->checkPermissionTo('prescriptions.view'));
+        Gate::define('hospitalizacao', fn($user) => $user->checkPermissionTo('hospitalizations.view'));
+        Gate::define('laboratorio', fn($user) => $user->checkPermissionTo('laboratory.view'));
+        Gate::define('imagem', fn($user) => $user->checkPermissionTo('imaging.view'));
+        Gate::define('exam-results.view', fn($user) => $user->checkPermissionTo('exam-results.view'));
+        Gate::define('exam-results.create', fn($user) => $user->checkPermissionTo('exam-results.create'));
+        Gate::define('exam-results.edit', fn($user) => $user->checkPermissionTo('exam-results.edit'));
+        Gate::define('exam-results.replace', fn($user) => $user->checkPermissionTo('exam-results.replace'));
+        Gate::define('exam-results.delete', fn($user) => $user->checkPermissionTo('exam-results.delete'));
+        Gate::define('exam-results.download', fn($user) => $user->checkPermissionTo('exam-results.download'));
+        Gate::define('referral', fn($user) => $user->checkPermissionTo('referrals.view'));
+        Gate::define('parasitario', fn($user) => $user->checkPermissionTo('parasite-controls.view'));
+        Gate::define('protocolo-vacinas', fn($user) => $user->checkPermissionTo('vaccine-protocols.view'));
+        Gate::define('lembrete-vacinas', fn($user) => $user->checkPermissionTo('vaccination-reminders.view'));
+        Gate::define('teleconsulta', fn($user) => $user->checkPermissionTo('teleconsultations.view'));
+        Gate::define('agendamento-online', fn($user) => $user->checkPermissionTo('online-bookings.view'));
+        Gate::define('interacao-medicamentosa', fn($user) => $user->checkPermissionTo('drug-interactions.view'));
+        Gate::define('modelo-laudo', fn($user) => $user->checkPermissionTo('clinical-report-templates.view'));
+        Gate::define('certificado-sanitario', fn($user) => $user->checkPermissionTo('health-certificates.view'));
+        Gate::define('obito', fn($user) => $user->checkPermissionTo('pet-death-records.view'));
+        Gate::define('servicos', fn($user) => $user->checkPermissionTo('services.view'));
+        Gate::define('terapias', fn($user) => $user->checkPermissionTo('therapy-sessions.view'));
+        Gate::define('hospedagem', fn($user) => $user->checkPermissionTo('boardings.view'));
+        Gate::define('zoonoses', fn($user) => $user->checkPermissionTo('zoonotic-diseases.view'));
+        Gate::define('plano-tratamento', fn($user) => $user->checkPermissionTo('treatment-plans.view'));
+        Gate::define('odontologia', fn($user) => $user->checkPermissionTo('dental-charts.view'));
+        Gate::define('termo-consentimento', fn($user) => $user->checkPermissionTo('consent-forms.view'));
+        Gate::define('controle-peso', fn($user) => $user->checkPermissionTo('weight-records.view'));
 
         // Financeiro
         Gate::define('financeiro', fn($user) => $user->checkPermissionTo('invoices.view'));
@@ -114,61 +114,61 @@ class AppServiceProvider extends ServiceProvider
 
         // Estoque
         Gate::define('estoque', fn($user) => $user->checkPermissionTo('products.view'));
-        Gate::define('purchase-orders.view', fn($user) => $user->hasPermissionTo('purchase-orders.view'));
-        Gate::define('purchase-orders.create', fn($user) => $user->hasPermissionTo('purchase-orders.create'));
-        Gate::define('purchase-orders.edit', fn($user) => $user->hasPermissionTo('purchase-orders.edit'));
-        Gate::define('purchase-orders.delete', fn($user) => $user->hasPermissionTo('purchase-orders.delete'));
-        Gate::define('purchase-orders.approve', fn($user) => $user->hasPermissionTo('purchase-orders.approve'));
-        Gate::define('purchase-orders.receive', fn($user) => $user->hasPermissionTo('purchase-orders.receive'));
+        Gate::define('purchase-orders.view', fn($user) => $user->checkPermissionTo('purchase-orders.view'));
+        Gate::define('purchase-orders.create', fn($user) => $user->checkPermissionTo('purchase-orders.create'));
+        Gate::define('purchase-orders.edit', fn($user) => $user->checkPermissionTo('purchase-orders.edit'));
+        Gate::define('purchase-orders.delete', fn($user) => $user->checkPermissionTo('purchase-orders.delete'));
+        Gate::define('purchase-orders.approve', fn($user) => $user->checkPermissionTo('purchase-orders.approve'));
+        Gate::define('purchase-orders.receive', fn($user) => $user->checkPermissionTo('purchase-orders.receive'));
 
         // Fase T
-        Gate::define('drug-formulary.view', fn($user) => $user->hasPermissionTo('drug-formulary.view'));
-        Gate::define('drug-formulary.create', fn($user) => $user->hasPermissionTo('drug-formulary.create'));
-        Gate::define('drug-formulary.edit', fn($user) => $user->hasPermissionTo('drug-formulary.edit'));
-        Gate::define('drug-formulary.delete', fn($user) => $user->hasPermissionTo('drug-formulary.delete'));
-        Gate::define('stock.transfer', fn($user) => $user->hasPermissionTo('stock.transfer'));
-        Gate::define('emergency-protocols.view', fn($user) => $user->hasPermissionTo('emergency-protocols.view'));
-        Gate::define('emergency-protocols.create', fn($user) => $user->hasPermissionTo('emergency-protocols.create'));
-        Gate::define('emergency-protocols.edit', fn($user) => $user->hasPermissionTo('emergency-protocols.edit'));
-        Gate::define('emergency-protocols.delete', fn($user) => $user->hasPermissionTo('emergency-protocols.delete'));
-        Gate::define('corporate-dashboard.view', fn($user) => $user->hasPermissionTo('corporate-dashboard.view'));
-        Gate::define('system-update', fn($user) => $user->hasPermissionTo('system-update'));
-        Gate::define('configuracoes.branding', fn($user) => $user->hasPermissionTo('configuracoes.branding'));
-        Gate::define('docs.view', fn($user) => $user->hasPermissionTo('docs.view'));
+        Gate::define('drug-formulary.view', fn($user) => $user->checkPermissionTo('drug-formulary.view'));
+        Gate::define('drug-formulary.create', fn($user) => $user->checkPermissionTo('drug-formulary.create'));
+        Gate::define('drug-formulary.edit', fn($user) => $user->checkPermissionTo('drug-formulary.edit'));
+        Gate::define('drug-formulary.delete', fn($user) => $user->checkPermissionTo('drug-formulary.delete'));
+        Gate::define('stock.transfer', fn($user) => $user->checkPermissionTo('stock.transfer'));
+        Gate::define('emergency-protocols.view', fn($user) => $user->checkPermissionTo('emergency-protocols.view'));
+        Gate::define('emergency-protocols.create', fn($user) => $user->checkPermissionTo('emergency-protocols.create'));
+        Gate::define('emergency-protocols.edit', fn($user) => $user->checkPermissionTo('emergency-protocols.edit'));
+        Gate::define('emergency-protocols.delete', fn($user) => $user->checkPermissionTo('emergency-protocols.delete'));
+        Gate::define('corporate-dashboard.view', fn($user) => $user->checkPermissionTo('corporate-dashboard.view'));
+        Gate::define('system-update', fn($user) => $user->checkPermissionTo('system-update'));
+        Gate::define('configuracoes.branding', fn($user) => $user->checkPermissionTo('configuracoes.branding'));
+        Gate::define('docs.view', fn($user) => $user->checkPermissionTo('docs.view'));
 
         // Execution Maps
-        Gate::define('execution-maps', fn($user) => $user->hasPermissionTo('execution-maps.view'));
-        Gate::define('execution-maps.execute', fn($user) => $user->hasPermissionTo('execution-maps.execute'));
-        Gate::define('execution-maps.manage', fn($user) => $user->hasPermissionTo('execution-maps.manage'));
+        Gate::define('execution-maps', fn($user) => $user->checkPermissionTo('execution-maps.view'));
+        Gate::define('execution-maps.execute', fn($user) => $user->checkPermissionTo('execution-maps.execute'));
+        Gate::define('execution-maps.manage', fn($user) => $user->checkPermissionTo('execution-maps.manage'));
 
         // Equipamentos
-        Gate::define('integracao-equipamentos', fn($user) => $user->hasPermissionTo('lab-equipment.view'));
+        Gate::define('integracao-equipamentos', fn($user) => $user->checkPermissionTo('lab-equipment.view'));
 
         // Comunicacao
-        Gate::define('notificacoes', fn($user) => $user->hasPermissionTo('notification-logs.view'));
-        Gate::define('nota-interna', fn($user) => $user->hasPermissionTo('staff-notes.view'));
-        Gate::define('chat', fn($user) => $user->hasPermissionTo('chat.view'));
+        Gate::define('notificacoes', fn($user) => $user->checkPermissionTo('notification-logs.view'));
+        Gate::define('nota-interna', fn($user) => $user->checkPermissionTo('staff-notes.view'));
+        Gate::define('chat', fn($user) => $user->checkPermissionTo('chat.view'));
 
         // Agenda
-        Gate::define('agenda-equipe', fn($user) => $user->hasPermissionTo('staff-schedules.view'));
+        Gate::define('agenda-equipe', fn($user) => $user->checkPermissionTo('staff-schedules.view'));
 
         // Auditoria
-        Gate::define('auditoria', fn($user) => $user->hasPermissionTo('audit-logs.view'));
+        Gate::define('auditoria', fn($user) => $user->checkPermissionTo('audit-logs.view'));
 
         // Backup
-        Gate::define('backup', fn($user) => $user->hasPermissionTo('backups.view') || $user->hasRole('admin'));
+        Gate::define('backup', fn($user) => $user->checkPermissionTo('backups.view') || $user->hasRole('admin'));
 
         // NFSe
-        Gate::define('nfse.view', fn($user) => $user->hasPermissionTo('nfse.view'));
-        Gate::define('nfse.emit', fn($user) => $user->hasPermissionTo('nfse.emit'));
-        Gate::define('nfse.cancel', fn($user) => $user->hasPermissionTo('nfse.cancel'));
-        Gate::define('nfse-config.edit', fn($user) => $user->hasPermissionTo('nfse-config.edit'));
+        Gate::define('nfse.view', fn($user) => $user->checkPermissionTo('nfse.view'));
+        Gate::define('nfse.emit', fn($user) => $user->checkPermissionTo('nfse.emit'));
+        Gate::define('nfse.cancel', fn($user) => $user->checkPermissionTo('nfse.cancel'));
+        Gate::define('nfse-config.edit', fn($user) => $user->checkPermissionTo('nfse-config.edit'));
 
         // NF-e
-        Gate::define('nfe.view', fn($user) => $user->hasPermissionTo('nfe.view'));
-        Gate::define('nfe.emit', fn($user) => $user->hasPermissionTo('nfe.emit'));
-        Gate::define('nfe.cancel', fn($user) => $user->hasPermissionTo('nfe.cancel'));
-        Gate::define('nfe-config.edit', fn($user) => $user->hasPermissionTo('nfe-config.edit'));
+        Gate::define('nfe.view', fn($user) => $user->checkPermissionTo('nfe.view'));
+        Gate::define('nfe.emit', fn($user) => $user->checkPermissionTo('nfe.emit'));
+        Gate::define('nfe.cancel', fn($user) => $user->checkPermissionTo('nfe.cancel'));
+        Gate::define('nfe-config.edit', fn($user) => $user->checkPermissionTo('nfe-config.edit'));
 
         // CRM e Conta-Corrente do Tutor (Etapa 2)
         Gate::define('crm.view', fn($user) => $user->checkPermissionTo('crm.view'));
@@ -202,5 +202,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('resources.manage', fn($user) => $user->checkPermissionTo('resources.manage'));
         Gate::define('waitlist.view', fn($user) => $user->checkPermissionTo('waitlist.view'));
         Gate::define('waitlist.manage', fn($user) => $user->checkPermissionTo('waitlist.manage'));
+
+        // Biblioteca Clínica, Farmacologia e Governança Editorial (Etapa 6)
+        Gate::define('clinical-library.view', fn($user) => $user->checkPermissionTo('clinical-library.view') || $user->checkPermissionTo('medical-records.view'));
+        Gate::define('clinical-library.manage', fn($user) => $user->checkPermissionTo('clinical-library.manage'));
+        Gate::define('clinical-library.review', fn($user) => $user->checkPermissionTo('clinical-library.review'));
+        Gate::define('clinical-library.approve', fn($user) => $user->checkPermissionTo('clinical-library.approve'));
+        Gate::define('attendance-templates.manage', fn($user) => $user->checkPermissionTo('attendance-templates.manage'));
+        Gate::define('pharmacology.evaluate', fn($user) => $user->checkPermissionTo('pharmacology.evaluate') || $user->checkPermissionTo('prescriptions.view'));
     }
 }
