@@ -186,7 +186,7 @@ class PetController extends Controller
             'parasiteControls' => fn($q) => $q->latest('application_date'),
             'medicalRecords.veterinarian',
             'exams' => fn($q) => $q->latest()->take(10),
-            'surgeries' => fn($q) => $q->latest('surgery_date')->take(5),
+            'surgeries' => fn($q) => $q->latest('scheduled_date')->take(5),
             'hospitalizations' => fn($q) => $q->latest('admission_date')->take(5),
         ]);
 
@@ -207,7 +207,7 @@ class PetController extends Controller
             'parasiteControls' => fn($q) => $q->latest('application_date'),
             'medicalRecords.veterinarian',
             'exams' => fn($q) => $q->latest()->take(10),
-            'surgeries' => fn($q) => $q->latest('surgery_date')->take(5),
+            'surgeries' => fn($q) => $q->latest('scheduled_date')->take(5),
             'hospitalizations' => fn($q) => $q->latest('admission_date')->take(5),
         ]);
 

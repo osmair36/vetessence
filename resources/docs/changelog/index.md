@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.35.1] — 2026-12-22
+
+### Correção de Compatibilidade MySQL 8.0 na Impressão/PDF da Ficha do Pet e Instalador Windows v1.35.1
+- Corrigida ordenação de cirurgias em `PetController::print()` e `PetController::pdf()` (`surgery_date` → `scheduled_date`), garantindo compatibilidade integral com MySQL 8.0 InnoDB e SQLite na impressão e geração de PDF da ficha cadastral/clínica do animal.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.35.1.exe`).
 ## [v1.35.0] — 2026-12-22
 
 ### Baixa/Inativação de Ficha de Pet, Controle Manual de Vacinas, Peso em 3 Casas Decimais e Receituário sem QR Code
