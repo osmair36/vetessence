@@ -89,6 +89,23 @@ Route::middleware(['auth'])->group(function () {
     Route::post('tutors/{tutor}/conta-corrente/ajuste', [\App\Http\Controllers\TutorAccountController::class, 'recordAdjustment'])->name('tutors.account.adjust');
     Route::post('tutors/{tutor}/contatos', [\App\Http\Controllers\TutorAccountController::class, 'storeContact'])->name('tutors.contacts.store');
 
+    // Políticas Comerciais e Gestão Avançada de Preços (Etapa 3)
+    Route::get('precos', [\App\Http\Controllers\PricingController::class, 'index'])->name('pricing.index');
+    Route::post('precos/tabelas', [\App\Http\Controllers\PricingController::class, 'storeTable'])->name('pricing.tables.store');
+    Route::delete('precos/tabelas/{priceTable}', [\App\Http\Controllers\PricingController::class, 'destroyTable'])->name('pricing.tables.destroy');
+    Route::post('precos/tabelas/{priceTable}/itens', [\App\Http\Controllers\PricingController::class, 'storeTableItem'])->name('pricing.tables.items.store');
+    Route::delete('precos/tabelas/itens/{item}', [\App\Http\Controllers\PricingController::class, 'destroyTableItem'])->name('pricing.tables.items.destroy');
+    Route::post('precos/promocoes', [\App\Http\Controllers\PricingController::class, 'storePromotion'])->name('pricing.promotions.store');
+    Route::patch('precos/promocoes/{promotion}/toggle', [\App\Http\Controllers\PricingController::class, 'togglePromotion'])->name('pricing.promotions.toggle');
+    Route::delete('precos/promocoes/{promotion}', [\App\Http\Controllers\PricingController::class, 'destroyPromotion'])->name('pricing.promotions.destroy');
+    Route::post('precos/grupos', [\App\Http\Controllers\PricingController::class, 'storeGroup'])->name('pricing.groups.store');
+    Route::post('precos/grupos/{group}/tutores', [\App\Http\Controllers\PricingController::class, 'attachTutorToGroup'])->name('pricing.groups.tutors.attach');
+    Route::delete('precos/grupos/{group}/tutores/{tutor}', [\App\Http\Controllers\PricingController::class, 'detachTutorFromGroup'])->name('pricing.groups.tutors.detach');
+    Route::delete('precos/grupos/{group}', [\App\Http\Controllers\PricingController::class, 'destroyGroup'])->name('pricing.groups.destroy');
+    Route::post('precos/reajuste/simular', [\App\Http\Controllers\PricingController::class, 'simulateBulk'])->name('pricing.bulk.simulate');
+    Route::post('precos/reajuste/aplicar', [\App\Http\Controllers\PricingController::class, 'applyBulk'])->name('pricing.bulk.apply');
+    Route::post('precos/simular-item', [\App\Http\Controllers\PricingController::class, 'simulateItem'])->name('pricing.simulate-item');
+
     // Pets
     Route::resource('pets', 'App\Http\Controllers\PetController')->names([
         'index' => 'pets.index',

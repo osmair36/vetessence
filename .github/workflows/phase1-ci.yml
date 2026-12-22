@@ -121,11 +121,12 @@ jobs:
             tests/Feature/Security/AdminAccountSecurityTest.php \
             tests/Feature/BackupExamAttachmentsTest.php
 
-      - name: Run Evolution Etapa 1 & 2 — PDV, Cash Sessions, CRM, Tutor Account & Navigation PHPUnit suite
+      - name: Run Evolution Etapas 1–3 — PDV, Cash, CRM, Pricing & Navigation PHPUnit suite
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Pdv/PdvAndCashSessionTest.php \
             tests/Feature/Crm/TutorCrmAndAccountTest.php \
+            tests/Feature/Pricing/CommercialPricingTest.php \
             tests/Feature/NavigationBackAnd3dVisibilityTest.php
 
       - name: Audit Composer dependencies (strict, zero advisories)
@@ -218,7 +219,7 @@ jobs:
       - name: Verify full migrations up/down compatibility on MySQL 8.0
         run: |
           php artisan migrate:fresh --force
-          php artisan migrate:rollback --step=5 --force
+          php artisan migrate:rollback --step=7 --force
           php artisan migrate --force
           php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo 'SQL_MODE=' . Illuminate\Support\Facades\DB::selectOne('SELECT @@SESSION.sql_mode AS m')->m . PHP_EOL; echo 'ENGINE=' . Illuminate\Support\Facades\DB::selectOne(\"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'medical_records'\")->ENGINE . PHP_EOL;"
 
@@ -263,9 +264,10 @@ jobs:
             tests/Feature/Phase7FinalValidationTest.php \
             tests/Feature/Security/AdminAccountSecurityTest.php
 
-      - name: Run Evolution Etapa 1 & 2 — PDV, Cash Sessions, CRM, Tutor Account & Navigation PHPUnit suite on MySQL 8.0
+      - name: Run Evolution Etapas 1–3 — PDV, Cash, CRM, Pricing & Navigation PHPUnit suite on MySQL 8.0
         run: |
           vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --testdox \
             tests/Feature/Pdv/PdvAndCashSessionTest.php \
             tests/Feature/Crm/TutorCrmAndAccountTest.php \
+            tests/Feature/Pricing/CommercialPricingTest.php \
             tests/Feature/NavigationBackAnd3dVisibilityTest.php

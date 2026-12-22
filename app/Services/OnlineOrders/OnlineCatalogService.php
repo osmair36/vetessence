@@ -196,86 +196,45 @@ class OnlineCatalogService
     }
 
     /**
-     * Resolve preço de produto exclusivamente no servidor (nunca confia no navegador).
+     * Resolve preço de produto exclusivamente no servidor via PricingService central (nunca confia no navegador).
      */
-    public function resolveProductPricing(Product $product, float $quantity, string $pricingMode = 'unit'): array
+    public function resolveProductPricing(Product $product, float $quantity, string $pricingMode = 'unit', ?\App\Models\Tutor $tutor = null, ?Pet $pet = null, ?int $branchId = null): array
     {
-        $salePrice = (float) ($product->sale_price ?? 0);
-        $fractionalPrice = (float) ($product->fractional_sale_price ?? 0);
-
-        $useFractional = $product->allows_fractional
-            && $fractionalPrice > 0
-            && ($pricingMode === 'fractional' || $salePrice <= 0);
-
-        $unitPrice = $useFractional
-            ? round($fractionalPrice, 2)
-            : round($salePrice, 2);
-
-        $unit = $useFractional
-            ? ($product->dispensing_unit ?: $product->stock_unit ?: 'un')
-            : ($product->stock_unit ?: 'un');
-
-        $subtotal = round($unitPrice * $quantity, 2);
+        $resolved = app(\App\Services\Pricing\PricingService::class)->resolveProductPrice($product, $quantity, [
+            'channel' => \App\Services\Pricing\PricingService::CHANNEL_PUBLIC,
+            'branch_id' => $branchId,
+            'tutor' => $tutor,
+            'pet' => $pet,
+            'pricing_mode' => $pricingMode,
+        ]);
 
         return [
-            'unit_price' => $unitPrice,
-            'subtotal' => $subtotal,
-            'unit' => $unit,
-            'pricing_mode' => $useFractional ? 'fractional' : 'unit',
-            'snapshot' => [
-                'product_id' => $product->id,
-                'product_name' => $product->name,
-                'sku' => $product->sku,
-                'unit' => $unit,
-                'pricing_mode' => $useFractional ? 'fractional' : 'unit',
-                'unit_price' => $unitPrice,
-                'lot_number' => $product->lot_number ?: $product->batch_number,
-                'expiration_date' => $product->expiration_date?->format('Y-m-d'),
-            ],
+            'unit_price' => $resolved['unit_price'],
+            'subtotal' => $resolved['subtotal'],
+            'unit' => $resolved['unit'],
+            'pricing_mode' => $resolved['pricing_mode'],
+            'pricing_source' => $resolved['pricing_source'],
+            'snapshot' => $resolved['snapshot'],
         ];
     }
 
     /**
-     * Resolve preço de serviço exclusivamente no servidor considerando espécie e porte do pet.
+     * Resolve preço de serviço exclusivamente no servidor via PricingService central considerando espécie, porte e políticas comerciais.
      */
-    public function resolveServicePricing(Service $service, ?Pet $pet = null): array
+    public function resolveServicePricing(Service $service, ?Pet $pet = null, ?\App\Models\Tutor $tutor = null, ?int $branchId = null): array
     {
-        $tierPrice = null;
-        $pricingSource = 'base';
-
-        if ($pet && $pet->species) {
-            if ($service->relationLoaded('priceTiers')) {
-                $tiers = $service->priceTiers;
-                $exact = $pet->size
-                    ? $tiers->first(fn ($t) => $t->species === $pet->species && $t->size === $pet->size)
-                    : null;
-                $fallback = $exact ?? $tiers->first(fn ($t) => $t->species === $pet->species && $t->size === null);
-                $tierPrice = $fallback ? (float) $fallback->price : null;
-            } else {
-                $tierPrice = ServicePriceTier::getPrice($service->id, $pet->species, $pet->size);
-            }
-            if ($tierPrice !== null) {
-                $pricingSource = 'tier:' . $pet->species . ($pet->size ? ':' . $pet->size : '');
-            }
-        }
-
-        $unitPrice = round((float) ($tierPrice ?? $service->price ?? 0), 2);
-        $duration = max(15, (int) ($service->duration ?: 30));
+        $resolved = app(\App\Services\Pricing\PricingService::class)->resolveServicePrice($service, 1.0, [
+            'channel' => \App\Services\Pricing\PricingService::CHANNEL_PUBLIC,
+            'branch_id' => $branchId,
+            'tutor' => $tutor,
+            'pet' => $pet,
+        ]);
 
         return [
-            'unit_price' => $unitPrice,
-            'duration_minutes' => $duration,
-            'pricing_source' => $pricingSource,
-            'snapshot' => [
-                'service_id' => $service->id,
-                'service_name' => $service->name,
-                'pet_id' => $pet?->id,
-                'pet_species' => $pet?->species,
-                'pet_size' => $pet?->size,
-                'pricing_source' => $pricingSource,
-                'unit_price' => $unitPrice,
-                'duration_minutes' => $duration,
-            ],
+            'unit_price' => $resolved['unit_price'],
+            'duration_minutes' => $resolved['duration_minutes'],
+            'pricing_source' => $resolved['pricing_source'],
+            'snapshot' => $resolved['snapshot'],
         ];
     }
 }

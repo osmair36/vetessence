@@ -178,5 +178,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('tutor-account.credit', fn($user) => $user->checkPermissionTo('tutor-account.credit'));
         Gate::define('tutor-account.debit', fn($user) => $user->checkPermissionTo('tutor-account.debit'));
         Gate::define('tutor-account.adjust', fn($user) => $user->checkPermissionTo('tutor-account.adjust'));
+
+        // Políticas Comerciais e Gestão de Preços (Etapa 3)
+        Gate::define('pricing.view', fn($user) => $user->checkPermissionTo('pricing.view'));
+        Gate::define('pricing.manage', fn($user) => $user->checkPermissionTo('pricing.manage'));
+        Gate::define('pricing.bulk-adjust', fn($user) => $user->checkPermissionTo('pricing.bulk-adjust'));
+        Gate::define('pricing.discount.tier1', fn($user) => $user->checkPermissionTo('pricing.discount.tier1'));
+        Gate::define('pricing.discount.tier2', fn($user) => $user->checkPermissionTo('pricing.discount.tier2'));
+        Gate::define('pricing.discount.unlimited', fn($user) => $user->checkPermissionTo('pricing.discount.unlimited'));
     }
 }

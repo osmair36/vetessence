@@ -235,7 +235,7 @@ class PdvAndCashSessionTest extends TestCase
         $mixedInv = Invoice::withoutBranch()->with('items')->findOrFail($mixed->json('invoice_id'));
         $svcItem = $mixedInv->items->firstWhere('item_type', 'service');
         $this->assertEquals(120.00, (float) $svcItem->unit_price);
-        $this->assertSame('service_price_tier_exact', $svcItem->pricing_rule_source);
+        $this->assertSame('tier:Cão:Grande', $svcItem->pricing_rule_source);
     }
 
     public function test_split_payment_installments_and_exact_sum_validation(): void

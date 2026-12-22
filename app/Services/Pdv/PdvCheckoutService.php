@@ -17,6 +17,7 @@ use App\Models\Tutor;
 use App\Models\User;
 use App\Services\Crm\TutorAccountService;
 use App\Services\PaymentService;
+use App\Services\Pricing\PricingService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class PdvCheckoutService
         protected PaymentService $paymentService,
         protected CashSessionService $cashSessionService,
         protected TutorAccountService $tutorAccountService,
+        protected PricingService $pricingService,
     ) {}
 
     /**
@@ -140,11 +142,16 @@ class PdvCheckoutService
 
                         $this->assertProductStockAndValidity($product, $requestedProductQty[$productId], $branchId);
 
-                        $unitPrice = $pricingMode === 'fractional'
-                            ? round((float) ($product->fractional_sale_price ?? 0), 2)
-                            : round((float) ($product->sale_price ?? 0), 2);
+                        $resolvedPrice = $this->pricingService->resolveProductPrice($product, $qty, [
+                            'channel' => PricingService::CHANNEL_PDV,
+                            'branch_id' => $branchId,
+                            'tutor' => $tutor,
+                            'pet' => $pet,
+                            'pricing_mode' => $pricingMode,
+                        ]);
+                        $unitPrice = $resolvedPrice['unit_price'];
 
-                        if ($unitPrice <= 0) {
+                        if ($unitPrice <= 0 && $resolvedPrice['base_unit_price'] <= 0) {
                             throw ValidationException::withMessages(["items.{$idx}.id" => "O produto \"{$product->name}\" não possui preço de venda válido cadastrado."]);
                         }
 
@@ -156,11 +163,9 @@ class PdvCheckoutService
                             'service_id' => null,
                             'description' => $product->name,
                             'quantity' => $qty,
-                            'unit' => $pricingMode === 'fractional'
-                                ? ($product->dispensing_unit ?: $product->stock_unit ?: 'un')
-                                : ($product->stock_unit ?: 'un'),
-                            'pricing_mode' => $pricingMode,
-                            'pricing_rule_source' => $pricingMode === 'fractional' ? 'product_fractional' : 'product_default',
+                            'unit' => $resolvedPrice['unit'],
+                            'pricing_mode' => $resolvedPrice['pricing_mode'],
+                            'pricing_rule_source' => $resolvedPrice['pricing_rule_source'],
                             'unit_price' => $unitPrice,
                             'total' => round($lineTotalCents / 100, 2),
                             'total_cents' => $lineTotalCents,
@@ -173,7 +178,14 @@ class PdvCheckoutService
                             throw ValidationException::withMessages(["items.{$idx}.id" => "Serviço #{$serviceId} não encontrado ou inativo."]);
                         }
 
-                        [$unitPrice, $ruleSource] = $this->resolveServiceServerPrice($service, $pet);
+                        $resolvedPrice = $this->pricingService->resolveServicePrice($service, $qty, [
+                            'channel' => PricingService::CHANNEL_PDV,
+                            'branch_id' => $branchId,
+                            'tutor' => $tutor,
+                            'pet' => $pet,
+                        ]);
+                        $unitPrice = $resolvedPrice['unit_price'];
+                        $ruleSource = $resolvedPrice['pricing_rule_source'];
                         $lineTotalCents = (int) round($unitPrice * $qty * 100);
 
                         $resolvedItems[] = [
@@ -202,9 +214,22 @@ class PdvCheckoutService
                     ]);
                 }
 
-                $totalCents = $subtotalCents - $discountCents;
                 $subtotal = $this->fromCents($subtotalCents);
                 $discount = $this->fromCents($discountCents);
+
+                // Validação de alçada percentual de desconto por perfil (Etapa 3)
+                $discountEval = $this->pricingService->evaluateDiscountLimit($operator, $subtotal, $discount);
+                if ($discountCents > 0 && !$discountEval['allowed']) {
+                    throw ValidationException::withMessages([
+                        'discount' => sprintf(
+                            'Desconto de %.2f%% excede o limite autorizado para o seu perfil (máximo %.2f%%).',
+                            $discountEval['requested_percent'],
+                            $discountEval['max_percent']
+                        ),
+                    ]);
+                }
+
+                $totalCents = $subtotalCents - $discountCents;
                 $total = $this->fromCents($totalCents);
 
                 // 2. Validar soma exata dos pagamentos (em centavos!)
@@ -240,6 +265,19 @@ class PdvCheckoutService
                 }
 
                 $invoice = Invoice::create($invoiceData);
+
+                if ($discountCents > 0) {
+                    $this->pricingService->recordDiscountAuthorization(
+                        $operator,
+                        $operator,
+                        $invoice,
+                        $subtotal,
+                        $discount,
+                        $discountEval['max_percent'],
+                        $discountReason ?: 'Desconto autorizado no PDV',
+                        $branchId
+                    );
+                }
 
                 foreach ($resolvedItems as $item) {
                     InvoiceItem::create([

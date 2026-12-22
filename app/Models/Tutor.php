@@ -193,6 +193,13 @@ class Tutor extends Authenticatable
         return $this->hasMany(NotificationLog::class);
     }
 
+    public function customerGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(CustomerGroup::class, 'customer_group_tutor')
+            ->withPivot(['assigned_by', 'assigned_at'])
+            ->withTimestamps();
+    }
+
     public function accountBalance(?int $branchId = null): float
     {
         $query = $this->accountEntries();

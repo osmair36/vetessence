@@ -34,6 +34,7 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 | 26 | [Pacotes Petshop](26-pacotes-petshop) | Pacotes de banho & tosa/hotel, assinaturas, consumo com economia |
 | 27 | [PDV e Controle de Caixa](27-pdv-e-caixa) | Frente de caixa expressa, pagamento misto, turnos de caixa, suprimento, sangria, fechamento e estornos |
 | 28 | [CRM e Conta-Corrente do Tutor](28-crm-e-conta-corrente) | Extrato consolidado, conta-corrente imutável, uso de crédito no PDV, indicadores comerciais, segmentos e contatos CRM |
+| 29 | [Políticas Comerciais e Preços](29-politicas-de-precos) | Motor central único de precificação, tabelas nomeadas, promoções com vigência, grupos de clientes, alçadas de desconto e reajuste em lote |
 
 ---
 
