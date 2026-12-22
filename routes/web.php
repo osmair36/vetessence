@@ -164,7 +164,20 @@ Route::middleware(['auth'])->group(function () {
         'update' => 'appointments.update',
         'destroy' => 'appointments.destroy',
     ]);
-    Route::put('appointments/{appointment}/reschedule', 'App\Http\Controllers\AppointmentController@reschedule');
+    Route::put('appointments/{appointment}/reschedule', 'App\Http\Controllers\AppointmentController@reschedule')->name('appointments.reschedule');
+
+    // Agenda Consolidada, Recursos Compartilhados e Lista de Espera (Etapa 5)
+    Route::get('agenda-consolidada', [\App\Http\Controllers\ConsolidatedScheduleController::class, 'index'])->name('schedule.consolidated');
+    Route::get('recursos', [\App\Http\Controllers\ClinicResourceController::class, 'index'])->name('clinic-resources.index');
+    Route::post('recursos', [\App\Http\Controllers\ClinicResourceController::class, 'store'])->name('clinic-resources.store');
+    Route::patch('recursos/{clinicResource}/toggle', [\App\Http\Controllers\ClinicResourceController::class, 'toggle'])->name('clinic-resources.toggle');
+    Route::post('recursos/{clinicResource}/bloqueios', [\App\Http\Controllers\ClinicResourceController::class, 'storeBlock'])->name('clinic-resources.blocks.store');
+    Route::delete('recursos/bloqueios/{resourceBlock}', [\App\Http\Controllers\ClinicResourceController::class, 'destroyBlock'])->name('clinic-resources.blocks.destroy');
+    Route::get('lista-espera', [\App\Http\Controllers\WaitlistController::class, 'index'])->name('waitlist.index');
+    Route::post('lista-espera', [\App\Http\Controllers\WaitlistController::class, 'store'])->name('waitlist.store');
+    Route::post('lista-espera/{waitlist}/notificar', [\App\Http\Controllers\WaitlistController::class, 'notify'])->name('waitlist.notify');
+    Route::post('lista-espera/{waitlist}/converter', [\App\Http\Controllers\WaitlistController::class, 'convert'])->name('waitlist.convert');
+    Route::post('lista-espera/{waitlist}/cancelar', [\App\Http\Controllers\WaitlistController::class, 'cancel'])->name('waitlist.cancel');
 
     // Medical Records
     Route::get('medical-records/{medicalRecord}/print', 'App\Http\Controllers\MedicalRecordController@print')->name('medical-records.print');

@@ -1,44 +1,49 @@
 @extends('layouts.adminlte', ['title' => 'Painel de Fluxo'])
 
-@section('styles')
+@push('styles')
 <style>
     .kanban-board {
         overflow-x: auto;
         display: flex;
-        gap: 1rem;
+        gap: 0.75rem;
         padding-bottom: 1rem;
-        min-height: 70vh;
+        min-height: 65vh;
     }
     .kanban-column {
-        min-width: 280px;
-        max-width: 320px;
+        min-width: 245px;
+        max-width: 280px;
         flex: 1;
         background: #f4f6f9;
         border-radius: 0.5rem;
-        padding: 0.75rem;
+        padding: 0.65rem;
     }
     .kanban-column-header {
-        font-weight: 600;
-        font-size: 0.95rem;
-        padding-bottom: 0.75rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding-bottom: 0.5rem;
         border-bottom: 2px solid #dee2e6;
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.65rem;
     }
     .kanban-card {
         background: #fff;
         border-radius: 0.375rem;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        padding: 0.75rem;
-        margin-bottom: 0.75rem;
-        border-left: 4px solid #6c757d;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        padding: 0.65rem;
+        margin-bottom: 0.65rem;
+        border-left: 4px solid #1e6b4a;
+    }
+    .kanban-card.is-delayed {
+        border-left-color: #dc3545;
     }
     .kanban-card .card-title {
-        font-weight: 600;
-        font-size: 0.9rem;
-        margin-bottom: 0.25rem;
+        float: none;
+        width: 100%;
+        font-weight: 700;
+        font-size: 0.88rem;
+        margin-bottom: 0.35rem;
     }
     .kanban-card .card-meta {
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         color: #6c757d;
     }
     .kanban-card .card-actions {
@@ -47,58 +52,95 @@
         gap: 0.25rem;
         flex-wrap: wrap;
     }
-    .kanban-card .card-actions form {
-        display: inline;
-    }
 </style>
-@endsection
+@endpush
 
 @section('content')
+@php
+    $statusLabels = [
+        'scheduled' => 'Agendado',
+        'confirmed' => 'Confirmado',
+        'checked_in' => 'Check-in',
+        'waiting' => 'Aguardando',
+        'in_progress' => 'Em Andamento',
+        'completed' => 'Concluído',
+        'cancelled' => 'Cancelado',
+        'no_show' => 'Faltou',
+    ];
+    $nextTransitions = [
+        'scheduled' => ['confirmed', 'checked_in', 'cancelled', 'no_show'],
+        'confirmed' => ['checked_in', 'waiting', 'in_progress', 'cancelled', 'no_show'],
+        'checked_in' => ['waiting', 'in_progress', 'cancelled'],
+        'waiting' => ['in_progress', 'cancelled'],
+        'in_progress' => ['completed', 'cancelled'],
+        'completed' => [],
+        'cancelled' => ['scheduled'],
+        'no_show' => ['scheduled'],
+    ];
+@endphp
+
 <div class="card">
-    <div class="card-header">
-        <h3 class="card-title">Painel de Fluxo - Agendamentos</h3>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:.5rem;">
+        <h3 class="card-title mb-0"><i class="fas fa-stream mr-1 text-primary"></i> Painel de Fluxo — Agendamentos</h3>
+        <form method="GET" action="{{ route('appointments.flow-board') }}" class="form-inline" style="gap:.4rem;">
+            <input type="date" name="date" value="{{ $date ?? today()->toDateString() }}" class="form-control form-control-sm">
+            <button type="submit" class="btn btn-sm btn-primary">Ver Dia</button>
+            @can('schedule.consolidated.view')
+                <a href="{{ route('schedule.consolidated', ['date' => $date ?? today()->toDateString()]) }}" class="btn btn-sm btn-outline-success">
+                    <i class="fas fa-columns mr-1"></i> Agenda Consolidada
+                </a>
+            @endcan
+        </form>
     </div>
     <div class="card-body">
         <div class="kanban-board">
-            @forelse($statuses as $status)
-            @php $appointmentsList = $appointments[$status] ?? collect(); @endphp
-            <div class="kanban-column">
-                <div class="kanban-column-header">
-                    {{ ucfirst($status) }}
-                    <span class="badge badge-secondary float-right">{{ $appointmentsList->count() }}</span>
+            @foreach($statuses as $status)
+                @php $appointmentsList = $appointments[$status] ?? collect(); @endphp
+                <div class="kanban-column">
+                    <div class="kanban-column-header">
+                        {{ $statusLabels[$status] ?? ucfirst($status) }}
+                        <span class="badge badge-secondary float-right">{{ $appointmentsList->count() }}</span>
+                    </div>
+                    @forelse($appointmentsList as $appointment)
+                        @php
+                            $isDelayed = in_array($status, ['scheduled', 'confirmed', 'checked_in', 'waiting'], true)
+                                && $appointment->scheduled_at
+                                && $appointment->scheduled_at->lt(now());
+                        @endphp
+                        <div class="kanban-card {{ $isDelayed ? 'is-delayed' : '' }}">
+                            <div class="card-title d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-paw text-success mr-1"></i>{{ $appointment->pet->name ?? 'Pet' }}</span>
+                                @if($isDelayed)
+                                    <span class="badge badge-danger">Atraso</span>
+                                @elseif($appointment->is_fit_in)
+                                    <span class="badge badge-warning">Encaixe</span>
+                                @endif
+                            </div>
+                            <div class="card-meta">
+                                <div><i class="far fa-clock mr-1"></i>{{ $appointment->time ? $appointment->time->format('H:i') : '-' }} ({{ $appointment->duration ?? 30 }} min)</div>
+                                <div><i class="fas fa-user-md mr-1"></i>{{ $appointment->vet->name ?? $appointment->groomer->name ?? 'Sem profissional' }}</div>
+                                @if($appointment->resource || $appointment->room)
+                                    <div><i class="fas fa-door-open mr-1"></i>{{ $appointment->resource->name ?? $appointment->room }}</div>
+                                @endif
+                            </div>
+                            <div class="card-actions">
+                                @foreach(($nextTransitions[$status] ?? []) as $next)
+                                    <form action="{{ route('appointments.update-status', $appointment) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="{{ $next }}">
+                                        <button type="submit" class="btn btn-xs btn-outline-secondary" title="Mover para {{ $statusLabels[$next] ?? $next }}">
+                                            <i class="fas fa-arrow-right"></i> {{ $statusLabels[$next] ?? $next }}
+                                        </button>
+                                    </form>
+                                @endforeach
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-muted text-center small my-3">Nenhum agendamento</p>
+                    @endforelse
                 </div>
-                @forelse($appointmentsList as $appointment)
-                <div class="kanban-card">
-                    <div class="card-title">
-                        <i class="fas fa-paw text-primary"></i>
-                        {{ $appointment->pet->name ?? 'Pet' }}
-                    </div>
-                    <div class="card-meta">
-                        <div><i class="far fa-clock"></i> {{ $appointment->start_time ? \Carbon\Carbon::parse($appointment->start_time)->format('H:i') : '-' }}</div>
-                        <div><i class="fas fa-user-md"></i> {{ $appointment->vet->name ?? $appointment->user->name ?? 'Veterinário' }}</div>
-                    </div>
-                    <div class="card-actions">
-                        @foreach($statuses as $next)
-                            @if($next !== $status)
-                            <form action="{{ route('appointments.update', $appointment) }}" method="POST">
-                                @csrf
-                                @method('PUT')
-                                <input type="hidden" name="status" value="{{ $next }}">
-                                <button type="submit" class="btn btn-action btn-sm btn-outline-secondary" title="Mover para {{ $next }}">
-                                    <i class="fas fa-arrow-right"></i> {{ $next }}
-                                </button>
-                            </form>
-                            @endif
-                        @endforeach
-                    </div>
-                </div>
-                @empty
-                <p class="text-muted text-center small">Nenhum agendamento</p>
-                @endforelse
-            </div>
-            @empty
-            <p class="text-center text-muted">Nenhum status configurado.</p>
-            @endforelse
+            @endforeach
         </div>
     </div>
 </div>

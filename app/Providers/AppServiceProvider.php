@@ -194,5 +194,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('labels.print', fn($user) => $user->checkPermissionTo('labels.print'));
         Gate::define('scanner.use', fn($user) => $user->checkPermissionTo('scanner.use'));
         Gate::define('stock.reorder.convert', fn($user) => $user->checkPermissionTo('stock.reorder.convert'));
+
+        // Agenda Consolidada, Recursos Compartilhados e Lista de Espera (Etapa 5)
+        Gate::define('schedule.consolidated.view', fn($user) => $user->checkPermissionTo('schedule.consolidated.view') || $user->checkPermissionTo('appointments.view'));
+        Gate::define('schedule.fit-in', fn($user) => $user->checkPermissionTo('schedule.fit-in'));
+        Gate::define('resources.view', fn($user) => $user->checkPermissionTo('resources.view'));
+        Gate::define('resources.manage', fn($user) => $user->checkPermissionTo('resources.manage'));
+        Gate::define('waitlist.view', fn($user) => $user->checkPermissionTo('waitlist.view'));
+        Gate::define('waitlist.manage', fn($user) => $user->checkPermissionTo('waitlist.manage'));
     }
 }

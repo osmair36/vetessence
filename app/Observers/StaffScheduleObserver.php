@@ -31,8 +31,11 @@ class StaffScheduleObserver
 
     protected function cancelFutureAppointments(int $vetId, string $date)
     {
-        $appointments = Appointment::where('vet_id', $vetId)
-            ->whereDate('date', $date)
+        $dateStr = substr(trim($date), 0, 10);
+
+        $appointments = Appointment::withoutBranch()
+            ->where('vet_id', $vetId)
+            ->whereDate('date', $dateStr)
             ->whereIn('status', ['scheduled', 'confirmed'])
             ->get();
 
@@ -43,14 +46,24 @@ class StaffScheduleObserver
                 $vetId,
                 $appointment->date->toDateString(),
                 $appointment->time->format('H:i'),
-                $appointment->duration ?? 30
+                $appointment->duration ?? 30,
+                $appointment->branch_id,
+                0,
+                $appointment->id
             );
 
             if (!$stillAvailable) {
-                $appointment->update([
+                $cancelPayload = [
                     'status' => 'cancelled',
                     'reason' => ($appointment->reason ? $appointment->reason . ' | ' : '') . 'Cancelado automaticamente: alteração na escala do veterinário.',
-                ]);
+                ];
+                if (\App\Support\SchemaCache::hasColumn('appointments', 'slot_lock_key')) {
+                    $cancelPayload['slot_lock_key'] = null;
+                }
+                if (\App\Support\SchemaCache::hasColumn('appointments', 'resource_slot_lock_key')) {
+                    $cancelPayload['resource_slot_lock_key'] = null;
+                }
+                $appointment->update($cancelPayload);
             }
         }
     }

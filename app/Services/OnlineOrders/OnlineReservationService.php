@@ -198,26 +198,36 @@ class OnlineReservationService
             $resourceType = $slotRes?->resource_type
                 ?? $this->scheduleService->classifyResourceType($item->service);
 
-            $appointmentType = $resourceType === 'grooming' ? 'grooming' : 'consultation';
+            $appointmentType = $resourceType === 'grooming' ? 'grooming' : 'consulta';
             $petId = $item->pet_id ?: $order->pet_id;
 
             if (!$petId) {
                 continue;
             }
 
-            $appointment = Appointment::create([
+            $vetId = $resourceType === 'vet' ? ($item->professional_id ?: $slotRes?->professional_id) : null;
+            $groomerId = $resourceType === 'grooming' ? ($item->professional_id ?: $slotRes?->professional_id) : null;
+            $dateStr = $item->scheduled_date?->format('Y-m-d');
+            $timeStr = substr((string) $item->scheduled_time, 0, 5);
+
+            $aptData = [
                 'branch_id' => $order->branch_id,
                 'pet_id' => $petId,
-                'vet_id' => $resourceType === 'vet' ? ($item->professional_id ?: $slotRes?->professional_id) : null,
-                'groomer_id' => $resourceType === 'grooming' ? ($item->professional_id ?: $slotRes?->professional_id) : null,
-                'date' => $item->scheduled_date?->format('Y-m-d'),
-                'time' => substr((string) $item->scheduled_time, 0, 5),
+                'vet_id' => $vetId,
+                'groomer_id' => $groomerId,
+                'date' => $dateStr,
+                'time' => $timeStr,
                 'duration' => max(15, (int) ($item->duration_minutes ?: $item->service?->duration ?: 30)),
                 'type' => $appointmentType,
                 'status' => 'confirmed',
                 'reason' => "Pedido Online #{$order->order_number} — {$item->description}",
                 'notes' => 'Agendamento confirmado automaticamente após pagamento PIX via WhatsApp.',
-            ]);
+            ];
+            if (Schema::hasColumn('appointments', 'slot_lock_key')) {
+                $aptData['slot_lock_key'] = Appointment::buildProfessionalSlotLockKey($vetId ? (int) $vetId : null, $groomerId ? (int) $groomerId : null, $dateStr, $timeStr);
+            }
+
+            $appointment = Appointment::create($aptData);
 
             AppointmentService::create([
                 'appointment_id' => $appointment->id,

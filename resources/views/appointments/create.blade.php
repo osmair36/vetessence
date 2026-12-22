@@ -52,11 +52,24 @@
                         <div class="col-md-6" id="apt_vet_wrap">
                             <div class="form-group">
                                 <label>Veterinário <span id="apt_vet_req">*</span></label>
-                                <x-tom-select name="vet_id" id="apt_vet_id" :value="old('vet_id')">
+                                <x-tom-select name="vet_id" id="apt_vet_id" :value="old('vet_id', $selectedVetId ?? request('vet_id'))">
                                     @foreach($veterinarians as $vet)
-                                    <option value="{{ $vet->id }}" {{ old('vet_id') == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
+                                    <option value="{{ $vet->id }}" {{ old('vet_id', $selectedVetId ?? request('vet_id')) == $vet->id ? 'selected' : '' }}>{{ $vet->name }}</option>
                                     @endforeach
                                 </x-tom-select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Sala / Recurso Compartilhado (opcional)</label>
+                                <select name="resource_id" id="apt_resource_id" class="form-control">
+                                    <option value="">— Sem reserva de sala/equipamento —</option>
+                                    @foreach(($resources ?? []) as $res)
+                                    <option value="{{ $res->id }}" {{ old('resource_id', $selectedResourceId ?? request('resource_id')) == $res->id ? 'selected' : '' }}>
+                                        {{ $res->name }} ({{ $res->typeLabel() }})
+                                    </option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-6" id="apt_groomer_wrap" style="{{ $isGrooming ? '' : 'display:none;' }}">
@@ -79,18 +92,37 @@
                                 <small class="form-text text-muted">Ao concluir o banho, a sessão será descontada automaticamente do pacote.</small>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label>Data *</label>
-                                <input type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" required class="form-control">
+                                <input type="date" name="date" value="{{ old('date', $selectedDate ?? request('date') ?? date('Y-m-d')) }}" required class="form-control">
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label>Hora *</label>
-                                <input type="time" name="time" value="{{ old('time') }}" required class="form-control">
+                                <input type="time" name="time" value="{{ old('time', $selectedTime ?? request('time')) }}" required class="form-control">
                             </div>
                         </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Duração (min)</label>
+                                <input type="number" name="duration" value="{{ old('duration', 30) }}" min="15" max="480" step="5" class="form-control">
+                            </div>
+                        </div>
+                        @can('schedule.fit-in')
+                        <div class="col-12 mb-2">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" id="apt_is_fit_in" name="is_fit_in" value="1" {{ old('is_fit_in') ? 'checked' : '' }}>
+                                    <label class="custom-control-label font-weight-bold text-warning" for="apt_is_fit_in">
+                                        <i class="fas fa-bolt mr-1"></i> Encaixe Autorizado (permite sobreposição na agenda do profissional com justificativa obrigatória)
+                                    </label>
+                                </div>
+                                <input type="text" name="fit_in_reason" class="form-control form-control-sm mt-2" placeholder="Motivo do encaixe (obrigatório se marcado)" value="{{ old('fit_in_reason') }}">
+                            </div>
+                        </div>
+                        @endcan
                         <div class="col-12">
                             <div class="form-group">
                                 <label>Motivo/Observações</label>

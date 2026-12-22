@@ -1172,6 +1172,15 @@ Para variáveis de integração (WhatsApp, NFSe, PIX, etc.), veja a seção [Int
 - **Permissões RBAC**: `inventory-counts.view`, `inventory-counts.create`, `inventory-counts.approve`, `labels.print`, `scanner.use`, `stock.reorder.convert`.
 - **Testes**: `tests/Feature/Inventory/OperationalInventoryScannerLabelsTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
 
+### Agenda Consolidada da Equipe e Recursos (Evolução Funcional — Etapa 5)
+- **Migrations**: `2026_12_21_240000_create_clinic_resources_waitlist_and_schedule_enhancements` (`clinic_resources`, `resource_blocks`, `appointment_waitlists`, colunas `resource_id`, `resource_slot_lock_key`, `checked_in_at`, `started_at`, `completed_at`, `is_fit_in`, `fit_in_reason` em `appointments` e `specialties` JSON em `users`) e `2026_12_21_240100_seed_scheduling_and_resources_permissions`.
+- **Serviços (`app/Services/Scheduling/`)**:
+  - `AppointmentBookingService`: motor transacional único de reserva/reagendamento/status com locks de cache + banco (SQLite/MySQL `FOR UPDATE`), validação conjunta profissional + recurso + bloqueios, `slot_lock_key`/`resource_slot_lock_key` unificados com o Portal do Tutor e timestamps operacionais.
+  - `ConsolidatedScheduleService`: montagem de faixas simultâneas de profissionais e recursos, sugestões de vagas livres e métricas operacionais reais (ocupação, ociosidade, atrasos, capacidade por unidade).
+  - `WaitlistService`: gestão priorizada da lista de espera, notificação LGPD-safe (`NotificationLog`) e conversão atômica em `Appointment`.
+- **Permissões RBAC**: `schedule.consolidated.view`, `schedule.fit-in`, `resources.view`, `resources.manage`, `waitlist.view`, `waitlist.manage`.
+- **Testes**: `tests/Feature/Scheduling/ConsolidatedScheduleAndResourcesTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
+
 ---
 
 ## Diagrama do Processo

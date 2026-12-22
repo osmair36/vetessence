@@ -848,20 +848,52 @@
                         @endif
 
                         <!-- ATENDIMENTO -->
-                        @if(Gate::allows('atendimentos') || Gate::allows('prontuarios') || Gate::allows('vacinas') || Gate::allows('exames') || Gate::allows('cirurgias') || Gate::allows('prescricoes') || Gate::allows('hospitalizacao') || Gate::allows('laboratorio') || Gate::allows('imagem') || Gate::allows('referral') || Gate::allows('lembrete-vacinas') || Gate::allows('protocolo-vacinas') || Gate::allows('parasitario') || Gate::allows('certificado-sanitario') || Gate::allows('modelo-laudo') || Gate::allows('interacao-medicamentosa') || Gate::allows('hospedagem') || Gate::allows('triage') || Gate::allows('pre-anesthetic') || Gate::allows('diet-plans') || Gate::allows('convenio-claims') || Gate::allows('plano-tratamento') || Gate::allows('odontologia') || Gate::allows('termo-consentimento') || Gate::allows('controle-peso'))
-                        <li class="nav-item has-treeview nav-group-atendimento k3d-c-atd {{ request()->routeIs('appointments.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('atendimentos') || Gate::allows('schedule.consolidated.view') || Gate::allows('resources.view') || Gate::allows('waitlist.view') || Gate::allows('prontuarios') || Gate::allows('vacinas') || Gate::allows('exames') || Gate::allows('cirurgias') || Gate::allows('prescricoes') || Gate::allows('hospitalizacao') || Gate::allows('laboratorio') || Gate::allows('imagem') || Gate::allows('referral') || Gate::allows('lembrete-vacinas') || Gate::allows('protocolo-vacinas') || Gate::allows('parasitario') || Gate::allows('certificado-sanitario') || Gate::allows('modelo-laudo') || Gate::allows('interacao-medicamentosa') || Gate::allows('hospedagem') || Gate::allows('triage') || Gate::allows('pre-anesthetic') || Gate::allows('diet-plans') || Gate::allows('convenio-claims') || Gate::allows('plano-tratamento') || Gate::allows('odontologia') || Gate::allows('termo-consentimento') || Gate::allows('controle-peso'))
+                        <li class="nav-item has-treeview nav-group-atendimento k3d-c-atd {{ request()->routeIs('appointments.*') || request()->routeIs('schedule.*') || request()->routeIs('clinic-resources.*') || request()->routeIs('waitlist.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-stethoscope"></i>
                                 <p>Atendimento <i class="right fas fa-angle-left"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
+                        @can('schedule.consolidated.view')
+                        <li class="nav-item">
+                            <a href="{{ route('schedule.consolidated') }}" class="nav-link {{ request()->routeIs('schedule.consolidated') ? 'active' : '' }}">
+                                <i class="fas fa-columns nav-icon"></i>
+                                <p>Agenda Consolidada</p>
+                            </a>
+                        </li>
+                        @endcan
                         @can('atendimentos')
                         <li class="nav-item">
-                            <a href="{{ route('appointments.index') }}" class="nav-link {{ request()->routeIs('appointments.*') ? 'active' : '' }}">
+                            <a href="{{ route('appointments.index') }}" class="nav-link {{ request()->routeIs('appointments.index') || request()->routeIs('appointments.create') || request()->routeIs('appointments.edit') || request()->routeIs('appointments.show') ? 'active' : '' }}">
                                 <i class="fas fa-calendar-alt nav-icon"></i>
                                 <p>Agendamentos</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="{{ route('appointments.flow-board') }}" class="nav-link {{ request()->routeIs('appointments.flow-board') ? 'active' : '' }}">
+                                <i class="fas fa-stream nav-icon"></i>
+                                <p>Painel de Fluxo</p>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('resources.view')
+                        <li class="nav-item">
+                            <a href="{{ route('clinic-resources.index') }}" class="nav-link {{ request()->routeIs('clinic-resources.*') ? 'active' : '' }}">
+                                <i class="fas fa-door-open nav-icon"></i>
+                                <p>Salas e Recursos</p>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('waitlist.view')
+                        <li class="nav-item">
+                            <a href="{{ route('waitlist.index') }}" class="nav-link {{ request()->routeIs('waitlist.*') ? 'active' : '' }}">
+                                <i class="fas fa-hourglass-half nav-icon"></i>
+                                <p>Lista de Espera</p>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('atendimentos')
                         <li class="nav-item">
                             <a href="{{ route('grooming-board.index') }}" class="nav-link {{ request()->routeIs('grooming-board.*') ? 'active' : '' }}">
                                 <i class="fas fa-cut nav-icon"></i>
