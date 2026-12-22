@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.34.3] — 2026-12-22
+
+### Manual Completo Atualizado e Instalador Windows v1.34.3
+- Atualizado o Manual Completo de Operação e Novas Funcionalidades em PDF (`docs/manual/Manual-Amigo-Bicho-v1.34.3.pdf`) incorporando as capturas e instruções atualizadas do botão **Manual** no topo após **3D ligado**, **CRM / Carteira** no menu **Financeiro**, **Central Unificada de Agenda (Banho & Tosa / Consultas)**, botão **Voltar** passo a passo até o Dashboard, **Sair** para a Tela Inicial, login isolado da Área da Equipe, ícone linear de **Contato** e Dashboard proporcional.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.34.3.exe`).
 ## [v1.34.2] — 2026-12-22
 
 ### Reorganização de Menus, Botão Manual no Topo e Central de Agenda Unificada
