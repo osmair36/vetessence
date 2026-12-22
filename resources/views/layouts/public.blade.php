@@ -89,7 +89,7 @@
                 <span>Loja Virtual</span>
             </a>
             <a href="{{ route('public.contact') }}" class="ab-v2-nav-item {{ $currentRoute === 'public.contact' ? 'active' : '' }}" @if($currentRoute === 'public.contact') aria-current="page" @endif>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2.4V7l8 5.2L20 7v.4l-7.45 4.84a1 1 0 0 1-1.1 0L4 7.4Z"/></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg>
                 <span>Contato</span>
             </a>
         </nav>

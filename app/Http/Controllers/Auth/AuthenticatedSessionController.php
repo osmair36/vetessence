@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\Tutor;
-use App\Models\TutorPortalSession;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,8 +17,14 @@ class AuthenticatedSessionController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function create()
+    public function create(Request $request)
     {
+        // Nunca herdar um destino pendente do Portal do Tutor ou Loja Pública no login da Área da Equipe.
+        $intended = $request->session()->get('url.intended');
+        if (is_string($intended) && $this->sanitizeStaffIntendedUrl($intended, $request) === null) {
+            $request->session()->forget('url.intended');
+        }
+
         return view('auth.login');
     }
 
@@ -46,6 +50,9 @@ class AuthenticatedSessionController extends Controller
         }
         $request->session()->forget('tutor_portal_session_id');
 
+        $rawIntended = $request->session()->pull('url.intended');
+        $safeIntended = $this->sanitizeStaffIntendedUrl(is_string($rawIntended) ? $rawIntended : null, $request);
+
         $request->session()->regenerate();
 
         // Remove qualquer cookie/token antigo de "lembrar-me" e gera token exclusivo de sessão por aba/janela
@@ -57,7 +64,9 @@ class AuthenticatedSessionController extends Controller
         $request->session()->put('tab_guard_token', Str::random(40));
         $request->session()->put('tab_guard_pending_seed', true);
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        return $safeIntended !== null
+            ? redirect()->to($safeIntended)
+            : redirect()->to(RouteServiceProvider::HOME);
     }
 
     /**
@@ -70,7 +79,7 @@ class AuthenticatedSessionController extends Controller
     {
         $this->performFullLogout($request);
 
-        return redirect()->route('login');
+        return redirect()->route('home');
     }
 
     /**
@@ -114,5 +123,66 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
 
         Cookie::queue(Cookie::forget($recallerName));
+    }
+
+    /**
+     * Garante que o login da Área da Equipe jamais redirecione para rotas do Portal do Tutor,
+     * páginas públicas ou hosts externos — aceitando apenas destinos administrativos válidos.
+     */
+    protected function sanitizeStaffIntendedUrl(?string $intended, Request $request): ?string
+    {
+        if ($intended === null) {
+            return null;
+        }
+
+        $intended = trim($intended);
+        if ($intended === '') {
+            return null;
+        }
+
+        $parsed = parse_url($intended);
+        if ($parsed === false) {
+            return null;
+        }
+
+        if (isset($parsed['host'])) {
+            $requestHost = strtolower((string) $request->getHost());
+            $intendedHost = strtolower((string) $parsed['host']);
+            if ($intendedHost !== $requestHost) {
+                return null;
+            }
+        }
+
+        $path = '/' . ltrim((string) ($parsed['path'] ?? '/'), '/');
+        $normalizedPath = rtrim(strtolower($path), '/') ?: '/';
+
+        $blockedPrefixes = [
+            '/portal',
+            '/loja',
+            '/login',
+            '/logout',
+            '/forgot-password',
+            '/reset-password',
+            '/servicos',
+            '/a-clinica',
+            '/contato',
+            '/instalar-app',
+            '/offline',
+            '/pwa',
+        ];
+
+        if ($normalizedPath === '/') {
+            return null;
+        }
+
+        foreach ($blockedPrefixes as $prefix) {
+            if ($normalizedPath === $prefix || str_starts_with($normalizedPath, $prefix . '/')) {
+                return null;
+            }
+        }
+
+        $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?' . $parsed['query'] : '';
+
+        return $path . $query;
     }
 }

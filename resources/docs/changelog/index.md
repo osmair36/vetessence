@@ -2,6 +2,14 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.34.1] — 2026-12-22
+
+### Ajustes de Navegação, Autenticação, Ícone Contato e Proporção do Dashboard
+- **Botão "Voltar" passo a passo até o Dashboard:** aprimorada a pilha de navegação em `public/js/smart-back.js` (ancorada na raiz da área `/dashboard`, eliminando loops via `document.referrer` e incluindo `/servicos`, `/a-clinica` e `/contato` na área pública) para retroceder tela a tela até retornar ao Dashboard.
+- **Botão "Sair" redirecionando para a Tela Inicial:** atualizado `AuthenticatedSessionController::destroy()` para redirecionar o encerramento de sessão da equipe diretamente para `/` (`route('home')`).
+- **Isolamento do login da Área da Equipe (sem desvio para o Portal do Tutor):** `AuthenticatedSessionController::create()` e `store()` agora sanitizam `url.intended`, ignorando destinos de `/portal/*` e `/loja/*` herdados da navegação pública e direcionando o login administrativo corretamente para `/dashboard` (ou rota administrativa válida).
+- **Ícone do botão "Contato" legível:** substituído o envelope sólido por ícone linear de alta definição em `resources/views/layouts/public.blade.php`.
+- **Botões e cartões proporcionais no Dashboard:** refatoradas alturas, espaçamentos, empilhamento interno e largura máxima (`1440px`) em `public/css/dashboard-modernizado.css`, removendo o achatamento por `rotateX(9deg)` e distribuindo os cartões de KPIs, Prevenção, Banho e Tosa e WhatsApp de forma harmoniosa sem rolagem em `1366×768` e `1920×1080`.
 ## [v1.34.0] — 2026-12-22
 
 ### Nova Página Inicial de Tela Única & Navegação Institucional Integrada
