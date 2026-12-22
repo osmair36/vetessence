@@ -164,20 +164,96 @@ class PurchaseOrderController extends Controller
         }
 
         $data = $request->validate([
-            'items' => 'required|array',
-            'items.*.id' => 'required|exists:purchase_order_items,id',
+            'items' => 'required|array|min:1',
+            'items.*.id' => 'required|integer',
             'items.*.received_quantity' => 'required|numeric|min:0',
+            'items.*.batch_number' => 'nullable|string|max:100',
+            'items.*.expiration_date' => 'nullable|date',
         ]);
 
-        foreach ($data['items'] as $item) {
-            PurchaseOrderItem::find($item['id'])->update([
-                'received_quantity' => $item['received_quantity'],
-            ]);
-        }
+        $hasIdempotencyCol = \Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'idempotency_key');
 
-        $purchaseOrder->update(['status' => 'received', 'received_at' => now()]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($purchaseOrder, $data, $hasIdempotencyCol) {
+            $lockedOrder = PurchaseOrder::where('id', $purchaseOrder->id)->lockForUpdate()->firstOrFail();
+            if ($lockedOrder->status !== 'ordered') {
+                return;
+            }
+
+            $branchId = $lockedOrder->branch_id ?? auth()->user()?->branch_id;
+
+            foreach ($data['items'] as $itemData) {
+                // Escopa estritamente ao pedido atual (elimina IDOR)
+                $poItem = $lockedOrder->items()->where('id', (int) $itemData['id'])->firstOrFail();
+                $receivedQty = round((float) $itemData['received_quantity'], 4);
+                $poItem->update(['received_quantity' => $receivedQty]);
+
+                if ($receivedQty <= 0) {
+                    continue;
+                }
+
+                $idemKey = "po-receive:{$lockedOrder->id}:item:{$poItem->id}";
+                if ($hasIdempotencyCol && \App\Models\StockMovement::withoutBranch()->where('idempotency_key', $idemKey)->exists()) {
+                    continue;
+                }
+
+                $product = Product::where('id', $poItem->product_id)->lockForUpdate()->first();
+                if (!$product) {
+                    continue;
+                }
+
+                $newBalance = round((float) $product->stock + $receivedQty, 4);
+                $product->increment('stock', $receivedQty);
+
+                $batchId = null;
+                $batchNumber = !empty($itemData['batch_number']) ? trim((string) $itemData['batch_number']) : null;
+                $expirationDate = $itemData['expiration_date'] ?? null;
+
+                if ($batchNumber !== null || $expirationDate !== null) {
+                    $resolvedBatchNum = $batchNumber ?: ('PO-' . $lockedOrder->order_number);
+                    $batch = \App\Models\InventoryBatch::firstOrNew([
+                        'product_id' => $product->id,
+                        'branch_id' => $branchId,
+                        'batch_number' => $resolvedBatchNum,
+                    ]);
+                    if (!$batch->exists) {
+                        $batch->quantity_received = $receivedQty;
+                        $batch->quantity_available = $receivedQty;
+                        $batch->unit = $product->stock_unit ?: 'un';
+                        $batch->status = 'active';
+                        $batch->expiration_date = $expirationDate;
+                        $batch->unit_cost = (float) ($poItem->unit_price ?? $product->cost_price ?? 0);
+                        $batch->save();
+                    } else {
+                        $batch->increment('quantity_available', $receivedQty);
+                        $batch->increment('quantity_received', $receivedQty);
+                    }
+                    $batchId = $batch->id;
+                }
+
+                $movementPayload = [
+                    'product_id' => $product->id,
+                    'inventory_batch_id' => $batchId,
+                    'type' => 'entry',
+                    'quantity' => $receivedQty,
+                    'branch_id' => $branchId,
+                    'batch_number' => $batchNumber,
+                    'expiry_date' => $expirationDate,
+                    'user_id' => auth()->id(),
+                    'balance_after' => $newBalance,
+                    'notes' => "Recebimento Pedido de Compra {$lockedOrder->order_number}",
+                ];
+                if ($hasIdempotencyCol) {
+                    $movementPayload['idempotency_key'] = $idemKey;
+                }
+
+                \App\Models\StockMovement::create($movementPayload);
+            }
+
+            $lockedOrder->update(['status' => 'received', 'received_at' => now()]);
+        });
+
         return redirect()->route('purchase-orders.show', $purchaseOrder)
-            ->with('success', 'Pedido recebido com sucesso.');
+            ->with('success', 'Pedido recebido e entrada de estoque registrada com sucesso.');
     }
 
     public function print(PurchaseOrder $purchaseOrder)

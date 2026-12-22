@@ -28,6 +28,15 @@ class ProductController extends Controller
             });
         }
 
+        if ($request->barcode) {
+            $barcode = trim((string) $request->barcode);
+            $query->where(function ($q) use ($barcode) {
+                $q->where('barcode', $barcode)
+                    ->orWhere('sku', $barcode)
+                    ->orWhere('barcode', 'like', "%{$barcode}%");
+            });
+        }
+
         if ($request->category_id) {
             $query->where('category_id', $request->category_id);
         }

@@ -30,11 +30,19 @@
                     @enderror
                 </div>
 
+                <div class="form-group" id="adjustment_direction_group" style="display: none;">
+                    <label for="adjustment_direction">Direção do Ajuste *</label>
+                    <select name="adjustment_direction" id="adjustment_direction" class="form-control">
+                        <option value="in" {{ old('adjustment_direction', 'in') == 'in' ? 'selected' : '' }}>Entrada (+ Acréscimo de saldo)</option>
+                        <option value="out" {{ old('adjustment_direction') == 'out' ? 'selected' : '' }}>Saída (− Redução de saldo)</option>
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label for="product_id">Produto *</label>
-                    <x-tom-select name="product_id" :value="old('product_id')" required>
+                    <x-tom-select name="product_id" :value="old('product_id', request('product_id'))" required>
                         @foreach($products as $p)
-                            <option value="{{ $p->id }}" {{ old('product_id') == $p->id ? 'selected' : '' }}>{{ $p->name }} (estoque: {{ $p->stock }})</option>
+                            <option value="{{ $p->id }}" {{ old('product_id', request('product_id')) == $p->id ? 'selected' : '' }}>{{ $p->name }} (estoque: {{ $p->stock }})</option>
                         @endforeach
                     </x-tom-select>
                     @error('product_id')
@@ -135,8 +143,13 @@
 function toggleTransferFields() {
     const type = document.getElementById('type').value;
     const isTransfer = type === 'transfer';
+    const isAdjustment = type === 'adjustment';
     document.getElementById('branch_group').style.display = isTransfer ? 'none' : '';
     document.getElementById('transfer_branch_group').style.display = isTransfer ? '' : 'none';
+    const adjDirGroup = document.getElementById('adjustment_direction_group');
+    if (adjDirGroup) {
+        adjDirGroup.style.display = isAdjustment ? '' : 'none';
+    }
 
     const branchSelects = document.querySelectorAll('#branch_id, #from_branch_id, #to_branch_id');
     branchSelects.forEach(s => s.removeAttribute('required'));

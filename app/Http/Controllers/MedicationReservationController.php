@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Notification;
 
 class MedicationReservationController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('can:estoque');
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -36,8 +41,9 @@ class MedicationReservationController extends Controller
         return response()->json($reservation->load('product'), 201);
     }
 
-    public function fulfill(Request $request, MedicationReservation $reservation, FractionalInventoryService $inventory)
+    public function fulfill(Request $request, MedicationReservation $medicationReservation, FractionalInventoryService $inventory)
     {
+        $reservation = $medicationReservation;
         $data = $request->validate(['quantity' => ['nullable', 'numeric', 'gt:0']]);
         abort_unless(in_array($reservation->status, ['pending', 'partially_separated'], true), 422, 'Reserva não está pendente.');
         $quantity = (float) ($data['quantity'] ?? $reservation->quantity);
@@ -54,8 +60,9 @@ class MedicationReservationController extends Controller
         return response()->json($reservation->fresh());
     }
 
-    public function administer(Request $request, MedicationReservation $reservation, FractionalInventoryService $inventory)
+    public function administer(Request $request, MedicationReservation $medicationReservation, FractionalInventoryService $inventory)
     {
+        $reservation = $medicationReservation;
         $data = $request->validate([
             'quantity_administered' => ['required', 'numeric', 'gt:0'],
             'route' => ['nullable', 'string', 'max:50'],
@@ -110,8 +117,9 @@ class MedicationReservationController extends Controller
         return response()->json($administration->load('product'), 201);
     }
 
-    public function cancel(Request $request, MedicationReservation $reservation)
+    public function cancel(Request $request, MedicationReservation $medicationReservation)
     {
+        $reservation = $medicationReservation;
         abort_unless(in_array($reservation->status, ['pending', 'partially_separated'], true), 422, 'Reserva não pode ser cancelada.');
         $reservation->update(['status' => 'cancelled', 'cancelled_at' => now()]);
         return response()->json($reservation->fresh());

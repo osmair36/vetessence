@@ -35,6 +35,7 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 | 27 | [PDV e Controle de Caixa](27-pdv-e-caixa) | Frente de caixa expressa, pagamento misto, turnos de caixa, suprimento, sangria, fechamento e estornos |
 | 28 | [CRM e Conta-Corrente do Tutor](28-crm-e-conta-corrente) | Extrato consolidado, conta-corrente imutável, uso de crédito no PDV, indicadores comerciais, segmentos e contatos CRM |
 | 29 | [Políticas Comerciais e Preços](29-politicas-de-precos) | Motor central único de precificação, tabelas nomeadas, promoções com vigência, grupos de clientes, alçadas de desconto e reajuste em lote |
+| 30 | [Estoque Operacional, Etiquetas e Scanner](30-estoque-etiquetas-scanner) | Scanner operacional USB/câmera/manual, etiquetas 1D Code128 + QR Code (A4 e térmica) com auditoria imutável, inventário físico com aprovação segregada e reposição automatizada |
 
 ---
 
@@ -45,6 +46,7 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 - **Exames**: Clínico > Exames
 - **Agenda**: Agenda > Calendário
 - **Estoque**: Estoque > Produtos
+- **Inventário Físico / Etiquetas / Scanner**: Estoque > Inventário Físico (`/inventario`), Etiquetas (`/etiquetas`), Scanner (`/scanner`)
 - **PDV (Frente de Caixa)**: Financeiro > PDV (`/pdv`)
 - **Caixa / Turnos**: Financeiro > Caixa / Turnos (`/caixa`)
 - **Financeiro**: Financeiro > Contas a Receber

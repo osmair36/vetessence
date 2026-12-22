@@ -21,6 +21,7 @@ class StockController extends Controller
         ]);
         $this->middleware('can:stock.create')->only(['create', 'store']);
         $this->middleware('can:stock.transfer')->only(['transferForm', 'transfer']);
+        $this->middleware('can:stock.reorder.convert')->only(['convertReorderToPurchaseOrder']);
     }
 
     public function movements(Request $request)
@@ -62,6 +63,7 @@ class StockController extends Controller
         $rules = [
             'product_id' => 'required|exists:products,id',
             'type'       => 'required|in:entry,exit,adjustment,loss,return,transfer',
+            'adjustment_direction' => 'nullable|in:in,out',
             'quantity'   => 'required|numeric|min:0.01',
             'batch_number' => 'nullable|string|max:100',
             'expiry_date'  => 'nullable|date',
@@ -113,35 +115,68 @@ class StockController extends Controller
                 ->with('success', 'Transferência realizada com sucesso.');
         }
 
-        $currentStock = $product->stock;
+        $isPositive = in_array($data['type'], ['entry', 'return'], true)
+            || ($data['type'] === 'adjustment' && ($data['adjustment_direction'] ?? 'out') === 'in');
 
-        if (in_array($data['type'], ['entry', 'return'])) {
-            $balanceAfter = $currentStock + $data['quantity'];
-        } else {
-            $qty = min($data['quantity'], $currentStock);
-            $balanceAfter = $currentStock - $qty;
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data, $isPositive) {
+            $lockedProduct = Product::where('id', $data['product_id'])->lockForUpdate()->firstOrFail();
+            $currentStock = (float) $lockedProduct->stock;
 
-        $movement = StockMovement::create([
-            'product_id'   => $data['product_id'],
-            'type'         => $data['type'],
-            'quantity'     => $data['quantity'],
-            'branch_id'    => $data['branch_id'],
-            'batch_number' => $data['batch_number'] ?? null,
-            'expiry_date'  => $data['expiry_date'] ?? null,
-            'user_id'      => auth()->id(),
-            'notes'        => $data['notes'] ?? null,
-            'balance_after' => $balanceAfter,
-        ]);
-
-        if (in_array($data['type'], ['entry', 'return'])) {
-            $product->increment('stock', $data['quantity']);
-        } elseif (in_array($data['type'], ['exit', 'loss', 'adjustment'])) {
-            $product->decrement('stock', $qty);
-            if ($qty !== (float) $data['quantity']) {
-                $movement->update(['quantity' => $qty, 'balance_after' => $balanceAfter]);
+            if ($isPositive) {
+                $qty = (float) $data['quantity'];
+                $balanceAfter = round($currentStock + $qty, 4);
+                $lockedProduct->increment('stock', $qty);
+            } else {
+                $qty = (float) $data['quantity'];
+                if ($qty > $currentStock) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'quantity' => "Quantidade informada ({$qty}) supera o saldo disponível em estoque ({$currentStock}).",
+                    ]);
+                }
+                $balanceAfter = round($currentStock - $qty, 4);
+                if ($qty > 0) {
+                    $lockedProduct->decrement('stock', $qty);
+                }
             }
-        }
+
+            $batchId = null;
+            if ($isPositive && !empty($data['batch_number'])) {
+                $batch = \App\Models\InventoryBatch::firstOrNew([
+                    'product_id' => $lockedProduct->id,
+                    'branch_id' => $data['branch_id'],
+                    'batch_number' => trim($data['batch_number']),
+                ]);
+                if (!$batch->exists) {
+                    $batch->quantity_received = $qty;
+                    $batch->quantity_available = $qty;
+                    $batch->unit = $lockedProduct->stock_unit ?: 'un';
+                    $batch->status = 'active';
+                    $batch->expiration_date = $data['expiry_date'] ?? null;
+                    $batch->unit_cost = (float) ($lockedProduct->cost_price ?? 0);
+                    $batch->save();
+                } else {
+                    $batch->increment('quantity_available', $qty);
+                    $batch->increment('quantity_received', $qty);
+                    if (!empty($data['expiry_date']) && !$batch->expiration_date) {
+                        $batch->update(['expiration_date' => $data['expiry_date']]);
+                    }
+                }
+                $batchId = $batch->id;
+            }
+
+            StockMovement::create([
+                'product_id'         => $lockedProduct->id,
+                'inventory_batch_id' => $batchId,
+                'type'               => $data['type'],
+                'quantity'           => $qty,
+                'branch_id'          => $data['branch_id'],
+                'batch_number'       => $data['batch_number'] ?? null,
+                'expiry_date'        => $data['expiry_date'] ?? null,
+                'user_id'            => auth()->id(),
+                'notes'              => $data['notes'] ?? null,
+                'balance_after'      => $balanceAfter,
+            ]);
+        });
 
         return redirect()->route('stock.movements')
             ->with('success', 'Movimentação registrada com sucesso.');
@@ -168,27 +203,40 @@ class StockController extends Controller
         $product = Product::findOrFail($data['product_id']);
         $fromBranch = Branch::findOrFail($data['from_branch_id']);
         $toBranch = Branch::findOrFail($data['to_branch_id']);
-        $currentStock = $product->stock;
 
-        StockMovement::create([
-            'product_id'   => $data['product_id'],
-            'quantity'     => $data['quantity'],
-            'type'         => 'transfer_out',
-            'branch_id'    => $data['from_branch_id'],
-            'user_id'      => auth()->id(),
-            'notes'        => "Transferido para filial #{$data['to_branch_id']}. " . ($data['notes'] ?? ''),
-            'balance_after' => $currentStock,
-        ]);
+        if ((float) $data['quantity'] > (float) $product->stock) {
+            return back()->withErrors(['quantity' => 'Quantidade superior ao estoque disponível do produto.'])->withInput();
+        }
 
-        StockMovement::create([
-            'product_id'   => $data['product_id'],
-            'quantity'     => $data['quantity'],
-            'type'         => 'transfer_in',
-            'branch_id'    => $data['to_branch_id'],
-            'user_id'      => auth()->id(),
-            'notes'        => "Recebido da filial #{$data['from_branch_id']}. " . ($data['notes'] ?? ''),
-            'balance_after' => $currentStock,
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
+            $lockedProduct = Product::where('id', $data['product_id'])->lockForUpdate()->firstOrFail();
+            if ((float) $data['quantity'] > (float) $lockedProduct->stock) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'quantity' => 'Quantidade superior ao estoque disponível do produto.',
+                ]);
+            }
+            $currentStock = (float) $lockedProduct->stock;
+
+            StockMovement::create([
+                'product_id'   => $data['product_id'],
+                'quantity'     => $data['quantity'],
+                'type'         => 'transfer_out',
+                'branch_id'    => $data['from_branch_id'],
+                'user_id'      => auth()->id(),
+                'notes'        => "Transferido para filial #{$data['to_branch_id']}. " . ($data['notes'] ?? ''),
+                'balance_after' => $currentStock,
+            ]);
+
+            StockMovement::create([
+                'product_id'   => $data['product_id'],
+                'quantity'     => $data['quantity'],
+                'type'         => 'transfer_in',
+                'branch_id'    => $data['to_branch_id'],
+                'user_id'      => auth()->id(),
+                'notes'        => "Recebido da filial #{$data['from_branch_id']}. " . ($data['notes'] ?? ''),
+                'balance_after' => $currentStock,
+            ]);
+        });
 
         if (!empty($data['emitir_nfe'])) {
             $result = $nfeService->emitirTransferencia(
@@ -212,7 +260,42 @@ class StockController extends Controller
     public function reorderSuggestions(StockForecastService $service)
     {
         $suggestions = $service->suggestPurchaseOrder();
-        return view('stock.reorder-suggestions', compact('suggestions'));
+        $suppliers = \App\Models\Supplier::where('is_active', true)->orderBy('name')->get(['id', 'name']);
+
+        return view('stock.reorder-suggestions', compact('suggestions', 'suppliers'));
+    }
+
+    public function convertReorderToPurchaseOrder(Request $request, StockForecastService $service)
+    {
+        $data = $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|numeric|gt:0',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+        ]);
+
+        $orders = $service->convertToPurchaseOrders(
+            $data['items'],
+            auth()->user(),
+            auth()->user()?->branch_id,
+            $data['supplier_id'] ?? null
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'orders_count' => $orders->count(),
+                'order_ids' => $orders->pluck('id')->all(),
+            ], 201);
+        }
+
+        if ($orders->count() === 1) {
+            return redirect()->route('purchase-orders.show', $orders->first())
+                ->with('success', 'Pedido de compra gerado a partir das sugestões de reposição.');
+        }
+
+        return redirect()->route('purchase-orders.index')
+            ->with('success', sprintf('%d pedido(s) de compra gerado(s) em rascunho a partir da reposição.', $orders->count()));
     }
 
     public function expiring(StockForecastService $service, \App\Services\ProductExpiryAlertService $expiryService, Request $request)

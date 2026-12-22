@@ -1218,8 +1218,8 @@
                         @endif
 
                         <!-- ESTOQUE -->
-                        @can('estoque')
-                        <li class="nav-item has-treeview nav-group-estoque k3d-c-est {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('estoque') || Gate::allows('inventory-counts.view') || Gate::allows('labels.print') || Gate::allows('scanner.use'))
+                        <li class="nav-item has-treeview nav-group-estoque k3d-c-est {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('inventory-counts.*') || request()->routeIs('labels.*') || request()->routeIs('scanner.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-boxes"></i>
                                 <p>Estoque <i class="right fas fa-angle-left"></i></p>
@@ -1237,6 +1237,30 @@
                                         <p>Movimentações</p>
                                     </a>
                                 </li>
+                                @can('inventory-counts.view')
+                                <li class="nav-item">
+                                    <a href="{{ route('inventory-counts.index') }}" class="nav-link {{ request()->routeIs('inventory-counts.*') ? 'active' : '' }}">
+                                        <i class="fas fa-clipboard-check nav-icon"></i>
+                                        <p>Inventário Físico</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('labels.print')
+                                <li class="nav-item">
+                                    <a href="{{ route('labels.index') }}" class="nav-link {{ request()->routeIs('labels.*') ? 'active' : '' }}">
+                                        <i class="fas fa-barcode nav-icon"></i>
+                                        <p>Etiquetas</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('scanner.use')
+                                <li class="nav-item">
+                                    <a href="{{ route('scanner.index') }}" class="nav-link {{ request()->routeIs('scanner.*') ? 'active' : '' }}">
+                                        <i class="fas fa-qrcode nav-icon"></i>
+                                        <p>Scanner</p>
+                                    </a>
+                                </li>
+                                @endcan
                                 @can('stock.create')
                                 <li class="nav-item">
                                     <a href="{{ route('stock.adjust') }}" class="nav-link {{ request()->routeIs('stock.adjust*') ? 'active' : '' }}">
@@ -1303,7 +1327,7 @@
                                 @endcan
                             </ul>
                         </li>
-                        @endcan
+                        @endif
 
                         <!-- DOCUMENTAÇÃO -->
                         @can('docs.view')

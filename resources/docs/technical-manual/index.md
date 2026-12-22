@@ -1157,10 +1157,20 @@ Para variáveis de integração (WhatsApp, NFSe, PIX, etc.), veja a seção [Int
 - **Tutor route**: `/portal/docs` (autenticado como tutor)
 - **Controllers**: `DocController` + `Portal\DocController`
 - **Conteúdo**:
-  - Manual do Usuário: 26 módulos (01 a 26)
+  - Manual do Usuário: 30 módulos (01 a 30, incluindo PDV, CRM/Conta-Corrente, Políticas de Preços e Estoque/Etiquetas/Scanner)
   - Manual Técnico: Este documento
   - Changelog
   - Manual do Tutor: 13 tópicos
+
+### Estoque Operacional, Etiquetas e Scanner (Evolução Funcional — Etapa 4)
+- **Migrations**: `2026_12_21_230000_create_inventory_counts_and_label_logs_tables` (`inventory_counts`, `inventory_count_items`, `label_print_logs`) e `2026_12_21_230100_seed_inventory_and_labels_permissions`.
+- **Serviços (`app/Services/Inventory/`)**:
+  - `BarcodeGeneratorService`: gerador nativo PHP Code128B (SVG) + QR Code PNG Data URI via `Endroid\QrCode\Builder\Builder`.
+  - `ScannerLookupService`: consulta unificada de `Product` (barcode/SKU/`#ID`), `InventoryBatch` (`BATCH:id`/lote) e `InventoryContainer` (`CONT:id`), retornando preço via `PricingService`, lotes FEFO e tratamento de ambiguidade/não encontrado.
+  - `LabelService`: montagem de etiquetas A4 (`3x7`, `2x5`) e térmicas (`50x30`, `60x40`) + registro imutável em `LabelPrintLog` com detecção automática de reimpressão.
+  - `InventoryCountService`: ciclo completo `startCount` → `recordItemCount` → `submitForApproval` → `approveAndApply` transacional e idempotente gerando `StockMovement` oficial.
+- **Permissões RBAC**: `inventory-counts.view`, `inventory-counts.create`, `inventory-counts.approve`, `labels.print`, `scanner.use`, `stock.reorder.convert`.
+- **Testes**: `tests/Feature/Inventory/OperationalInventoryScannerLabelsTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
 
 ---
 

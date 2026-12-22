@@ -353,6 +353,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('stock/movements/pdf', 'App\Http\Controllers\StockController@movementsPdf')->name('stock.movements.pdf');
     Route::get('stock/movements', 'App\Http\Controllers\StockController@movements')->name('stock.movements');
     Route::get('stock/reorder-suggestions', 'App\Http\Controllers\StockController@reorderSuggestions')->name('stock.reorder-suggestions');
+    Route::post('stock/reorder-suggestions/convert', 'App\Http\Controllers\StockController@convertReorderToPurchaseOrder')->name('stock.reorder.convert');
+
+    // Inventário Físico e Etiquetas (Etapa 4)
+    Route::get('inventario', [\App\Http\Controllers\InventoryCountController::class, 'index'])->name('inventory-counts.index');
+    Route::post('inventario', [\App\Http\Controllers\InventoryCountController::class, 'store'])->name('inventory-counts.store');
+    Route::get('inventario/{inventoryCount}', [\App\Http\Controllers\InventoryCountController::class, 'show'])->name('inventory-counts.show');
+    Route::post('inventario/{inventoryCount}/contar', [\App\Http\Controllers\InventoryCountController::class, 'recordItem'])->name('inventory-counts.record');
+    Route::post('inventario/{inventoryCount}/submeter', [\App\Http\Controllers\InventoryCountController::class, 'submit'])->name('inventory-counts.submit');
+    Route::post('inventario/{inventoryCount}/aprovar', [\App\Http\Controllers\InventoryCountController::class, 'approve'])->name('inventory-counts.approve');
+
+    Route::get('etiquetas', [\App\Http\Controllers\LabelController::class, 'index'])->name('labels.index');
+    Route::post('etiquetas/imprimir', [\App\Http\Controllers\LabelController::class, 'print'])->name('labels.print');
     Route::get('stock/expiring/print', 'App\Http\Controllers\StockController@expiringPrint')->name('stock.expiring.print');
     Route::get('stock/expiring/pdf', 'App\Http\Controllers\StockController@expiringPdf')->name('stock.expiring.pdf');
     Route::post('stock/expiring/settings', 'App\Http\Controllers\StockController@updateExpiryAlertSettings')->name('stock.expiring.settings');
@@ -756,8 +768,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{purchaseOrder}/receive', 'App\Http\Controllers\PurchaseOrderController@receive')->name('receive');
     });
 
-    // Scanner
-    Route::get('scanner', function () { return view('scanner'); })->name('scanner.index')->middleware('can:products.view');
+    // Scanner Operacional (Etapa 4)
+    Route::get('scanner', [\App\Http\Controllers\ScannerController::class, 'index'])->name('scanner.index');
+    Route::get('scanner/lookup', [\App\Http\Controllers\ScannerController::class, 'lookup'])->name('scanner.lookup');
 
     // Kennel Map
     Route::get('boardings/kennel-map', 'App\Http\Controllers\BoardingController@kennelMap')->name('boardings.kennel-map');

@@ -113,7 +113,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('cash-register.reports', fn($user) => $user->checkPermissionTo('cash-register.reports') || $user->checkPermissionTo('invoices.view'));
 
         // Estoque
-        Gate::define('estoque', fn($user) => $user->hasPermissionTo('products.view'));
+        Gate::define('estoque', fn($user) => $user->checkPermissionTo('products.view'));
         Gate::define('purchase-orders.view', fn($user) => $user->hasPermissionTo('purchase-orders.view'));
         Gate::define('purchase-orders.create', fn($user) => $user->hasPermissionTo('purchase-orders.create'));
         Gate::define('purchase-orders.edit', fn($user) => $user->hasPermissionTo('purchase-orders.edit'));
@@ -186,5 +186,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('pricing.discount.tier1', fn($user) => $user->checkPermissionTo('pricing.discount.tier1'));
         Gate::define('pricing.discount.tier2', fn($user) => $user->checkPermissionTo('pricing.discount.tier2'));
         Gate::define('pricing.discount.unlimited', fn($user) => $user->checkPermissionTo('pricing.discount.unlimited'));
+
+        // Estoque Operacional, Inventário Físico, Etiquetas e Scanner (Etapa 4)
+        Gate::define('inventory-counts.view', fn($user) => $user->checkPermissionTo('inventory-counts.view'));
+        Gate::define('inventory-counts.create', fn($user) => $user->checkPermissionTo('inventory-counts.create'));
+        Gate::define('inventory-counts.approve', fn($user) => $user->checkPermissionTo('inventory-counts.approve'));
+        Gate::define('labels.print', fn($user) => $user->checkPermissionTo('labels.print'));
+        Gate::define('scanner.use', fn($user) => $user->checkPermissionTo('scanner.use'));
+        Gate::define('stock.reorder.convert', fn($user) => $user->checkPermissionTo('stock.reorder.convert'));
     }
 }
