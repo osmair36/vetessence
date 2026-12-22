@@ -26,12 +26,56 @@
         </div>
 
         <div class="form-group">
-            <label>Preço *</label>
+            <label>Preço Base *</label>
             <div class="input-group">
                 <div class="input-group-prepend"><span class="input-group-text">R$</span></div>
                 <input type="number" wire:model="price" class="form-control @error('price') is-invalid @enderror" step="0.01" min="0" required>
             </div>
             @error('price') <span class="invalid-feedback">{{ $message }}</span> @enderror
+        </div>
+
+        {{-- Faixas de Preço por Espécie e Porte (ServicePriceTier) --}}
+        <div class="border rounded p-2 mb-3 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="mb-0 small font-weight-bold"><i class="fas fa-paw text-success mr-1"></i> Preços por Espécie e Porte (opcional)</label>
+                <button type="button" wire:click="addTier" class="btn btn-xs btn-outline-success">
+                    <i class="fas fa-plus mr-1"></i> Adicionar Faixa
+                </button>
+            </div>
+            @if(count($tiers) > 0)
+                @foreach($tiers as $idx => $tier)
+                <div class="row align-items-center mb-1" wire:key="tier-row-{{ $idx }}">
+                    <div class="col-4">
+                        <select wire:model="tiers.{{ $idx }}.species" class="form-control form-control-sm">
+                            <option value="dog">Cão</option>
+                            <option value="cat">Gato</option>
+                            <option value="bird">Ave</option>
+                            <option value="rodent">Roedor</option>
+                            <option value="reptile">Réptil</option>
+                            <option value="other">Outro</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <select wire:model="tiers.{{ $idx }}.size" class="form-control form-control-sm">
+                            <option value="">Qualquer porte</option>
+                            <option value="mini">Mini</option>
+                            <option value="small">Pequeno</option>
+                            <option value="medium">Médio</option>
+                            <option value="large">Grande</option>
+                            <option value="giant">Gigante</option>
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <input type="number" step="0.01" min="0" wire:model="tiers.{{ $idx }}.price" class="form-control form-control-sm" placeholder="R$">
+                    </div>
+                    <div class="col-1 text-right">
+                        <button type="button" wire:click="removeTier({{ $idx }})" class="btn btn-xs btn-outline-danger" title="Remover">&times;</button>
+                    </div>
+                </div>
+                @endforeach
+            @else
+                <small class="text-muted">Sem faixas específicas — será utilizado o preço base para todas as espécies e portes.</small>
+            @endif
         </div>
 
         <div class="form-group">

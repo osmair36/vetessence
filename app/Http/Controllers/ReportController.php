@@ -67,9 +67,9 @@ class ReportController extends Controller
         $topClients = Invoice::where('status', 'paid')
             ->whereBetween('paid_at', [$startDate, $endDate])
             ->join('tutors', 'invoices.tutor_id', '=', 'tutors.id')
-            ->join('users', 'tutors.user_id', '=', 'users.id')
-            ->selectRaw('users.name, SUM(invoices.total) as total, COUNT(*) as count')
-            ->groupBy('tutors.id', 'users.name')
+            ->leftJoin('users', 'tutors.user_id', '=', 'users.id')
+            ->selectRaw('COALESCE(users.name, tutors.name) as name, SUM(invoices.total) as total, COUNT(*) as count')
+            ->groupBy('tutors.id', 'users.name', 'tutors.name')
             ->orderBy('total', 'desc')
             ->limit(10)
             ->get();

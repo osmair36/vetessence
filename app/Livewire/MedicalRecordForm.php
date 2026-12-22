@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Models\AttendanceTemplate;
+use App\Models\ClinicalLibraryEntry;
 use App\Models\Pet;
 use App\Models\User;
 use App\Models\Role;
@@ -9,9 +11,11 @@ use App\Models\MedicalRecord;
 use App\Models\Prescription;
 use App\Models\Appointment;
 use App\Models\ZoonoticDisease;
+use App\Services\Clinical\WeightTrackingService;
 use App\Services\Llm\LlmService;
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MedicalRecordForm extends Component
 {
@@ -50,6 +54,10 @@ class MedicalRecordForm extends Component
     public $veterinarians = [];
     public $appointments = [];
     public $zoonoticDiseases = [];
+    public $attendanceTemplates = [];
+    public $selectedTemplateId = '';
+    public $libraryQuery = '';
+    public $libraryResults = [];
     public $editMode = false;
     public $recordId = null;
 
@@ -91,6 +99,9 @@ class MedicalRecordForm extends Component
         $this->pets = Pet::with('tutors')->where('is_active', true)->orderBy('name')->get();
         $this->veterinarians = $this->getVeterinarians();
         $this->zoonoticDiseases = ZoonoticDisease::active()->orderBy('name')->get();
+        if (Schema::hasTable('attendance_templates')) {
+            $this->attendanceTemplates = AttendanceTemplate::approved()->orderBy('specialty')->orderBy('name')->get();
+        }
         $this->date = date('Y-m-d');
         $this->time = date('H:i');
         $this->returnTo = $returnTo;
@@ -162,7 +173,7 @@ class MedicalRecordForm extends Component
     {
         $record = MedicalRecord::with('prescriptions')->findOrFail($this->recordId);
         $this->pet_id = $record->pet_id;
-        $this->vet_id = $record->vet_id;
+        $this->vet_id = $record->user_id ?: $record->vet_id;
         $this->appointment_id = $record->appointment_id;
         $this->date = $record->date->format('Y-m-d');
         $this->time = $record->time ? $record->time->format('H:i') : '';
@@ -186,7 +197,15 @@ class MedicalRecordForm extends Component
             ];
         })->toArray();
 
-        $this->prescriptions = $record->prescriptions->map(function ($rx) {
+        $legacyRxQuery = $record->prescriptions();
+        if (Schema::hasTable('prescription_items')) {
+            $legacyRxQuery->whereDoesntHave('items');
+        }
+        if (Schema::hasColumn('prescriptions', 'digital_signature')) {
+            $legacyRxQuery->whereNull('digital_signature');
+        }
+
+        $this->prescriptions = $legacyRxQuery->get()->map(function ($rx) {
             return [
                 'medication' => $rx->medication,
                 'dosage' => $rx->dosage,
@@ -268,6 +287,52 @@ class MedicalRecordForm extends Component
         $this->prescriptions = array_values($this->prescriptions);
     }
 
+    public function applyAttendanceTemplate(): void
+    {
+        if (!$this->selectedTemplateId || !Schema::hasTable('attendance_templates')) {
+            return;
+        }
+
+        $tpl = AttendanceTemplate::approved()->find((int) $this->selectedTemplateId);
+        if (!$tpl) {
+            return;
+        }
+
+        if ($tpl->subjective_template && trim((string) $this->anamnesis) === '') {
+            $this->anamnesis = $tpl->subjective_template;
+        }
+        if ($tpl->objective_template && trim((string) $this->physical_exam) === '') {
+            $this->physical_exam = $tpl->objective_template;
+        }
+        if ($tpl->assessment_template && trim((string) $this->diagnosis) === '') {
+            $this->diagnosis = $tpl->assessment_template;
+        }
+        if ($tpl->plan_template && trim((string) $this->treatment) === '') {
+            $this->treatment = $tpl->plan_template;
+        }
+    }
+
+    public function searchClinicalLibrary(): void
+    {
+        if (!Schema::hasTable('clinical_library_entries')) {
+            $this->libraryResults = [];
+            return;
+        }
+
+        $q = trim((string) $this->libraryQuery);
+        $this->libraryResults = ClinicalLibraryEntry::approved()
+            ->when($q !== '', function ($query) use ($q) {
+                $like = '%' . $q . '%';
+                $query->where(fn ($s) => $s->where('title', 'like', $like)
+                    ->orWhere('clinical_signs', 'like', $like)
+                    ->orWhere('specialty', 'like', $like));
+            })
+            ->orderBy('title')
+            ->limit(6)
+            ->get(['id', 'title', 'species', 'specialty', 'clinical_signs', 'suggested_exams', 'protocols', 'treatment_guidelines', 'bibliographic_source'])
+            ->toArray();
+    }
+
     public function save()
     {
         $this->validate();
@@ -294,7 +359,15 @@ class MedicalRecordForm extends Component
             if ($this->editMode) {
                 $record = MedicalRecord::findOrFail($this->recordId);
                 $record->update($data);
-                $record->prescriptions()->delete();
+                // Preserva receitas estruturadas (com prescription_items ou assinadas); substitui apenas prescrições inline legadas
+                $legacyQuery = $record->prescriptions();
+                if (Schema::hasTable('prescription_items')) {
+                    $legacyQuery->whereDoesntHave('items');
+                }
+                if (Schema::hasColumn('prescriptions', 'digital_signature')) {
+                    $legacyQuery->whereNull('digital_signature');
+                }
+                $legacyQuery->delete();
             } else {
                 $record = MedicalRecord::create($data);
             }
@@ -325,6 +398,9 @@ class MedicalRecordForm extends Component
                     ]);
                 }
             }
+
+            // Sincroniza peso dos sinais vitais (vital_signs.weight) com weight_records
+            app(WeightTrackingService::class)->syncFromMedicalRecord($record, auth()->user());
 
             DB::commit();
 

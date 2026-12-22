@@ -77,10 +77,42 @@ class TutorController extends Controller
         }
     }
 
-    public function show(Tutor $tutor)
-    {
+    public function show(
+        Request $request,
+        Tutor $tutor,
+        \App\Services\Crm\TutorStatementService $statementService,
+        \App\Services\Crm\CrmAnalyticsService $analyticsService,
+        \App\Services\Pdv\CashSessionService $cashSessionService
+    ) {
         $tutor->load(['pets', 'invoices']);
-        return view('tutors.show', compact('tutor'));
+
+        $user = auth()->user();
+        $forcedBranchId = \App\Services\BranchContext::get();
+        if ($forcedBranchId === null && $user && !$user->isSuperAdmin() && !$user->hasRole('admin') && $user->branch_id) {
+            $forcedBranchId = (int) $user->branch_id;
+        }
+
+        $filters = $request->only(['date_from', 'date_to', 'pet_id', 'category_id', 'branch_id', 'status', 'type']);
+        $statement = $statementService->getStatement($tutor, $filters, $forcedBranchId);
+        $indicators = $analyticsService->getTutorIndicators($tutor, $forcedBranchId);
+        $contacts = $tutor->contacts()->with(['user:id,name', 'branch:id,name'])->orderByDesc('contacted_at')->limit(25)->get();
+        $recentNotifications = NotificationLog::where('tutor_id', $tutor->id)->latest()->limit(10)->get();
+        $categories = \App\Models\Category::orderBy('name')->get(['id', 'name']);
+        $branches = \App\Models\Branch::where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $activeSession = $user ? $cashSessionService->getActiveSessionForOperator($user, $forcedBranchId ?? $user->branch_id) : null;
+
+        return view('tutors.show', compact(
+            'tutor',
+            'statement',
+            'indicators',
+            'contacts',
+            'recentNotifications',
+            'filters',
+            'categories',
+            'branches',
+            'forcedBranchId',
+            'activeSession'
+        ));
     }
 
     public function print(Tutor $tutor)

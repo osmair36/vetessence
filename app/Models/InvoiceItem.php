@@ -12,7 +12,7 @@ class InvoiceItem extends Model
     use HasFactory, BranchScoped;
 
     protected $fillable = [
-        'invoice_id', 'description', 'quantity', 'unit', 'pricing_mode', 'unit_price', 'total',
+        'invoice_id', 'description', 'quantity', 'unit', 'pricing_mode', 'pricing_rule_source', 'unit_price', 'total',
         'product_id', 'inventory_batch_id', 'inventory_container_id', 'service_id', 'item_type', 'item_id', 'branch_id',
     ];
 

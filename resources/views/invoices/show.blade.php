@@ -154,13 +154,96 @@
         </div>
         @endif
 
-        @if($invoice->status === 'paid')
-        <div class="card card-success">
+        @if($invoice->status === 'paid' || $invoice->status === 'refunded')
+        <div class="card card-{{ $invoice->status === 'refunded' ? 'warning' : 'success' }}">
             <div class="card-body text-center">
-                <i class="fas fa-check-circle text-success" style="font-size: 48px;"></i>
-                <h4 class="mt-2">Pagamento Confirmado</h4>
-                <p class="text-muted">{{ $invoice->paid_at?->format('d/m/Y H:i') }}</p>
-                <p class="text-muted">Método: {{ str_replace('_', ' ', ucfirst($invoice->payment_method ?? '-')) }}</p>
+                <i class="fas fa-{{ $invoice->status === 'refunded' ? 'undo' : 'check-circle' }} text-{{ $invoice->status === 'refunded' ? 'warning' : 'success' }}" style="font-size: 48px;"></i>
+                <h4 class="mt-2">{{ $invoice->status === 'refunded' ? 'Fatura Estornada' : 'Pagamento Confirmado' }}</h4>
+                <p class="text-muted mb-1">{{ $invoice->paid_at?->format('d/m/Y H:i') }}</p>
+                <p class="text-muted mb-1">Método: {{ $invoice->payment_method === 'mixed' ? 'Pagamento Dividido / Misto' : str_replace('_', ' ', ucfirst($invoice->payment_method ?? '-')) }}</p>
+                @if((float) $invoice->refunded_amount > 0)
+                <p class="text-danger font-weight-bold mb-1">Estornado: R$ {{ number_format((float) $invoice->refunded_amount, 2, ',', '.') }}</p>
+                @endif
+            </div>
+        </div>
+        @endif
+
+        @if($invoice->payments->isNotEmpty())
+        <div class="card">
+            <div class="card-header py-2">
+                <h3 class="card-title small font-weight-bold"><i class="fas fa-wallet mr-1"></i> Pagamentos Registrados ({{ $invoice->payments->count() }})</h3>
+            </div>
+            <div class="card-body p-2">
+                <ul class="list-group list-group-flush small">
+                    @foreach($invoice->payments as $p)
+                    <li class="list-group-item px-1 py-1 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ $p->method_label }}</strong>
+                            @if($p->installments > 1) <span class="badge badge-info">{{ $p->installments }}x</span> @endif
+                            @if($p->nsu) <br><small class="text-muted">NSU: {{ $p->nsu }}</small> @endif
+                        </div>
+                        <div class="text-right">
+                            <strong>R$ {{ number_format((float) $p->amount, 2, ',', '.') }}</strong>
+                            <br><span class="badge badge-{{ $p->status === 'confirmed' ? 'success' : ($p->status === 'refunded' ? 'warning' : 'secondary') }}">{{ $p->status }}</span>
+                        </div>
+                    </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+        @endif
+
+        @if(in_array($invoice->status, ['paid', 'partially_paid'], true))
+        @can('pdv.refund')
+        <div class="card card-outline card-danger">
+            <div class="card-header py-2">
+                <h3 class="card-title small font-weight-bold"><i class="fas fa-undo mr-1"></i> Estorno / Devolução</h3>
+            </div>
+            <div class="card-body p-2">
+                <form method="POST" action="{{ route('invoices.refund', $invoice) }}" data-confirm="Confirmar estorno desta fatura? O histórico original será preservado.">
+                    @csrf
+                    <div class="form-group mb-2">
+                        <textarea name="reason" class="form-control form-control-sm" rows="2" placeholder="Motivo obrigatório do estorno/devolução..." required></textarea>
+                    </div>
+                    <div class="form-group mb-2">
+                        <select name="refund_method" class="form-control form-control-sm">
+                            <option value="">Meio de devolução: padrão da fatura</option>
+                            <option value="dinheiro">Dinheiro (saída de caixa)</option>
+                            <option value="pix">PIX</option>
+                            @if($invoice->tutor_id)
+                            <option value="credito_tutor">Converter em Crédito na Conta-Corrente do Tutor</option>
+                            @endif
+                        </select>
+                    </div>
+                    <div class="form-check mb-2 small">
+                        <input type="checkbox" class="form-check-input" id="refundRestockCheck" name="restock_items" value="1" checked>
+                        <label class="form-check-label" for="refundRestockCheck">Reintegrar produtos ao estoque</label>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-danger btn-block">
+                        <i class="fas fa-undo mr-1"></i> Processar Estorno Total
+                    </button>
+                </form>
+            </div>
+        </div>
+        @endcan
+        @endif
+
+        @if($invoice->refunds->isNotEmpty())
+        <div class="card card-outline card-warning">
+            <div class="card-header py-2">
+                <h3 class="card-title small font-weight-bold"><i class="fas fa-history mr-1"></i> Histórico de Estornos ({{ $invoice->refunds->count() }})</h3>
+            </div>
+            <div class="card-body p-2 small">
+                @foreach($invoice->refunds as $ref)
+                <div class="border-bottom pb-1 mb-1">
+                    <strong>R$ {{ number_format((float) $ref->total_refunded, 2, ',', '.') }}</strong>
+                    — {{ $ref->refunded_at?->format('d/m/Y H:i') }} ({{ $ref->processor->name ?? '-' }})
+                    <br><span class="text-muted">{{ $ref->reason }}</span>
+                    @if($ref->fiscal_notes)
+                    <br><span class="text-warning">{{ $ref->fiscal_notes }}</span>
+                    @endif
+                </div>
+                @endforeach
             </div>
         </div>
         @endif

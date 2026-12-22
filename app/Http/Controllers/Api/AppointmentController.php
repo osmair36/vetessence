@@ -67,9 +67,12 @@ class AppointmentController extends Controller
         $validated = $request->validate([
             'pet_id' => 'required|exists:pets,id',
             'vet_id' => 'required|exists:users,id',
+            'resource_id' => 'nullable|exists:clinic_resources,id',
+            'branch_id' => 'nullable|exists:branches,id',
             'date' => 'required|date|after_or_equal:today',
             'time' => 'required',
-            'type' => 'required|in:consulta,retorno,emergencia,cirurgia,vacina,exame',
+            'duration' => 'nullable|integer|min:15|max:480',
+            'type' => 'required|in:consulta,retorno,emergencia,cirurgia,vacina,exame,grooming',
             'reason' => 'nullable|string',
             'services' => 'nullable|array',
             'is_recurring' => 'nullable|boolean',
@@ -77,31 +80,10 @@ class AppointmentController extends Controller
             'recurrence_end_date' => 'nullable|date|after:date',
         ]);
 
-        $appointment = Appointment::create([
-            'pet_id' => $validated['pet_id'],
-            'vet_id' => $validated['vet_id'],
-            'date' => $validated['date'],
-            'time' => $validated['time'],
-            'type' => $validated['type'],
-            'reason' => $validated['reason'] ?? null,
-            'status' => 'scheduled',
-            'created_by' => $request->user()->id,
-            'is_recurring' => $validated['is_recurring'] ?? false,
-            'recurrence_rule' => $validated['recurrence_rule'] ?? null,
-            'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
-        ]);
-
-        if (!empty($validated['services'])) {
-            foreach ($validated['services'] as $serviceId) {
-                $service = Service::find($serviceId);
-                AppointmentService::create([
-                    'appointment_id' => $appointment->id,
-                    'service_id' => $serviceId,
-                    'price' => $service->price,
-                    'quantity' => 1,
-                ]);
-            }
-        }
+        $appointment = app(\App\Services\Scheduling\AppointmentBookingService::class)->book(
+            array_merge($validated, ['created_by' => $request->user()?->id]),
+            $request->user()
+        );
 
         return response()->json($appointment, 201);
     }
@@ -113,8 +95,12 @@ class AppointmentController extends Controller
             'end' => 'required|date',
         ]);
 
-        $query = Appointment::with(['pet.tutors', 'vet', 'services.service'])
-            ->whereBetween('date', [$request->start, $request->end]);
+        $startStr = substr(trim((string) $request->start), 0, 10);
+        $endStr = substr(trim((string) $request->end), 0, 10);
+
+        $query = Appointment::with(['pet.tutors', 'vet', 'groomer', 'resource', 'services.service'])
+            ->whereDate('date', '>=', $startStr)
+            ->whereDate('date', '<=', $endStr);
 
         if ($request->branch_id) {
             $query->where('branch_id', $request->branch_id);
@@ -122,11 +108,30 @@ class AppointmentController extends Controller
             $query->withoutGlobalScope(\App\Scopes\BranchScope::class);
         }
 
+        if ($request->vet_id) {
+            $vid = (int) $request->vet_id;
+            $query->where(fn ($q) => $q->where('vet_id', $vid)->orWhere('groomer_id', $vid));
+        }
+
+        if ($request->resource_id) {
+            $query->where('resource_id', (int) $request->resource_id);
+        }
+
+        if ($request->type) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->status) {
+            $query->where('status', $request->status);
+        }
+
         $appointments = $query->orderBy('date')->orderBy('time')->get();
 
         $statusColors = [
             'scheduled' => '#007bff',
             'confirmed' => '#28a745',
+            'checked_in' => '#17a2b8',
+            'waiting' => '#17a2b8',
             'in_progress' => '#ffc107',
             'completed' => '#6c757d',
             'cancelled' => '#dc3545',
@@ -140,6 +145,7 @@ class AppointmentController extends Controller
             'cirurgia' => 'Cirurgia',
             'vacina' => 'Vacina',
             'exame' => 'Exame',
+            'grooming' => 'Banho & Tosa',
         ];
 
         $events = $appointments->map(function ($a) use ($statusColors, $typeLabels) {
@@ -148,18 +154,20 @@ class AppointmentController extends Controller
 
             return [
                 'id' => $a->id,
-                'title' => ($a->pet->name ?? '?') . ' - ' . ($typeLabels[$a->type] ?? $a->type),
+                'title' => ($a->pet->name ?? '?') . ' - ' . ($typeLabels[$a->type] ?? $a->type) . ($a->resource ? " [{$a->resource->name}]" : ''),
                 'start' => $start,
                 'end' => $end,
                 'backgroundColor' => $statusColors[$a->status] ?? '#6c757d',
                 'borderColor' => $statusColors[$a->status] ?? '#6c757d',
-                'textColor' => in_array($a->status, ['in_progress', 'cancelled', 'no_show']) ? '#000' : '#fff',
+                'textColor' => in_array($a->status, ['in_progress']) ? '#000' : '#fff',
                 'extendedProps' => [
                     'pet_name' => $a->pet->name ?? '',
                     'tutor_name' => $a->pet->tutors->first()->name ?? '',
-                    'vet_name' => $a->vet->name ?? '',
+                    'vet_name' => $a->vet->name ?? $a->groomer->name ?? '',
+                    'resource_name' => $a->resource->name ?? $a->room ?? '',
                     'type' => $typeLabels[$a->type] ?? $a->type,
                     'status' => $a->status,
+                    'is_fit_in' => (bool) $a->is_fit_in,
                     'reason' => $a->reason,
                     'time' => $a->time->format('H:i'),
                 ],
@@ -176,15 +184,16 @@ class AppointmentController extends Controller
         $validated = $request->validate([
             'date' => 'sometimes|required|date',
             'time' => 'sometimes|required',
-            'status' => 'sometimes|required|in:scheduled,confirmed,in_progress,completed,cancelled,no_show',
+            'duration' => 'sometimes|integer|min:15|max:480',
+            'status' => 'sometimes|required|in:scheduled,confirmed,checked_in,waiting,in_progress,completed,cancelled,no_show',
             'vet_id' => 'sometimes|required|exists:users,id',
-            'type' => 'sometimes|required|in:consulta,retorno,emergencia,cirurgia,vacina,exame',
+            'resource_id' => 'nullable|exists:clinic_resources,id',
             'reason' => 'nullable|string',
         ]);
 
-        $appointment->update($validated);
+        $updated = app(\App\Services\Scheduling\AppointmentBookingService::class)->reschedule($appointment, $validated);
 
-        return response()->json($appointment);
+        return response()->json($updated);
     }
 
     public function myAppointments(Request $request)

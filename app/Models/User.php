@@ -21,7 +21,7 @@ class User extends Authenticatable
         'name', 'email', 'password', 'role_id', 'job_title', 'avatar', 'phone', 'is_active', 'can_login',
         'branch_id', 'department_id', 'position_id', 'hire_date', 'contract_type',
         'is_veterinarian',
-        'crmv', 'emergency_contact', 'emergency_phone',
+        'crmv', 'specialties', 'emergency_contact', 'emergency_phone',
     ];
 
     protected $hidden = [
@@ -34,6 +34,7 @@ class User extends Authenticatable
         'can_login' => 'boolean',
         'is_veterinarian' => 'boolean',
         'hire_date' => 'date',
+        'specialties' => 'array',
     ];
 
     public function canAuthenticate(): bool

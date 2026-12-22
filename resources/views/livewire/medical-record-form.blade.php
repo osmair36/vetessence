@@ -82,6 +82,53 @@
             </div>
         </div>
 
+        <div class="card card-outline card-info mb-3">
+            <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center" style="gap:.5rem;">
+                <h5 class="card-title mb-0"><i class="fas fa-book-medical text-info mr-1"></i> Apoio Clínico — Modelos SOAP e Biblioteca Aprovada</h5>
+                <a href="{{ route('clinical-library.index') }}" target="_blank" class="btn btn-xs btn-outline-info">Abrir Biblioteca Completa</a>
+            </div>
+            <div class="card-body py-2">
+                <div class="row align-items-end">
+                    <div class="col-md-5 mb-2">
+                        <label class="small font-weight-bold mb-1">Aplicar Modelo SOAP Aprovado (preenche campos vazios)</label>
+                        <div class="input-group input-group-sm">
+                            <select wire:model="selectedTemplateId" class="form-control">
+                                <option value="">Selecione um modelo SOAP...</option>
+                                @foreach(($attendanceTemplates ?? []) as $tpl)
+                                    <option value="{{ $tpl->id }}">{{ $tpl->name }} ({{ $tpl->specialty }})</option>
+                                @endforeach
+                            </select>
+                            <div class="input-group-append">
+                                <button type="button" wire:click="applyAttendanceTemplate" class="btn btn-info">Aplicar SOAP</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-7 mb-2">
+                        <label class="small font-weight-bold mb-1">Pesquisar na Biblioteca Clínica Aprovada</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" wire:model="libraryQuery" class="form-control" placeholder="Buscar patologia, sinais ou protocolo aprovado...">
+                            <div class="input-group-append">
+                                <button type="button" wire:click="searchClinicalLibrary" class="btn btn-outline-info"><i class="fas fa-search"></i> Buscar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @if(!empty($libraryResults))
+                    <div class="mt-2 border-top pt-2">
+                        @foreach($libraryResults as $lib)
+                            <div class="alert alert-light border py-1 px-2 mb-1 small">
+                                <strong>{{ $lib['title'] }}</strong> ({{ $lib['species'] }} · {{ $lib['specialty'] }})
+                                @if(!empty($lib['clinical_signs']))<div><strong>Sinais:</strong> {{ $lib['clinical_signs'] }}</div>@endif
+                                @if(!empty($lib['suggested_exams']))<div><strong>Exames:</strong> {{ $lib['suggested_exams'] }}</div>@endif
+                                @if(!empty($lib['treatment_guidelines']))<div><strong>Conduta:</strong> {{ $lib['treatment_guidelines'] }}</div>@endif
+                                @if(!empty($lib['bibliographic_source']))<div class="text-muted">Fonte: {{ $lib['bibliographic_source'] }}</div>@endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+
         <div class="card mb-3">
             <div class="card-header">
                 <h5 class="card-title mb-0">Sinais Vitais</h5>

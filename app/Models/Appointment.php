@@ -16,11 +16,12 @@ class Appointment extends Model
 
     protected $fillable = [
         'pet_id', 'vet_id', 'groomer_id', 'date', 'time', 'duration', 'type',
-        'status', 'reason', 'notes', 'room', 'created_by',
+        'status', 'reason', 'notes', 'room', 'resource_id', 'created_by',
         'is_recurring', 'recurrence_rule', 'recurrence_end_date', 'parent_appointment_id',
         'branch_id', 'pet_shop_subscription_id', 'package_session_number',
         'booked_via_portal', 'portal_confirmed_at', 'cancelled_by_tutor_at', 'cancellation_reason', 'rescheduled_at',
-        'slot_lock_key',
+        'checked_in_at', 'started_at', 'completed_at', 'is_fit_in', 'fit_in_reason',
+        'slot_lock_key', 'resource_slot_lock_key',
     ];
 
     public static function buildSlotLockKey(?int $vetId, ?string $date, ?string $time): ?string
@@ -38,6 +39,39 @@ class Appointment extends Model
         return "vet:{$vetId}:{$dateStr}:{$hhmm}";
     }
 
+    public static function buildProfessionalSlotLockKey(?int $vetId, ?int $groomerId, ?string $date, ?string $time): ?string
+    {
+        if ($vetId) {
+            return self::buildSlotLockKey($vetId, $date, $time);
+        }
+        if (!$groomerId || !$date || !$time) {
+            return null;
+        }
+
+        $dateStr = substr(trim($date), 0, 10);
+        $hhmm = substr(trim($time), 0, 5);
+        if ($dateStr === '' || $hhmm === '') {
+            return null;
+        }
+
+        return "groomer:{$groomerId}:{$dateStr}:{$hhmm}";
+    }
+
+    public static function buildResourceSlotLockKey(?int $resourceId, ?string $date, ?string $time): ?string
+    {
+        if (!$resourceId || !$date || !$time) {
+            return null;
+        }
+
+        $dateStr = substr(trim($date), 0, 10);
+        $hhmm = substr(trim($time), 0, 5);
+        if ($dateStr === '' || $hhmm === '') {
+            return null;
+        }
+
+        return "res:{$resourceId}:{$dateStr}:{$hhmm}";
+    }
+
 
     protected $casts = [
         'date' => 'date',
@@ -48,6 +82,10 @@ class Appointment extends Model
         'portal_confirmed_at' => 'datetime',
         'cancelled_by_tutor_at' => 'datetime',
         'rescheduled_at' => 'datetime',
+        'checked_in_at' => 'datetime',
+        'started_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'is_fit_in' => 'boolean',
     ];
 
     public function getScheduledAtAttribute(): ?\Carbon\Carbon
@@ -87,7 +125,10 @@ class Appointment extends Model
             'vacinacao' => 'Vacinação / Preventivo',
             'avaliacao' => 'Avaliação Geral',
             'cirurgia' => 'Cirurgia',
-            'banho_tosa' => 'Banho e Tosa',
+            'banho_tosa', 'grooming' => 'Banho e Tosa',
+            'vacina' => 'Vacina',
+            'exame' => 'Exame',
+            'emergencia' => 'Emergência',
             default => ucfirst((string) ($this->type ?? 'Consulta')),
         };
     }
@@ -130,6 +171,11 @@ class Appointment extends Model
     public function groomer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'groomer_id');
+    }
+
+    public function resource(): BelongsTo
+    {
+        return $this->belongsTo(ClinicResource::class, 'resource_id');
     }
 
     public function creator(): BelongsTo

@@ -77,6 +77,35 @@ Route::middleware(['auth'])->group(function () {
     Route::get('tutors/{tutor}/print', 'App\Http\Controllers\TutorController@print')->name('tutors.print');
     Route::get('tutors/{tutor}/pdf', 'App\Http\Controllers\TutorController@pdf')->name('tutors.pdf');
 
+    // CRM & Conta-Corrente do Tutor (Etapa 2)
+    Route::get('crm', [\App\Http\Controllers\CrmController::class, 'index'])->name('crm.index');
+    Route::post('crm/segmentos', [\App\Http\Controllers\CrmController::class, 'storeSegment'])->name('crm.segments.store');
+    Route::delete('crm/segmentos/{segment}', [\App\Http\Controllers\CrmController::class, 'destroySegment'])->name('crm.segments.destroy');
+
+    Route::get('tutors/{tutor}/extrato', [\App\Http\Controllers\TutorAccountController::class, 'statement'])->name('tutors.statement');
+    Route::post('tutors/{tutor}/conta-corrente/credito', [\App\Http\Controllers\TutorAccountController::class, 'depositCredit'])->name('tutors.account.credit');
+    Route::post('tutors/{tutor}/conta-corrente/debito', [\App\Http\Controllers\TutorAccountController::class, 'authorizeDebit'])->name('tutors.account.debit');
+    Route::post('tutors/{tutor}/conta-corrente/quitar', [\App\Http\Controllers\TutorAccountController::class, 'settleDebit'])->name('tutors.account.settle');
+    Route::post('tutors/{tutor}/conta-corrente/ajuste', [\App\Http\Controllers\TutorAccountController::class, 'recordAdjustment'])->name('tutors.account.adjust');
+    Route::post('tutors/{tutor}/contatos', [\App\Http\Controllers\TutorAccountController::class, 'storeContact'])->name('tutors.contacts.store');
+
+    // Políticas Comerciais e Gestão Avançada de Preços (Etapa 3)
+    Route::get('precos', [\App\Http\Controllers\PricingController::class, 'index'])->name('pricing.index');
+    Route::post('precos/tabelas', [\App\Http\Controllers\PricingController::class, 'storeTable'])->name('pricing.tables.store');
+    Route::delete('precos/tabelas/{priceTable}', [\App\Http\Controllers\PricingController::class, 'destroyTable'])->name('pricing.tables.destroy');
+    Route::post('precos/tabelas/{priceTable}/itens', [\App\Http\Controllers\PricingController::class, 'storeTableItem'])->name('pricing.tables.items.store');
+    Route::delete('precos/tabelas/itens/{item}', [\App\Http\Controllers\PricingController::class, 'destroyTableItem'])->name('pricing.tables.items.destroy');
+    Route::post('precos/promocoes', [\App\Http\Controllers\PricingController::class, 'storePromotion'])->name('pricing.promotions.store');
+    Route::patch('precos/promocoes/{promotion}/toggle', [\App\Http\Controllers\PricingController::class, 'togglePromotion'])->name('pricing.promotions.toggle');
+    Route::delete('precos/promocoes/{promotion}', [\App\Http\Controllers\PricingController::class, 'destroyPromotion'])->name('pricing.promotions.destroy');
+    Route::post('precos/grupos', [\App\Http\Controllers\PricingController::class, 'storeGroup'])->name('pricing.groups.store');
+    Route::post('precos/grupos/{group}/tutores', [\App\Http\Controllers\PricingController::class, 'attachTutorToGroup'])->name('pricing.groups.tutors.attach');
+    Route::delete('precos/grupos/{group}/tutores/{tutor}', [\App\Http\Controllers\PricingController::class, 'detachTutorFromGroup'])->name('pricing.groups.tutors.detach');
+    Route::delete('precos/grupos/{group}', [\App\Http\Controllers\PricingController::class, 'destroyGroup'])->name('pricing.groups.destroy');
+    Route::post('precos/reajuste/simular', [\App\Http\Controllers\PricingController::class, 'simulateBulk'])->name('pricing.bulk.simulate');
+    Route::post('precos/reajuste/aplicar', [\App\Http\Controllers\PricingController::class, 'applyBulk'])->name('pricing.bulk.apply');
+    Route::post('precos/simular-item', [\App\Http\Controllers\PricingController::class, 'simulateItem'])->name('pricing.simulate-item');
+
     // Pets
     Route::resource('pets', 'App\Http\Controllers\PetController')->names([
         'index' => 'pets.index',
@@ -135,7 +164,32 @@ Route::middleware(['auth'])->group(function () {
         'update' => 'appointments.update',
         'destroy' => 'appointments.destroy',
     ]);
-    Route::put('appointments/{appointment}/reschedule', 'App\Http\Controllers\AppointmentController@reschedule');
+    Route::put('appointments/{appointment}/reschedule', 'App\Http\Controllers\AppointmentController@reschedule')->name('appointments.reschedule');
+
+    // Agenda Consolidada, Recursos Compartilhados e Lista de Espera (Etapa 5)
+    Route::get('agenda-consolidada', [\App\Http\Controllers\ConsolidatedScheduleController::class, 'index'])->name('schedule.consolidated');
+    Route::get('recursos', [\App\Http\Controllers\ClinicResourceController::class, 'index'])->name('clinic-resources.index');
+    Route::post('recursos', [\App\Http\Controllers\ClinicResourceController::class, 'store'])->name('clinic-resources.store');
+    Route::patch('recursos/{clinicResource}/toggle', [\App\Http\Controllers\ClinicResourceController::class, 'toggle'])->name('clinic-resources.toggle');
+    Route::post('recursos/{clinicResource}/bloqueios', [\App\Http\Controllers\ClinicResourceController::class, 'storeBlock'])->name('clinic-resources.blocks.store');
+    Route::delete('recursos/bloqueios/{resourceBlock}', [\App\Http\Controllers\ClinicResourceController::class, 'destroyBlock'])->name('clinic-resources.blocks.destroy');
+    Route::get('lista-espera', [\App\Http\Controllers\WaitlistController::class, 'index'])->name('waitlist.index');
+    Route::post('lista-espera', [\App\Http\Controllers\WaitlistController::class, 'store'])->name('waitlist.store');
+    Route::post('lista-espera/{waitlist}/notificar', [\App\Http\Controllers\WaitlistController::class, 'notify'])->name('waitlist.notify');
+    Route::post('lista-espera/{waitlist}/converter', [\App\Http\Controllers\WaitlistController::class, 'convert'])->name('waitlist.convert');
+    Route::post('lista-espera/{waitlist}/cancelar', [\App\Http\Controllers\WaitlistController::class, 'cancel'])->name('waitlist.cancel');
+
+    // Biblioteca Clínica, Modelos SOAP, Farmacologia Integrada e Governança (Etapa 6)
+    Route::get('biblioteca-clinica', [\App\Http\Controllers\ClinicalLibraryController::class, 'index'])->name('clinical-library.index');
+    Route::get('biblioteca-clinica/pesquisa', [\App\Http\Controllers\ClinicalLibraryController::class, 'search'])->name('clinical-library.search');
+    Route::post('biblioteca-clinica/entradas', [\App\Http\Controllers\ClinicalLibraryController::class, 'storeEntry'])->name('clinical-library.entries.store');
+    Route::put('biblioteca-clinica/entradas/{entry}', [\App\Http\Controllers\ClinicalLibraryController::class, 'updateEntry'])->name('clinical-library.entries.update');
+    Route::post('biblioteca-clinica/modelos-soap', [\App\Http\Controllers\ClinicalLibraryController::class, 'storeTemplate'])->name('clinical-library.templates.store');
+    Route::post('biblioteca-clinica/bulario', [\App\Http\Controllers\ClinicalLibraryController::class, 'storeDrug'])->name('clinical-library.drugs.store');
+    Route::post('biblioteca-clinica/governanca/{type}/{id}/revisar', [\App\Http\Controllers\ClinicalLibraryController::class, 'submitReview'])->name('clinical-library.governance.review');
+    Route::post('biblioteca-clinica/governanca/{type}/{id}/aprovar', [\App\Http\Controllers\ClinicalLibraryController::class, 'approve'])->name('clinical-library.governance.approve');
+    Route::post('biblioteca-clinica/governanca/{type}/{id}/status', [\App\Http\Controllers\ClinicalLibraryController::class, 'transitionStatus'])->name('clinical-library.governance.status');
+    Route::post('farmacologia/verificar-prescricao', [\App\Http\Controllers\ClinicalLibraryController::class, 'evaluatePrescription'])->name('pharmacology.evaluate');
 
     // Medical Records
     Route::get('medical-records/{medicalRecord}/print', 'App\Http\Controllers\MedicalRecordController@print')->name('medical-records.print');
@@ -247,6 +301,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('invoices/{invoice}/pay-with-gateway', 'App\Http\Controllers\InvoiceController@payWithGateway')->name('invoices.pay-with-gateway');
     Route::get('pinpdv/pre-venda/{identifier}', [\App\Http\Controllers\Api\PinPdvPollController::class, 'query'])->name('pinpdv.query');
     Route::post('invoices/{invoice}/cancel', 'App\Http\Controllers\InvoiceController@cancel')->name('invoices.cancel');
+    Route::post('invoices/{invoice}/refund', 'App\Http\Controllers\InvoiceController@refund')->name('invoices.refund');
     Route::post('invoices/{invoice}/emitir-nota-fiscal', 'App\Http\Controllers\InvoiceController@emitirNotaFiscal')->name('invoices.emitir-nota-fiscal');
 
     // NFSe
@@ -323,6 +378,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('stock/movements/pdf', 'App\Http\Controllers\StockController@movementsPdf')->name('stock.movements.pdf');
     Route::get('stock/movements', 'App\Http\Controllers\StockController@movements')->name('stock.movements');
     Route::get('stock/reorder-suggestions', 'App\Http\Controllers\StockController@reorderSuggestions')->name('stock.reorder-suggestions');
+    Route::post('stock/reorder-suggestions/convert', 'App\Http\Controllers\StockController@convertReorderToPurchaseOrder')->name('stock.reorder.convert');
+
+    // Inventário Físico e Etiquetas (Etapa 4)
+    Route::get('inventario', [\App\Http\Controllers\InventoryCountController::class, 'index'])->name('inventory-counts.index');
+    Route::post('inventario', [\App\Http\Controllers\InventoryCountController::class, 'store'])->name('inventory-counts.store');
+    Route::get('inventario/{inventoryCount}', [\App\Http\Controllers\InventoryCountController::class, 'show'])->name('inventory-counts.show');
+    Route::post('inventario/{inventoryCount}/contar', [\App\Http\Controllers\InventoryCountController::class, 'recordItem'])->name('inventory-counts.record');
+    Route::post('inventario/{inventoryCount}/submeter', [\App\Http\Controllers\InventoryCountController::class, 'submit'])->name('inventory-counts.submit');
+    Route::post('inventario/{inventoryCount}/aprovar', [\App\Http\Controllers\InventoryCountController::class, 'approve'])->name('inventory-counts.approve');
+
+    Route::get('etiquetas', [\App\Http\Controllers\LabelController::class, 'index'])->name('labels.index');
+    Route::post('etiquetas/imprimir', [\App\Http\Controllers\LabelController::class, 'print'])->name('labels.print');
     Route::get('stock/expiring/print', 'App\Http\Controllers\StockController@expiringPrint')->name('stock.expiring.print');
     Route::get('stock/expiring/pdf', 'App\Http\Controllers\StockController@expiringPdf')->name('stock.expiring.pdf');
     Route::post('stock/expiring/settings', 'App\Http\Controllers\StockController@updateExpiryAlertSettings')->name('stock.expiring.settings');
@@ -726,8 +793,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{purchaseOrder}/receive', 'App\Http\Controllers\PurchaseOrderController@receive')->name('receive');
     });
 
-    // Scanner
-    Route::get('scanner', function () { return view('scanner'); })->name('scanner.index')->middleware('can:products.view');
+    // Scanner Operacional (Etapa 4)
+    Route::get('scanner', [\App\Http\Controllers\ScannerController::class, 'index'])->name('scanner.index');
+    Route::get('scanner/lookup', [\App\Http\Controllers\ScannerController::class, 'lookup'])->name('scanner.lookup');
 
     // Kennel Map
     Route::get('boardings/kennel-map', 'App\Http\Controllers\BoardingController@kennelMap')->name('boardings.kennel-map');
@@ -1004,11 +1072,24 @@ Route::middleware(['auth'])->group(function () {
     Route::get('grooming-board', 'App\Http\Controllers\GroomingBoardController@index')->name('grooming-board.index');
     Route::post('grooming-board/{appointment}/status', 'App\Http\Controllers\GroomingBoardController@updateStatus')->name('grooming-board.update-status');
 
-    // PDV (Ponto de Venda)
+    // PDV (Ponto de Venda) e Caixa Operacional
     Route::get('pdv', 'App\Http\Controllers\PdvController@index')->name('pdv.index');
+    Route::get('pdv/catalog', 'App\Http\Controllers\PdvController@catalog')->name('pdv.catalog');
     Route::get('pdv/search', 'App\Http\Controllers\PdvController@search')->name('pdv.search');
     Route::get('pdv/service-tiers/{service}', 'App\Http\Controllers\PdvController@serviceTiers')->name('pdv.service-tiers');
     Route::post('pdv/checkout', 'App\Http\Controllers\PdvController@checkout')->name('pdv.checkout');
+
+    Route::prefix('caixa')->name('cash-sessions.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\CashSessionController::class, 'index'])->name('index');
+        Route::post('/registrar-terminal', [\App\Http\Controllers\CashSessionController::class, 'storeRegister'])->name('registers.store');
+        Route::post('/abrir', [\App\Http\Controllers\CashSessionController::class, 'open'])->name('open');
+        Route::get('/{cashSession}', [\App\Http\Controllers\CashSessionController::class, 'show'])->name('show');
+        Route::post('/{cashSession}/suprimento', [\App\Http\Controllers\CashSessionController::class, 'supply'])->name('supply');
+        Route::post('/{cashSession}/sangria', [\App\Http\Controllers\CashSessionController::class, 'bleed'])->name('bleed');
+        Route::post('/{cashSession}/fechar', [\App\Http\Controllers\CashSessionController::class, 'close'])->name('close');
+        Route::get('/{cashSession}/relatorio', [\App\Http\Controllers\CashSessionController::class, 'report'])->name('report');
+        Route::get('/{cashSession}/pdf', [\App\Http\Controllers\CashSessionController::class, 'pdf'])->name('pdf');
+    });
 
     // Pedidos Online via WhatsApp (Painel Administrativo)
     Route::prefix('pedidos-online')->middleware('can:financeiro')->group(function () {

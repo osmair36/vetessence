@@ -802,8 +802,8 @@
                         </li>
 
                         <!-- CADASTROS -->
-                        @if(Gate::allows('tutores') || Gate::allows('pets') || Gate::allows('convenios'))
-                        <li class="nav-item has-treeview nav-group-cadastros k3d-c-cad {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('tutores') || Gate::allows('pets') || Gate::allows('convenios') || Gate::allows('crm.view'))
+                        <li class="nav-item has-treeview nav-group-cadastros k3d-c-cad {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') || request()->routeIs('crm.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-address-book"></i>
                                 <p>Cadastros <i class="right fas fa-angle-left"></i></p>
@@ -814,6 +814,14 @@
                                     <a href="{{ route('tutors.index') }}" class="nav-link {{ request()->routeIs('tutors.*') ? 'active' : '' }}">
                                         <i class="fas fa-users nav-icon"></i>
                                         <p>Tutores</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('crm.view')
+                                <li class="nav-item">
+                                    <a href="{{ route('crm.index') }}" class="nav-link {{ request()->routeIs('crm.*') ? 'active' : '' }}">
+                                        <i class="fas fa-chart-line nav-icon"></i>
+                                        <p>CRM / Carteira</p>
                                     </a>
                                 </li>
                                 @endcan
@@ -840,20 +848,52 @@
                         @endif
 
                         <!-- ATENDIMENTO -->
-                        @if(Gate::allows('atendimentos') || Gate::allows('prontuarios') || Gate::allows('vacinas') || Gate::allows('exames') || Gate::allows('cirurgias') || Gate::allows('prescricoes') || Gate::allows('hospitalizacao') || Gate::allows('laboratorio') || Gate::allows('imagem') || Gate::allows('referral') || Gate::allows('lembrete-vacinas') || Gate::allows('protocolo-vacinas') || Gate::allows('parasitario') || Gate::allows('certificado-sanitario') || Gate::allows('modelo-laudo') || Gate::allows('interacao-medicamentosa') || Gate::allows('hospedagem') || Gate::allows('triage') || Gate::allows('pre-anesthetic') || Gate::allows('diet-plans') || Gate::allows('convenio-claims') || Gate::allows('plano-tratamento') || Gate::allows('odontologia') || Gate::allows('termo-consentimento') || Gate::allows('controle-peso'))
-                        <li class="nav-item has-treeview nav-group-atendimento k3d-c-atd {{ request()->routeIs('appointments.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('atendimentos') || Gate::allows('schedule.consolidated.view') || Gate::allows('resources.view') || Gate::allows('waitlist.view') || Gate::allows('clinical-library.view') || Gate::allows('prontuarios') || Gate::allows('vacinas') || Gate::allows('exames') || Gate::allows('cirurgias') || Gate::allows('prescricoes') || Gate::allows('hospitalizacao') || Gate::allows('laboratorio') || Gate::allows('imagem') || Gate::allows('referral') || Gate::allows('lembrete-vacinas') || Gate::allows('protocolo-vacinas') || Gate::allows('parasitario') || Gate::allows('certificado-sanitario') || Gate::allows('modelo-laudo') || Gate::allows('interacao-medicamentosa') || Gate::allows('hospedagem') || Gate::allows('triage') || Gate::allows('pre-anesthetic') || Gate::allows('diet-plans') || Gate::allows('convenio-claims') || Gate::allows('plano-tratamento') || Gate::allows('odontologia') || Gate::allows('termo-consentimento') || Gate::allows('controle-peso'))
+                        <li class="nav-item has-treeview nav-group-atendimento k3d-c-atd {{ request()->routeIs('appointments.*') || request()->routeIs('schedule.*') || request()->routeIs('clinic-resources.*') || request()->routeIs('waitlist.*') || request()->routeIs('clinical-library.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-stethoscope"></i>
                                 <p>Atendimento <i class="right fas fa-angle-left"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
+                        @can('schedule.consolidated.view')
+                        <li class="nav-item">
+                            <a href="{{ route('schedule.consolidated') }}" class="nav-link {{ request()->routeIs('schedule.consolidated') ? 'active' : '' }}">
+                                <i class="fas fa-columns nav-icon"></i>
+                                <p>Agenda Consolidada</p>
+                            </a>
+                        </li>
+                        @endcan
                         @can('atendimentos')
                         <li class="nav-item">
-                            <a href="{{ route('appointments.index') }}" class="nav-link {{ request()->routeIs('appointments.*') ? 'active' : '' }}">
+                            <a href="{{ route('appointments.index') }}" class="nav-link {{ request()->routeIs('appointments.index') || request()->routeIs('appointments.create') || request()->routeIs('appointments.edit') || request()->routeIs('appointments.show') ? 'active' : '' }}">
                                 <i class="fas fa-calendar-alt nav-icon"></i>
                                 <p>Agendamentos</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="{{ route('appointments.flow-board') }}" class="nav-link {{ request()->routeIs('appointments.flow-board') ? 'active' : '' }}">
+                                <i class="fas fa-stream nav-icon"></i>
+                                <p>Painel de Fluxo</p>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('resources.view')
+                        <li class="nav-item">
+                            <a href="{{ route('clinic-resources.index') }}" class="nav-link {{ request()->routeIs('clinic-resources.*') ? 'active' : '' }}">
+                                <i class="fas fa-door-open nav-icon"></i>
+                                <p>Salas e Recursos</p>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('waitlist.view')
+                        <li class="nav-item">
+                            <a href="{{ route('waitlist.index') }}" class="nav-link {{ request()->routeIs('waitlist.*') ? 'active' : '' }}">
+                                <i class="fas fa-hourglass-half nav-icon"></i>
+                                <p>Lista de Espera</p>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('atendimentos')
                         <li class="nav-item">
                             <a href="{{ route('grooming-board.index') }}" class="nav-link {{ request()->routeIs('grooming-board.*') ? 'active' : '' }}">
                                 <i class="fas fa-cut nav-icon"></i>
@@ -882,6 +922,14 @@
                                     <a href="{{ route('medical-records.index') }}" class="nav-link {{ request()->routeIs('medical-records.*') ? 'active' : '' }}">
                                         <i class="fas fa-file-medical nav-icon"></i>
                                         <p>Prontuários</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('clinical-library.view')
+                                <li class="nav-item">
+                                    <a href="{{ route('clinical-library.index') }}" class="nav-link {{ request()->routeIs('clinical-library.*') ? 'active' : '' }}">
+                                        <i class="fas fa-book-medical nav-icon"></i>
+                                        <p>Biblioteca Clínica</p>
                                     </a>
                                 </li>
                                 @endcan
@@ -1116,25 +1164,43 @@
                         @endif
 
                         <!-- FINANCEIRO -->
-                        @if(Gate::allows('financeiro') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
-                        <li class="nav-item has-treeview nav-group-financeiro k3d-c-fin {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('financeiro') || Gate::allows('pdv.access') || Gate::allows('pricing.view') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
+                        <li class="nav-item has-treeview nav-group-financeiro k3d-c-fin {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('cash-sessions.*') || request()->routeIs('pricing.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-dollar-sign"></i>
                                 <p>Financeiro <i class="right fas fa-angle-left"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
+                                @can('financeiro')
                                 <li class="nav-item">
                                     <a href="{{ route('invoices.index') }}" class="nav-link {{ request()->routeIs('invoices.index') ? 'active' : '' }}">
                                         <i class="fas fa-file-invoice-dollar nav-icon"></i>
                                         <p>Faturas</p>
                                     </a>
                                 </li>
+                                @endcan
+                                @can('pdv.access')
                                 <li class="nav-item">
                                     <a href="{{ route('pdv.index') }}" class="nav-link {{ request()->routeIs('pdv.*') ? 'active' : '' }}">
                                         <i class="fas fa-cash-register nav-icon"></i>
                                         <p>PDV — Ponto de Venda</p>
                                     </a>
                                 </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('cash-sessions.index') }}" class="nav-link {{ request()->routeIs('cash-sessions.*') ? 'active' : '' }}">
+                                        <i class="fas fa-vault nav-icon"></i>
+                                        <p>Caixa / Turnos</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('pricing.view')
+                                <li class="nav-item">
+                                    <a href="{{ route('pricing.index') }}" class="nav-link {{ request()->routeIs('pricing.*') ? 'active' : '' }}">
+                                        <i class="fas fa-tags nav-icon"></i>
+                                        <p>Políticas de Preços</p>
+                                    </a>
+                                </li>
+                                @endcan
                                 @can('financeiro')
                                 <li class="nav-item">
                                     <a href="{{ route('online-orders.index') }}" class="nav-link {{ request()->routeIs('online-orders.*') ? 'active' : '' }}">
@@ -1192,8 +1258,8 @@
                         @endif
 
                         <!-- ESTOQUE -->
-                        @can('estoque')
-                        <li class="nav-item has-treeview nav-group-estoque k3d-c-est {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
+                        @if(Gate::allows('estoque') || Gate::allows('inventory-counts.view') || Gate::allows('labels.print') || Gate::allows('scanner.use'))
+                        <li class="nav-item has-treeview nav-group-estoque k3d-c-est {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('inventory-counts.*') || request()->routeIs('labels.*') || request()->routeIs('scanner.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-boxes"></i>
                                 <p>Estoque <i class="right fas fa-angle-left"></i></p>
@@ -1211,6 +1277,30 @@
                                         <p>Movimentações</p>
                                     </a>
                                 </li>
+                                @can('inventory-counts.view')
+                                <li class="nav-item">
+                                    <a href="{{ route('inventory-counts.index') }}" class="nav-link {{ request()->routeIs('inventory-counts.*') ? 'active' : '' }}">
+                                        <i class="fas fa-clipboard-check nav-icon"></i>
+                                        <p>Inventário Físico</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('labels.print')
+                                <li class="nav-item">
+                                    <a href="{{ route('labels.index') }}" class="nav-link {{ request()->routeIs('labels.*') ? 'active' : '' }}">
+                                        <i class="fas fa-barcode nav-icon"></i>
+                                        <p>Etiquetas</p>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('scanner.use')
+                                <li class="nav-item">
+                                    <a href="{{ route('scanner.index') }}" class="nav-link {{ request()->routeIs('scanner.*') ? 'active' : '' }}">
+                                        <i class="fas fa-qrcode nav-icon"></i>
+                                        <p>Scanner</p>
+                                    </a>
+                                </li>
+                                @endcan
                                 @can('stock.create')
                                 <li class="nav-item">
                                     <a href="{{ route('stock.adjust') }}" class="nav-link {{ request()->routeIs('stock.adjust*') ? 'active' : '' }}">
@@ -1277,7 +1367,7 @@
                                 @endcan
                             </ul>
                         </li>
-                        @endcan
+                        @endif
 
                         <!-- DOCUMENTAÇÃO -->
                         @can('docs.view')

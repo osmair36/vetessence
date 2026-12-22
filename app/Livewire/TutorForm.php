@@ -25,6 +25,9 @@ class TutorForm extends Component
     public $state_id = '';
     public $city_id = '';
     public $whatsapp_opt_in = '';
+    public $notify_email = true;
+    public $notify_sms = false;
+    public $portal_notify_marketing = false;
     public $states = [];
     public $cities = [];
 
@@ -66,6 +69,9 @@ class TutorForm extends Component
         $this->state_id = (string) ($tutor->state_id ?? '');
         $this->city_id = (string) ($tutor->city_id ?? '');
         $this->whatsapp_opt_in = $tutor->whatsapp_opt_in === null ? '' : ($tutor->whatsapp_opt_in ? '1' : '0');
+        $this->notify_email = (bool) $tutor->notify_email;
+        $this->notify_sms = (bool) $tutor->notify_sms;
+        $this->portal_notify_marketing = (bool) $tutor->portal_notify_marketing;
         $this->loadCities();
     }
 
@@ -86,6 +92,9 @@ class TutorForm extends Component
         $this->state_id = '';
         $this->city_id = '';
         $this->whatsapp_opt_in = '';
+        $this->notify_email = true;
+        $this->notify_sms = false;
+        $this->portal_notify_marketing = false;
         $this->cities = [];
         $this->resetValidation();
     }
@@ -174,9 +183,10 @@ class TutorForm extends Component
             'zipcode' => $this->zipcode,
             'state_id' => $this->state_id,
             'city_id' => $this->city_id,
-            'notify_sms' => true,
+            'notify_sms' => (bool) $this->notify_sms,
             'notify_whatsapp' => $this->whatsapp_opt_in === '1',
-            'notify_email' => true,
+            'notify_email' => (bool) $this->notify_email,
+            'portal_notify_marketing' => (bool) $this->portal_notify_marketing,
         ];
 
         if ($this->whatsapp_opt_in === '1') {
@@ -194,9 +204,22 @@ class TutorForm extends Component
 
         try {
             if ($id) {
-                Tutor::findOrFail($id)->update($data);
+                $tutor = Tutor::findOrFail($id);
+                $oldWhatsapp = $tutor->whatsapp_opt_in;
+                $oldMarketing = (bool) $tutor->portal_notify_marketing;
+                $tutor->update($data);
+
+                if ($oldWhatsapp !== $tutor->whatsapp_opt_in && method_exists($tutor, 'recordConsent')) {
+                    $tutor->recordConsent('whatsapp_notifications', $tutor->whatsapp_opt_in === true, 'tutor_form');
+                }
+                if ($oldMarketing !== (bool) $tutor->portal_notify_marketing && method_exists($tutor, 'recordConsent')) {
+                    $tutor->recordConsent('commercial_marketing', (bool) $tutor->portal_notify_marketing, 'tutor_form');
+                }
             } else {
-                Tutor::create($data);
+                $tutor = Tutor::create($data);
+                if ($tutor->whatsapp_opt_in !== null && method_exists($tutor, 'recordConsent')) {
+                    $tutor->recordConsent('whatsapp_notifications', $tutor->whatsapp_opt_in === true, 'tutor_form');
+                }
             }
         } catch (\Exception $e) {
             session()->flash('error', 'Erro ao salvar tutor: ' . $e->getMessage());

@@ -221,6 +221,9 @@ Mapeamento entre tipo de atendimento e serviço com preço para geração de fat
 | 24 | Odontologia | Odontograma, procedimentos, periodontia |
 | 25 | Zoonoses | Cadastro, notificação compulsória, relatórios |
 | 26 | Pacotes Petshop | Pacotes de banho & tosa/hotel, assinaturas, consumo com economia |
+| 27 | PDV e Controle de Caixa | Frente de caixa expressa, pagamento misto, turnos de caixa (`cash_registers`/`cash_sessions`/`cash_movements`), parcelas (`invoice_payments`), estornos (`invoice_refunds`) e devolução parcial com restock e reversão de comissões |
+| 28 | CRM e Conta-Corrente do Tutor | Ledger imutável (`tutor_account_entries`), extrato consolidado filtrável, uso de crédito/débito no PDV, contatos comerciais (`tutor_contacts`), segmentos (`crm_segments`), indicadores comerciais sem dados clínicos e preservação de opt-out LGPD |
+| 29 | Políticas Comerciais e Preços | `PricingService` único (PDV, Faturas, Loja Pública, Portal), `price_tables`/`price_table_items`, `commercial_promotions` (anti-stacking), `customer_groups`, `BulkPriceAdjustmentService`, `price_histories` imutável, `discount_authorizations`, `ConvenioService` e `ServicePriceTier` na UI |
 
 ---
 
@@ -252,6 +255,9 @@ As permissões seguem o padrão `modulo.acao` (ex: `appointments.create`, `produ
 - **Internação:** hospitalizations.*, execution-maps.*
 - **Farmácia:** products.*, stock.*, suppliers.*, categories.*, controlled-substances.*
 - **Financeiro:** invoices.*, payments.*, nfse.*, nfe.*, commissions.*, bank-reconciliation.*
+- **PDV e Caixa:** pdv.access, pdv.discount, pdv.cancel, pdv.refund, cash-register.open, cash-register.supply, cash-register.bleed, cash-register.close, cash-register.reports
+- **CRM e Conta-Corrente:** crm.view, crm.contacts.create, crm.segments.manage, tutor-account.view, tutor-account.credit, tutor-account.debit, tutor-account.adjust
+- **Políticas de Preços:** pricing.view, pricing.manage, pricing.bulk-adjust, pricing.discount.tier1, pricing.discount.tier2, pricing.discount.unlimited
 - **Estoque:** purchase-orders.*, stock.transfer, stock.forecast, stock.reorder
 - **Petshop:** pet-shop-packages.*, pet-shop-subscriptions.*
 - **Convênios:** convenio-claims.*, insurance.petlove
@@ -1151,10 +1157,38 @@ Para variáveis de integração (WhatsApp, NFSe, PIX, etc.), veja a seção [Int
 - **Tutor route**: `/portal/docs` (autenticado como tutor)
 - **Controllers**: `DocController` + `Portal\DocController`
 - **Conteúdo**:
-  - Manual do Usuário: 26 módulos (01 a 26)
+  - Manual do Usuário: 30 módulos (01 a 30, incluindo PDV, CRM/Conta-Corrente, Políticas de Preços e Estoque/Etiquetas/Scanner)
   - Manual Técnico: Este documento
   - Changelog
   - Manual do Tutor: 13 tópicos
+
+### Estoque Operacional, Etiquetas e Scanner (Evolução Funcional — Etapa 4)
+- **Migrations**: `2026_12_21_230000_create_inventory_counts_and_label_logs_tables` (`inventory_counts`, `inventory_count_items`, `label_print_logs`) e `2026_12_21_230100_seed_inventory_and_labels_permissions`.
+- **Serviços (`app/Services/Inventory/`)**:
+  - `BarcodeGeneratorService`: gerador nativo PHP Code128B (SVG) + QR Code PNG Data URI via `Endroid\QrCode\Builder\Builder`.
+  - `ScannerLookupService`: consulta unificada de `Product` (barcode/SKU/`#ID`), `InventoryBatch` (`BATCH:id`/lote) e `InventoryContainer` (`CONT:id`), retornando preço via `PricingService`, lotes FEFO e tratamento de ambiguidade/não encontrado.
+  - `LabelService`: montagem de etiquetas A4 (`3x7`, `2x5`) e térmicas (`50x30`, `60x40`) + registro imutável em `LabelPrintLog` com detecção automática de reimpressão.
+  - `InventoryCountService`: ciclo completo `startCount` → `recordItemCount` → `submitForApproval` → `approveAndApply` transacional e idempotente gerando `StockMovement` oficial.
+- **Permissões RBAC**: `inventory-counts.view`, `inventory-counts.create`, `inventory-counts.approve`, `labels.print`, `scanner.use`, `stock.reorder.convert`.
+- **Testes**: `tests/Feature/Inventory/OperationalInventoryScannerLabelsTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
+
+### Agenda Consolidada da Equipe e Recursos (Evolução Funcional — Etapa 5)
+- **Migrations**: `2026_12_21_240000_create_clinic_resources_waitlist_and_schedule_enhancements` (`clinic_resources`, `resource_blocks`, `appointment_waitlists`, colunas `resource_id`, `resource_slot_lock_key`, `checked_in_at`, `started_at`, `completed_at`, `is_fit_in`, `fit_in_reason` em `appointments` e `specialties` JSON em `users`) e `2026_12_21_240100_seed_scheduling_and_resources_permissions`.
+- **Serviços (`app/Services/Scheduling/`)**:
+  - `AppointmentBookingService`: motor transacional único de reserva/reagendamento/status com locks de cache + banco (SQLite/MySQL `FOR UPDATE`), validação conjunta profissional + recurso + bloqueios, `slot_lock_key`/`resource_slot_lock_key` unificados com o Portal do Tutor e timestamps operacionais.
+  - `ConsolidatedScheduleService`: montagem de faixas simultâneas de profissionais e recursos, sugestões de vagas livres e métricas operacionais reais (ocupação, ociosidade, atrasos, capacidade por unidade).
+  - `WaitlistService`: gestão priorizada da lista de espera, notificação LGPD-safe (`NotificationLog`) e conversão atômica em `Appointment`.
+- **Permissões RBAC**: `schedule.consolidated.view`, `schedule.fit-in`, `resources.view`, `resources.manage`, `waitlist.view`, `waitlist.manage`.
+- **Testes**: `tests/Feature/Scheduling/ConsolidatedScheduleAndResourcesTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
+
+### Biblioteca Clínica, Modelos SOAP, Farmacologia e Peso (Evolução Funcional — Etapa 6)
+- **Migrations**: `2026_12_21_250000_create_clinical_library_governance_and_weight_enhancements` (`clinical_library_entries`, `attendance_templates`, `clinical_content_revisions`, expansão de `drug_formulary` e `weight_records`) e `2026_12_21_250100_seed_clinical_library_and_governance_permissions`.
+- **Serviços (`app/Services/Clinical/`)**:
+  - `ClinicalGovernanceService`: fluxo editorial (`draft`/`in_review`/`approved`/`outdated`/`archived`), aprovação restrita a permissão `clinical-library.approve` + CRMV cadastrado, versionamento automático e snapshots imutáveis em `ClinicalContentRevision`.
+  - `PharmacologyService`: avaliação em tempo real de prescrições (`POST /farmacologia/verificar-prescricao`), checagem de interações case-insensitive (`DrugInteractionService`), cálculo de faixa posológica estritamente veterinária (sem extrapolação humana/interespécies), alertas de sobredose, contraindicações e status editorial.
+  - `WeightTrackingService`: variação kg/%, níveis de alerta informativos (sem diagnóstico automático), sincronização automática de `vital_signs.weight` do prontuário e dataset Chart.js.
+- **Permissões RBAC**: `clinical-library.view`, `clinical-library.manage`, `clinical-library.review`, `clinical-library.approve`, `attendance-templates.manage`, `pharmacology.evaluate`.
+- **Testes**: `tests/Feature/Clinical/ClinicalLibraryPharmacologyAndWeightTest.php` (validado em SQLite e MySQL 8.0 InnoDB).
 
 ---
 

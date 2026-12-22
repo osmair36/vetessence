@@ -70,15 +70,16 @@ class OnlineBookingController extends Controller
             $pet->tutors()->attach($tutor->id, ['is_primary' => true]);
         }
 
-        $appointment = Appointment::create([
+        $appointment = app(\App\Services\Scheduling\AppointmentBookingService::class)->book([
             'pet_id' => $pet->id,
             'vet_id' => $validated['user_id'],
+            'branch_id' => $onlineBooking->branch_id ?? auth()->user()?->branch_id,
             'date' => $validated['appointment_date'],
             'time' => $validated['appointment_time'],
             'type' => 'consulta',
             'status' => 'scheduled',
             'notes' => $validated['notes'] ?? $onlineBooking->reason,
-        ]);
+        ], auth()->user());
 
         $onlineBooking->update([
             'status' => 'confirmed',

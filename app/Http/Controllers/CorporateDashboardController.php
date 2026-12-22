@@ -28,34 +28,38 @@ class CorporateDashboardController extends Controller
         foreach ($branches as $branch) {
             if ($branchId && $branch->id != $branchId) continue;
 
-            $appQuery = Appointment::when($branchId, fn($q) => $q->where('branch_id', $branchId));
-            $invQuery = Invoice::when($branchId, fn($q) => $q->where('branch_id', $branchId));
-            $petQuery = Pet::when($branchId, fn($q) => $q->where('branch_id', $branchId));
+            $totalBranchAppointments = Appointment::withoutBranch()->where('branch_id', $branch->id)->count();
+            $totalBranchInvoiced = Invoice::withoutBranch()->where('branch_id', $branch->id)->sum('total');
+            $totalBranchPets = Pet::whereHas('appointments', fn($q) => $q->withoutBranch()->where('branch_id', $branch->id))->count();
+            $todayBranchAppointments = Appointment::withoutBranch()->where('branch_id', $branch->id)->whereDate('date', today())->count();
 
-            $stats['total_appointments'] = ($stats['total_appointments'] ?? 0) + $appQuery->count();
-            $stats['total_invoiced'] = ($stats['total_invoiced'] ?? 0) + $invQuery->sum('total');
-            $stats['total_pets'] = ($stats['total_pets'] ?? 0) + $petQuery->count();
-            $stats['today_appointments'] = ($stats['today_appointments'] ?? 0) + $appQuery->whereDate('date', today())->count();
+            $stats['total_appointments'] = ($stats['total_appointments'] ?? 0) + $totalBranchAppointments;
+            $stats['total_invoiced'] = ($stats['total_invoiced'] ?? 0) + $totalBranchInvoiced;
+            $stats['total_pets'] = ($stats['total_pets'] ?? 0) + $totalBranchPets;
+            $stats['today_appointments'] = ($stats['today_appointments'] ?? 0) + $todayBranchAppointments;
 
             $isSqlite = DB::getDriverName() === 'sqlite';
             $monthExpr = $isSqlite ? "CAST(strftime('%m', created_at) AS INTEGER)" : 'MONTH(created_at)';
 
-            $monthly = $invQuery
+            $monthly = Invoice::withoutBranch()
+                ->where('branch_id', $branch->id)
                 ->select(DB::raw("$monthExpr as month"), DB::raw('SUM(total) as total'))
                 ->whereYear('created_at', now()->year)
                 ->groupBy(DB::raw($monthExpr))
                 ->pluck('total', 'month');
 
-            $patients = $appQuery
-                ->select(DB::raw('COUNT(DISTINCT pet_id) as total'))
+            $patients = Appointment::withoutBranch()
+                ->where('branch_id', $branch->id)
                 ->whereMonth('date', now()->month)
-                ->value('total');
+                ->whereYear('date', now()->year)
+                ->distinct('pet_id')
+                ->count('pet_id');
 
             $branchStats[] = (object)[
                 'branch' => $branch,
-                'appointments' => $appQuery->count(),
-                'invoiced' => $invQuery->sum('total'),
-                'pets' => $petQuery->count(),
+                'appointments' => $totalBranchAppointments,
+                'invoiced' => $totalBranchInvoiced,
+                'pets' => $totalBranchPets,
                 'monthly' => $monthly,
                 'patients' => $patients,
             ];

@@ -83,17 +83,30 @@ class InvoiceController extends Controller
             'items.*.item_type' => 'required|string|in:service,product,avulso',
             'items.*.product_id' => 'required_if:items.*.item_type,product|exists:products,id',
             'items.*.service_id' => 'required_if:items.*.item_type,service|exists:services,id',
+            'discount' => 'nullable|numeric|min:0',
+            'discount_reason' => 'nullable|string|max:255',
         ]);
 
         DB::beginTransaction();
         try {
-            $subtotal = 0;
+            $subtotalCents = 0;
             foreach ($validated['items'] as $item) {
-                $subtotal += $item['quantity'] * $item['unit_price'];
+                $subtotalCents += (int) round(((float) $item['quantity']) * ((float) $item['unit_price']) * 100);
             }
 
-            $discount = $request->discount ?? 0;
-            $total = $subtotal - $discount;
+            $discountCents = (int) round(((float) ($validated['discount'] ?? 0)) * 100);
+            if ($discountCents > 0 && !\Illuminate\Support\Facades\Gate::allows('pdv.discount')) {
+                DB::rollBack();
+                return back()->with('error', 'Você não possui permissão para conceder descontos.')->withInput();
+            }
+            if ($discountCents > $subtotalCents) {
+                DB::rollBack();
+                return back()->with('error', 'O desconto não pode ser maior que o subtotal da fatura.')->withInput();
+            }
+
+            $subtotal = round($subtotalCents / 100, 2);
+            $discount = round($discountCents / 100, 2);
+            $total = round(($subtotalCents - $discountCents) / 100, 2);
 
             $invoice = Invoice::create([
                 'invoice_number' => Invoice::generateNumber(),
@@ -101,6 +114,8 @@ class InvoiceController extends Controller
                 'pet_id' => $validated['pet_id'] ?? null,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
+                'discount_authorized_by' => $discountCents > 0 ? auth()->id() : null,
+                'discount_reason' => $discountCents > 0 ? ($validated['discount_reason'] ?? 'Desconto autorizado na fatura') : null,
                 'total' => $total,
                 'due_date' => $validated['due_date'],
                 'status' => 'pending',
@@ -136,7 +151,20 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
-        $invoice->load(['tutor', 'pet', 'items', 'creator', 'nfseInvoice', 'nfeInvoice', 'appointments']);
+        $invoice->load([
+            'tutor',
+            'pet',
+            'items.product',
+            'creator',
+            'nfseInvoice',
+            'nfeInvoice',
+            'appointments',
+            'payments.receiver',
+            'payments.gateway',
+            'refunds.processor',
+            'refunds.items',
+            'cashSession.cashRegister',
+        ]);
 
         $hasNfseConfig = NfseConfig::where('is_active', true)->exists();
         $hasNfeConfig = NfeConfig::where('is_active', true)->exists();
@@ -366,8 +394,10 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
-        if ($invoice->status === 'paid') {
-            return back()->with('error', 'Não é possível excluir fatura paga.');
+        if (in_array($invoice->status, ['paid', 'partially_paid', 'refunded'], true)
+            || $invoice->payments()->exists()
+            || $invoice->refunds()->exists()) {
+            return back()->with('error', 'Faturas com pagamentos ou histórico financeiro não podem ser excluídas. Utilize Cancelamento ou Estorno para preservar a auditoria.');
         }
 
         $invoice->items()->delete();
@@ -376,15 +406,58 @@ class InvoiceController extends Controller
         return redirect()->route('invoices.index')->with('success', 'Fatura excluída!');
     }
 
-    public function cancel(Invoice $invoice)
+    public function cancel(Request $request, Invoice $invoice, \App\Services\Pdv\InvoiceRefundService $refundService)
     {
-        if ($invoice->status === 'paid') {
-            return back()->with('error', 'Não é possível cancelar fatura paga.');
+        if (!\Illuminate\Support\Facades\Gate::allows('pdv.cancel')) {
+            abort(403, 'Sem permissão para cancelar faturas.');
         }
 
-        $invoice->update(['status' => 'cancelled']);
+        if ($invoice->status === 'paid') {
+            return back()->with('error', 'Não é possível cancelar fatura paga. Utilize a opção de Estorno / Devolução.');
+        }
 
-        return redirect()->route('invoices.index')->with('success', 'Fatura cancelada!');
+        $reason = trim((string) $request->input('reason', 'Cancelamento solicitado pelo operador'));
+        $refundService->cancelPending($invoice, auth()->user(), $reason);
+
+        return redirect()->route('invoices.index')->with('success', 'Fatura cancelada com histórico preservado!');
+    }
+
+    public function refund(Request $request, Invoice $invoice, \App\Services\Pdv\InvoiceRefundService $refundService)
+    {
+        if (!\Illuminate\Support\Facades\Gate::allows('pdv.refund')) {
+            abort(403, 'Sem permissão para realizar estornos ou devoluções.');
+        }
+
+        $validated = $request->validate([
+            'reason' => 'required|string|min:3|max:500',
+            'restock_items' => 'nullable|boolean',
+            'refund_method' => 'nullable|in:dinheiro,pix,cartao_debito,cartao_credito,boleto,transferencia,credito_tutor,outro',
+            'idempotency_key' => 'nullable|string|max:100',
+            'items' => 'nullable|array',
+            'items.*.invoice_item_id' => 'required_with:items|integer',
+            'items.*.quantity' => 'required_with:items|numeric|gt:0',
+        ]);
+
+        $refund = $refundService->refund($invoice, auth()->user(), [
+            'reason' => $validated['reason'],
+            'restock_items' => $request->boolean('restock_items', true),
+            'refund_method' => $validated['refund_method'] ?? null,
+            'idempotency_key' => $validated['idempotency_key'] ?? null,
+            'items' => $validated['items'] ?? null,
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'refund_id' => $refund->id,
+                'total_refunded' => (float) $refund->total_refunded,
+                'invoice_status' => $refund->invoice->status,
+                'fiscal_action_status' => $refund->fiscal_action_status,
+            ]);
+        }
+
+        return redirect()->route('invoices.show', $invoice)
+            ->with('success', sprintf('Estorno registrado com sucesso (R$ %s).', number_format((float) $refund->total_refunded, 2, ',', '.')));
     }
 
     public function charge(Request $request, Invoice $invoice, PaymentService $paymentService)
@@ -423,23 +496,61 @@ class InvoiceController extends Controller
         return response()->json(['success' => true, 'message' => 'Cobrança cancelada.']);
     }
 
-    public function pay(Request $request, Invoice $invoice)
+    public function pay(Request $request, Invoice $invoice, \App\Services\Pdv\CashSessionService $cashSessionService)
     {
-        if ($invoice->status === 'paid') {
+        $validated = $request->validate([
+            'payment_method' => 'required|in:pix,dinheiro,cartao_credito,cartao_debito,boleto,transferencia,convenio',
+            'installments' => 'nullable|integer|min:1|max:12',
+            'nsu' => 'nullable|string|max:60',
+            'card_brand' => 'nullable|string|max:40',
+        ]);
+
+        $paidNow = DB::transaction(function () use ($invoice, $validated, $cashSessionService) {
+            $locked = Invoice::withoutBranch()->lockForUpdate()->findOrFail($invoice->id);
+            if ($locked->status === 'paid') {
+                return false;
+            }
+
+            $operator = auth()->user();
+            $activeSession = $operator ? $cashSessionService->getActiveSessionForOperator($operator, $locked->branch_id) : null;
+            $remaining = $locked->remainingAmount();
+            $installments = $validated['payment_method'] === 'cartao_credito'
+                ? (int) ($validated['installments'] ?? 1)
+                : 1;
+
+            $payment = \App\Models\InvoicePayment::create([
+                'invoice_id' => $locked->id,
+                'branch_id' => $locked->branch_id,
+                'cash_session_id' => $activeSession?->id,
+                'received_by' => $operator?->id,
+                'method' => $validated['payment_method'],
+                'amount' => $remaining > 0 ? $remaining : (float) $locked->total,
+                'installments' => $installments,
+                'status' => \App\Models\InvoicePayment::STATUS_CONFIRMED,
+                'nsu' => $validated['nsu'] ?? null,
+                'card_brand' => $validated['card_brand'] ?? null,
+                'paid_at' => now(),
+            ]);
+
+            $locked->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+                'payment_method' => $validated['payment_method'],
+                'cash_session_id' => $locked->cash_session_id ?? $activeSession?->id,
+            ]);
+
+            if ($activeSession && $operator) {
+                $cashSessionService->recordSalePayment($activeSession, $locked, $payment, $operator);
+            }
+
+            return true;
+        });
+
+        if (!$paidNow) {
             return redirect()->back()->with('info', 'Esta fatura já está paga.');
         }
 
-        $validated = $request->validate([
-            'payment_method' => 'required|in:pix,dinheiro,cartao_credito,cartao_debito,boleto,transferencia,convenio',
-        ]);
-
-        $invoice->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-            'payment_method' => $validated['payment_method'],
-        ]);
-
-        InvoicePaid::dispatch($invoice);
+        InvoicePaid::dispatch($invoice->fresh());
 
         return redirect()->back()->with('success', 'Pagamento registrado!');
     }

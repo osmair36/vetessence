@@ -32,6 +32,12 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 | 24 | [Odontologia](24-odontologia) | Odontograma, procedimentos, classificação periodontal |
 | 25 | [Zoonoses](25-zoonoses) | Cadastro, notificação compulsória, relatórios epidemiológicos |
 | 26 | [Pacotes Petshop](26-pacotes-petshop) | Pacotes de banho & tosa/hotel, assinaturas, consumo com economia |
+| 27 | [PDV e Controle de Caixa](27-pdv-e-caixa) | Frente de caixa expressa, pagamento misto, turnos de caixa, suprimento, sangria, fechamento e estornos |
+| 28 | [CRM e Conta-Corrente do Tutor](28-crm-e-conta-corrente) | Extrato consolidado, conta-corrente imutável, uso de crédito no PDV, indicadores comerciais, segmentos e contatos CRM |
+| 29 | [Políticas Comerciais e Preços](29-politicas-de-precos) | Motor central único de precificação, tabelas nomeadas, promoções com vigência, grupos de clientes, alçadas de desconto e reajuste em lote |
+| 30 | [Estoque Operacional, Etiquetas e Scanner](30-estoque-etiquetas-scanner) | Scanner operacional USB/câmera/manual, etiquetas 1D Code128 + QR Code (A4 e térmica) com auditoria imutável, inventário físico com aprovação segregada e reposição automatizada |
+| 31 | [Agenda Consolidada, Recursos e Lista de Espera](31-agenda-consolidada-recursos) | Visão simultânea de equipe e salas/equipamentos, travas reais de concorrência, bloqueios de manutenção, encaixes autorizados, lista de espera priorizada e painel operacional |
+| 32 | [Biblioteca Clínica, SOAP e Farmacologia](32-biblioteca-clinica-farmacologia) | Biblioteca clínica com governança editorial/CRMV e revisões imutáveis, modelos SOAP no prontuário, farmacologia/interações em tempo real na prescrição e evolução ponderal com gráfico e alertas |
 
 ---
 
@@ -40,8 +46,11 @@ Guia prático para utilização do Amigo Bicho no dia a dia da clínica.
 - **Prontuários**: Clínico > Prontuários
 - **Vacinas**: Clínico > Vacinas  
 - **Exames**: Clínico > Exames
-- **Agenda**: Agenda > Calendário
+- **Agenda**: Agenda > Calendário · Atendimento > Agenda Consolidada (`/agenda-consolidada`), Salas e Recursos (`/recursos`), Lista de Espera (`/lista-espera`)
 - **Estoque**: Estoque > Produtos
+- **Inventário Físico / Etiquetas / Scanner**: Estoque > Inventário Físico (`/inventario`), Etiquetas (`/etiquetas`), Scanner (`/scanner`)
+- **PDV (Frente de Caixa)**: Financeiro > PDV (`/pdv`)
+- **Caixa / Turnos**: Financeiro > Caixa / Turnos (`/caixa`)
 - **Financeiro**: Financeiro > Contas a Receber
 - **NFSe**: Financeiro > NFSe
 - **NFC-e**: Financeiro > NFC-e
