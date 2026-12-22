@@ -124,6 +124,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pets/{pet}/pdf', 'App\Http\Controllers\PetController@pdf')->name('pets.pdf');
     Route::get('pets/{pet}/photo', 'App\Http\Controllers\PetController@photo')->name('pets.photo');
     Route::post('pets/{pet}/approve-portal', 'App\Http\Controllers\PetController@approvePortal')->name('pets.approve-portal');
+    Route::post('pets/{pet}/deactivate', 'App\Http\Controllers\PetController@deactivate')->name('pets.deactivate');
+    Route::post('pets/{pet}/reactivate', 'App\Http\Controllers\PetController@reactivate')->name('pets.reactivate');
+    Route::post('pets/{pet}/toggle-notifications', 'App\Http\Controllers\PetController@toggleNotifications')->name('pets.toggle-notifications');
 
     // Exames e Resultados em PDF na ficha do Pet (armazenamento privado, rotas autenticadas e autorizadas)
     Route::post('pets/{pet}/exam-results', [\App\Http\Controllers\PetExamResultController::class, 'store'])
@@ -226,6 +229,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('vaccinations/{vaccination}/confirm', 'App\Http\Controllers\VaccinationController@confirmApplication')->name('vaccinations.confirm');
     Route::post('vaccinations/{vaccination}/reschedule', 'App\Http\Controllers\VaccinationController@reschedule')->name('vaccinations.reschedule');
     Route::post('vaccinations/{vaccination}/cancel', 'App\Http\Controllers\VaccinationController@cancelScheduled')->name('vaccinations.cancel');
+    Route::patch('vaccinations/{vaccination}/status', 'App\Http\Controllers\VaccinationController@updateStatus')->name('vaccinations.update-status');
     Route::resource('vaccinations', 'App\Http\Controllers\VaccinationController')->names([
         'index' => 'vaccinations.index',
         'create' => 'vaccinations.create',

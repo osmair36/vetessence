@@ -20,7 +20,7 @@ class WeightTrackingService
     public function recordWeight(array $data, ?User $actor = null): WeightRecord
     {
         $petId = (int) $data['pet_id'];
-        $newWeight = round((float) $data['weight'], 2);
+        $newWeight = round((float) $data['weight'], 3);
         $measurementDate = substr(trim((string) ($data['measurement_date'] ?? today()->toDateString())), 0, 10);
 
         $previous = WeightRecord::where('pet_id', $petId)
@@ -81,7 +81,7 @@ class WeightTrackingService
 
                 [$vKg, $vPct, $alert] = $this->computeVariation($previous?->weight !== null ? (float) $previous->weight : null, $weight);
                 $existing->update([
-                    'weight' => round($weight, 2),
+                    'weight' => round($weight, 3),
                     'variation_kg' => $vKg,
                     'variation_percent' => $vPct,
                     'alert_level' => $alert,
@@ -116,7 +116,7 @@ class WeightTrackingService
             return [null, null, 'normal'];
         }
 
-        $diffKg = round($currentWeight - $previousWeight, 2);
+        $diffKg = round($currentWeight - $previousWeight, 3);
         $diffPct = round(($diffKg / $previousWeight) * 100, 2);
         $absPct = abs($diffPct);
 
@@ -151,7 +151,7 @@ class WeightTrackingService
         if ($alert === 'alert' && $vPct !== null) {
             $direction = $vPct < 0 ? 'redução' : 'aumento';
             $alertMessage = sprintf(
-                'Atenção clínica: variação ponderal relevante (%s de %.1f%% / %+.2f kg desde a última pesagem). Avalie o histórico clínico do paciente.',
+                'Atenção clínica: variação ponderal relevante (%s de %.1f%% / %+.3f kg desde a última pesagem). Avalie o histórico clínico do paciente.',
                 $direction,
                 abs($vPct),
                 $vKg
@@ -159,7 +159,7 @@ class WeightTrackingService
         } elseif ($alert === 'attention' && $vPct !== null) {
             $direction = $vPct < 0 ? 'redução' : 'aumento';
             $alertMessage = sprintf(
-                'Monitoramento ponderal: %s de %.1f%% (%+.2f kg) desde a última medição.',
+                'Monitoramento ponderal: %s de %.1f%% (%+.3f kg) desde a última medição.',
                 $direction,
                 abs($vPct),
                 $vKg

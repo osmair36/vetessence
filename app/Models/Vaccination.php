@@ -30,6 +30,20 @@ class Vaccination extends Model
     public const STATUS_SCHEDULED = 'scheduled';
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const MANUAL_STATUS_REALIZADA = 'realizada';
+    public const MANUAL_STATUS_AVISADO = 'avisado';
+    public const MANUAL_STATUS_ATRASADA = 'atrasada';
+    public const MANUAL_STATUS_PLANEJADA = 'planejada';
+    public const MANUAL_STATUS_CANCELADA = 'cancelada';
+
+    public const MANUAL_STATUS_OPTIONS = [
+        self::MANUAL_STATUS_REALIZADA => 'Realizada',
+        self::MANUAL_STATUS_AVISADO => 'Avisado',
+        self::MANUAL_STATUS_ATRASADA => 'Atrasada',
+        self::MANUAL_STATUS_PLANEJADA => 'Planejada',
+        self::MANUAL_STATUS_CANCELADA => 'Cancelada',
+    ];
+
     public const FOLLOWUP_PENDING = 'pending';
     public const FOLLOWUP_COMPLETED = 'completed';
     public const FOLLOWUP_CANCELLED = 'cancelled';
@@ -46,7 +60,7 @@ class Vaccination extends Model
     protected $fillable = [
         'pet_id', 'record_type', 'parasite_subtype',
         'vaccine', 'active_ingredient', 'batch', 'date', 'scheduled_date', 'next_date',
-        'lot', 'manufacturer', 'laboratory', 'dose', 'status',
+        'lot', 'manufacturer', 'laboratory', 'dose', 'status', 'manual_status',
         'schedule_group_id', 'sequence_number', 'sequence_total', 'interval_days',
         'completed_at', 'cancelled_at', 'cancellation_reason',
         'followup_status', 'completed_by_vaccination_id',
@@ -98,6 +112,8 @@ class Vaccination extends Model
             // Sincroniza followup_status com status e datas previstas
             if ($vaccination->status === self::STATUS_CANCELLED) {
                 $vaccination->followup_status = self::FOLLOWUP_CANCELLED;
+            } elseif (($vaccination->manual_status ?? null) === self::MANUAL_STATUS_ATRASADA) {
+                $vaccination->followup_status = self::FOLLOWUP_PENDING;
             } elseif ($vaccination->status === self::STATUS_SCHEDULED) {
                 if (empty($vaccination->followup_status) || $vaccination->followup_status === self::FOLLOWUP_NONE) {
                     $vaccination->followup_status = self::FOLLOWUP_PENDING;
@@ -194,8 +210,87 @@ class Vaccination extends Model
         return self::PARASITE_SUBTYPES[$this->parasite_subtype] ?? ucfirst((string) $this->parasite_subtype);
     }
 
+    public function getEffectiveManualStatusAttribute(): string
+    {
+        if (!empty($this->manual_status) && array_key_exists($this->manual_status, self::MANUAL_STATUS_OPTIONS)) {
+            return $this->manual_status;
+        }
+
+        $st = $this->status ?? self::STATUS_APPLIED;
+        if ($st === self::STATUS_CANCELLED) {
+            return self::MANUAL_STATUS_CANCELADA;
+        }
+        if ($st === self::STATUS_SCHEDULED) {
+            return $this->is_overdue ? self::MANUAL_STATUS_ATRASADA : self::MANUAL_STATUS_PLANEJADA;
+        }
+
+        return self::MANUAL_STATUS_REALIZADA;
+    }
+
+    public function applyManualStatus(string $manualStatus, ?string $notes = null): void
+    {
+        $manualStatus = strtolower(trim($manualStatus));
+        if (!array_key_exists($manualStatus, self::MANUAL_STATUS_OPTIONS)) {
+            throw new \InvalidArgumentException("Situação manual inválida: {$manualStatus}");
+        }
+
+        $updates = [];
+        if (Schema::hasColumn('vaccinations', 'manual_status')) {
+            $updates['manual_status'] = $manualStatus;
+        }
+
+        switch ($manualStatus) {
+            case self::MANUAL_STATUS_REALIZADA:
+                $updates['status'] = self::STATUS_APPLIED;
+                $updates['date'] = $this->date ?? $this->scheduled_date ?? today();
+                $updates['completed_at'] = $this->completed_at ?? now();
+                $updates['cancelled_at'] = null;
+                $updates['followup_status'] = $this->next_date ? self::FOLLOWUP_PENDING : self::FOLLOWUP_COMPLETED;
+                break;
+
+            case self::MANUAL_STATUS_AVISADO:
+                if ($this->status === self::STATUS_CANCELLED) {
+                    $updates['status'] = $this->date ? self::STATUS_APPLIED : self::STATUS_SCHEDULED;
+                    $updates['cancelled_at'] = null;
+                }
+                $updates['last_contact_at'] = now();
+                $updates['last_contact_notes'] = $notes ?: ($this->last_contact_notes ?: 'Situação ajustada manualmente para Avisado');
+                break;
+
+            case self::MANUAL_STATUS_ATRASADA:
+                if ($this->status === self::STATUS_CANCELLED) {
+                    $updates['status'] = $this->date ? self::STATUS_APPLIED : self::STATUS_SCHEDULED;
+                    $updates['cancelled_at'] = null;
+                }
+                $updates['followup_status'] = self::FOLLOWUP_PENDING;
+                break;
+
+            case self::MANUAL_STATUS_PLANEJADA:
+                $updates['status'] = self::STATUS_SCHEDULED;
+                $updates['scheduled_date'] = $this->scheduled_date ?? $this->next_date ?? $this->date ?? today();
+                $updates['followup_status'] = self::FOLLOWUP_PENDING;
+                $updates['cancelled_at'] = null;
+                break;
+
+            case self::MANUAL_STATUS_CANCELADA:
+                $updates['status'] = self::STATUS_CANCELLED;
+                $updates['followup_status'] = self::FOLLOWUP_CANCELLED;
+                $updates['cancelled_at'] = now();
+                if ($notes) {
+                    $updates['cancellation_reason'] = $notes;
+                }
+                break;
+        }
+
+        $this->update($updates);
+    }
+
     public function getStatusLabelAttribute(): string
     {
+        if (!empty($this->manual_status) && isset(self::MANUAL_STATUS_OPTIONS[$this->manual_status])) {
+            return self::MANUAL_STATUS_OPTIONS[$this->manual_status];
+        }
+
         return match ($this->status ?? self::STATUS_APPLIED) {
             self::STATUS_SCHEDULED => 'Planejada',
             self::STATUS_CANCELLED => 'Cancelada',
@@ -205,6 +300,17 @@ class Vaccination extends Model
 
     public function getStatusBadgeAttribute(): string
     {
+        if (!empty($this->manual_status)) {
+            return match ($this->manual_status) {
+                self::MANUAL_STATUS_REALIZADA => 'success',
+                self::MANUAL_STATUS_AVISADO => 'info',
+                self::MANUAL_STATUS_ATRASADA => 'danger',
+                self::MANUAL_STATUS_PLANEJADA => 'warning',
+                self::MANUAL_STATUS_CANCELADA => 'secondary',
+                default => 'success',
+            };
+        }
+
         return match ($this->status ?? self::STATUS_APPLIED) {
             self::STATUS_SCHEDULED => 'info',
             self::STATUS_CANCELLED => 'secondary',
@@ -237,6 +343,12 @@ class Vaccination extends Model
 
     public function getIsOverdueAttribute(): bool
     {
+        if (($this->manual_status ?? null) === self::MANUAL_STATUS_ATRASADA) {
+            return true;
+        }
+        if (in_array($this->manual_status ?? null, [self::MANUAL_STATUS_CANCELADA], true)) {
+            return false;
+        }
         if ($this->is_cancelled || $this->followup_status === self::FOLLOWUP_COMPLETED) {
             return false;
         }
@@ -252,6 +364,12 @@ class Vaccination extends Model
 
     public function getClassificationAttribute(): string
     {
+        if (($this->manual_status ?? null) === self::MANUAL_STATUS_AVISADO) {
+            return 'notified';
+        }
+        if (($this->manual_status ?? null) === self::MANUAL_STATUS_ATRASADA) {
+            return 'overdue';
+        }
         if ($this->status === self::STATUS_CANCELLED || $this->followup_status === self::FOLLOWUP_CANCELLED) {
             return 'cancelled';
         }
@@ -286,6 +404,7 @@ class Vaccination extends Model
     public function getClassificationLabelAttribute(): string
     {
         return match ($this->classification) {
+            'notified' => 'Avisado',
             'due_today' => 'Vence Hoje',
             'overdue' => 'Em Atraso',
             'next_7_days' => 'Próximos 7 dias',
@@ -300,6 +419,7 @@ class Vaccination extends Model
     public function getClassificationBadgeAttribute(): string
     {
         return match ($this->classification) {
+            'notified' => 'info',
             'due_today' => 'warning',
             'overdue' => 'danger',
             'next_7_days' => 'info',
@@ -345,26 +465,40 @@ class Vaccination extends Model
     {
         $todayStr = now()->toDateString();
         $hasScheduledCol = Schema::hasColumn('vaccinations', 'scheduled_date');
+        $hasManualStatusCol = Schema::hasColumn('vaccinations', 'manual_status');
 
         return $query->where('status', '!=', self::STATUS_CANCELLED)
-            ->where(function ($q) use ($todayStr, $hasScheduledCol) {
-                if ($hasScheduledCol) {
-                    $q->where(function ($sub) use ($todayStr) {
-                        $sub->where('status', self::STATUS_SCHEDULED)
-                            ->whereNotNull('scheduled_date')
-                            ->whereDate('scheduled_date', '<', $todayStr);
-                    })->orWhere(function ($sub) use ($todayStr) {
-                        $sub->where('status', self::STATUS_APPLIED)
-                            ->where('followup_status', self::FOLLOWUP_PENDING)
+            ->where(function ($q) use ($todayStr, $hasScheduledCol, $hasManualStatusCol) {
+                if ($hasManualStatusCol) {
+                    $q->where('manual_status', self::MANUAL_STATUS_ATRASADA);
+                }
+
+                $dateCondition = function ($inner) use ($todayStr, $hasScheduledCol) {
+                    if ($hasScheduledCol) {
+                        $inner->where(function ($sub) use ($todayStr) {
+                            $sub->where('status', self::STATUS_SCHEDULED)
+                                ->whereNotNull('scheduled_date')
+                                ->whereDate('scheduled_date', '<', $todayStr);
+                        })->orWhere(function ($sub) use ($todayStr) {
+                            $sub->where('status', self::STATUS_APPLIED)
+                                ->where('followup_status', self::FOLLOWUP_PENDING)
+                                ->whereNotNull('next_date')
+                                ->whereDate('next_date', '<', $todayStr);
+                        });
+                    } else {
+                        $inner->where('followup_status', self::FOLLOWUP_PENDING)
                             ->whereNotNull('next_date')
                             ->whereDate('next_date', '<', $todayStr);
-                    });
+                    }
+                };
+
+                if ($hasManualStatusCol) {
+                    $q->orWhere($dateCondition);
                 } else {
-                    $q->where('followup_status', self::FOLLOWUP_PENDING)
-                        ->whereNotNull('next_date')
-                        ->whereDate('next_date', '<', $todayStr);
+                    $dateCondition($q);
                 }
-            });
+            })
+            ->whereHas('pet', fn ($q) => $q->notifiable());
     }
 
     public function scopeOpenPending($query)
@@ -390,7 +524,7 @@ class Vaccination extends Model
                     $q->whereNotNull('next_date');
                 }
             })
-            ->whereHas('pet', fn ($q) => $q->where('is_active', true));
+            ->whereHas('pet', fn ($q) => $q->notifiable());
     }
 
     /**

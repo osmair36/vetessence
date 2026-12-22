@@ -37,6 +37,7 @@
                     <select name="status" class="form-control form-control-sm">
                         <option value="">Todas situações</option>
                         <option value="applied" {{ request('status') === 'applied' ? 'selected' : '' }}>Realizadas</option>
+                        <option value="avisado" {{ request('status') === 'avisado' ? 'selected' : '' }}>Avisados</option>
                         <option value="scheduled" {{ request('status') === 'scheduled' ? 'selected' : '' }}>Planejadas (futuras)</option>
                         <option value="overdue" {{ request('status') === 'overdue' ? 'selected' : '' }}>Atrasadas</option>
                         <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Canceladas</option>
@@ -94,13 +95,14 @@
                         <th>Próxima Dose</th>
                         <th>Lote / Lab.</th>
                         <th>Veterinário</th>
-                        <th style="width: 155px;">Ações</th>
+                        <th style="width: 190px;">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($vaccinations as $vac)
                     @php
                         $st = $vac->status ?? 'applied';
+                        $effectiveStatus = $vac->effective_manual_status;
                         $displayDate = $vac->date ?? $vac->scheduled_date;
                     @endphp
                     <tr>
@@ -130,18 +132,19 @@
                             @endif
                         </td>
                         <td class="align-middle">
-                            @if($st === 'scheduled')
-                                <span class="badge badge-{{ $vac->is_overdue ? 'danger' : 'info' }}">
-                                    {{ $vac->is_overdue ? 'Planejada (Atrasada)' : 'Planejada' }}
-                                </span>
-                            @elseif($st === 'cancelled')
-                                <span class="badge badge-secondary">Cancelada</span>
-                            @else
-                                <span class="badge badge-success">Realizada</span>
-                                @if($vac->is_overdue)
-                                    <br><span class="badge badge-danger mt-1">Reforço Atrasado</span>
-                                @endif
+                            <span class="badge badge-{{ $vac->status_badge }}">{{ $vac->status_label }}</span>
+                            @if($vac->is_overdue && $effectiveStatus !== 'atrasada')
+                                <br><span class="badge badge-danger mt-1">Reforço Atrasado</span>
                             @endif
+                            <form action="{{ route('vaccinations.update-status', $vac) }}" method="POST" class="mt-1">
+                                @csrf
+                                @method('PATCH')
+                                <select name="manual_status" class="form-control form-control-sm py-0 px-1" style="height: 24px; font-size: 11px; min-width: 96px;" onchange="this.form.submit()" aria-label="Alterar situação">
+                                    @foreach(\App\Models\Vaccination::MANUAL_STATUS_OPTIONS as $stKey => $stLabel)
+                                        <option value="{{ $stKey }}" {{ $effectiveStatus === $stKey ? 'selected' : '' }}>{{ $stLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
                         </td>
                         <td class="align-middle" data-order="{{ $displayDate ? $displayDate->format('Y-m-d') : '' }}">
                             @if($vac->date)
@@ -183,6 +186,13 @@
                             <a href="{{ route('vaccinations.edit', $vac) }}" class="btn btn-action btn-primary" title="Editar">
                                 <i class="fas fa-edit"></i>
                             </a>
+                            <form action="{{ route('vaccinations.destroy', $vac) }}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que deseja excluir este registro de {{ addslashes($vac->vaccine) }}? Esta ação não pode ser desfeita.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                     @endforeach

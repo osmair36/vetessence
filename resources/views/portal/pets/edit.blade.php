@@ -127,7 +127,7 @@
             @if($isPending)
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1" for="weight">Peso aproximado (kg)</label>
-                    <input id="weight" type="number" step="0.01" min="0.05" max="150" name="weight" value="{{ old('weight', $pet->weight) }}"
+                    <input id="weight" type="number" step="0.001" min="0.001" max="150" name="weight" value="{{ old('weight', $pet->weight !== null ? number_format((float) $pet->weight, 3, '.', '') : '') }}" placeholder="Ex: 0,250"
                            class="w-full rounded-xl border border-gray-300 px-4 py-2.5 min-h-[44px] text-sm">
                 </div>
 

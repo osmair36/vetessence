@@ -36,10 +36,36 @@
                         <i class="fas fa-user-check mr-1"></i> Notificado Manualmente
                     </button>
                     <a href="{{ $editUrl }}" class="btn btn-primary btn-sm mr-1"><i class="fas fa-edit"></i> Editar</a>
+                    <form action="{{ route('vaccinations.destroy', $vaccination) }}" method="POST" class="d-inline mr-1" onsubmit="return confirm('Tem certeza que deseja excluir este registro de {{ addslashes($vaccination->vaccine) }}? Esta ação não pode ser desfeita.')">
+                        @csrf
+                        @method('DELETE')
+                        <input type="hidden" name="return_to" value="{{ $resolvedReturnTo }}">
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Excluir</button>
+                    </form>
                     <a href="{{ $backUrl }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> {{ $resolvedReturnTo === 'pet' ? 'Voltar à Ficha' : 'Voltar' }}</a>
                 </div>
             </div>
             <div class="card-body">
+                {{-- Ajuste manual rápido de situação/status --}}
+                <div class="p-2 mb-3 rounded border bg-light d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
+                    <div class="small">
+                        <strong><i class="fas fa-exchange-alt text-primary mr-1"></i> Situação atual:</strong>
+                        <span class="badge badge-{{ $vaccination->status_badge }} ml-1">{{ $vaccination->status_label }}</span>
+                    </div>
+                    <form action="{{ route('vaccinations.update-status', $vaccination) }}" method="POST" class="form-inline" style="gap: 6px;">
+                        @csrf
+                        @method('PATCH')
+                        <label for="quick_manual_status" class="small text-muted mb-0 mr-1">Alterar situação:</label>
+                        <select name="manual_status" id="quick_manual_status" class="form-control form-control-sm">
+                            @foreach(\App\Models\Vaccination::MANUAL_STATUS_OPTIONS as $stKey => $stLabel)
+                                <option value="{{ $stKey }}" {{ $vaccination->effective_manual_status === $stKey ? 'selected' : '' }}>{{ $stLabel }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                            <i class="fas fa-check mr-1"></i> Salvar Situação
+                        </button>
+                    </form>
+                </div>
                 <div class="row">
                     <div class="col-md-3">
                         <small class="text-muted text-uppercase">Animal</small>

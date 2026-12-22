@@ -66,7 +66,7 @@
             'species' => $p->species_label,
             'breed' => $p->breed ?: 'SRD',
             'age' => $p->age ?: '-',
-            'weight' => $p->weight ? number_format((float) $p->weight, 2, ',', '.') . ' kg' : '-',
+            'weight' => $p->weight ? number_format((float) $p->weight, 3, ',', '.') . ' kg' : '-',
             'tutor' => $t?->name ?? 'Sem tutor vinculado',
             'tutor_cpf' => $t?->cpf ?: ($t?->rg ?: '-'),
             'tutor_phone' => $t?->phone ?: '-',

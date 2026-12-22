@@ -29,6 +29,12 @@ class PetController extends Controller
             $query->where('species', $request->species);
         }
 
+        if ($request->input('status') === 'active') {
+            $query->where('is_active', true);
+        } elseif ($request->input('status') === 'inactive') {
+            $query->where('is_active', false);
+        }
+
         if ($request->portal_review_status === Pet::PORTAL_REVIEW_PENDING) {
             $query->where('portal_review_status', Pet::PORTAL_REVIEW_PENDING);
         }
@@ -49,13 +55,17 @@ class PetController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->filled('weight') && is_string($request->input('weight'))) {
+            $request->merge(['weight' => str_replace(',', '.', trim($request->input('weight')))]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'species' => 'required|in:' . implode(',', array_keys(config('species'))),
             'breed' => 'nullable|string|max:100',
             'gender' => 'required|in:male,female',
             'birth_date' => 'nullable|date',
-            'weight' => 'nullable|numeric|min:0',
+            'weight' => 'nullable|numeric|min:0|max:999.999',
             'color' => 'nullable|string|max:50',
             'microchip' => 'nullable|string|max:50',
             'size' => 'nullable|in:small,medium,large,giant',
@@ -102,6 +112,7 @@ class PetController extends Controller
             'exams.examResult.currentAttachments.uploader',
             'healthCertificates' => fn($q) => $q->with('issuerVet')->orderByDesc('issue_date')->orderByDesc('id'),
             'weightRecords',
+            'deathRecords',
         ]);
 
         // Consulta filtrável, ordenável e paginada dos resultados/anexos de exames do paciente
@@ -216,13 +227,17 @@ class PetController extends Controller
 
     public function update(Request $request, Pet $pet)
     {
+        if ($request->filled('weight') && is_string($request->input('weight'))) {
+            $request->merge(['weight' => str_replace(',', '.', trim($request->input('weight')))]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'species' => 'required|in:' . implode(',', array_keys(config('species'))),
             'breed' => 'nullable|string|max:100',
             'gender' => 'required|in:male,female',
             'birth_date' => 'nullable|date',
-            'weight' => 'nullable|numeric|min:0',
+            'weight' => 'nullable|numeric|min:0|max:999.999',
             'color' => 'nullable|string|max:50',
             'microchip' => 'nullable|string|max:50',
             'size' => 'nullable|in:small,medium,large,giant',
@@ -274,5 +289,60 @@ class PetController extends Controller
         $portalPetService->approveByStaff($pet, auth()->user());
 
         return back()->with('success', 'Cadastro do pet "' . $pet->name . '" validado com sucesso!');
+    }
+
+    public function deactivate(Request $request, Pet $pet)
+    {
+        $validated = $request->validate([
+            'inactivation_reason' => 'required|in:' . implode(',', array_keys(Pet::INACTIVATION_REASONS)),
+            'inactivation_notes' => 'nullable|string|max:1000',
+            'disable_notifications' => 'nullable|boolean',
+            'death_date' => 'nullable|date',
+            'death_cause' => 'nullable|string|max:255',
+        ]);
+
+        $disableNotifications = $request->boolean('disable_notifications', true);
+        $reason = $validated['inactivation_reason'];
+        $notes = $validated['inactivation_notes'] ?? null;
+
+        DB::transaction(function () use ($pet, $reason, $notes, $disableNotifications, $validated) {
+            $pet->deactivate($reason, $notes, $disableNotifications);
+
+            if ($reason === 'falecimento' && \Illuminate\Support\Facades\Schema::hasTable('pet_death_records')) {
+                $alreadyHasDeathRecord = \App\Models\PetDeathRecord::where('pet_id', $pet->id)->exists();
+                if (!$alreadyHasDeathRecord) {
+                    \App\Models\PetDeathRecord::create([
+                        'pet_id' => $pet->id,
+                        'death_date' => $validated['death_date'] ?? today()->toDateString(),
+                        'cause' => $validated['death_cause'] ?? null,
+                        'notes' => $notes,
+                        'registered_by' => auth()->id(),
+                    ]);
+                }
+            }
+        });
+
+        return redirect()->route('pets.show', $pet)
+            ->with('success', 'Baixa realizada na ficha de "' . $pet->name . '". Todos os avisos e lembretes futuros deste animal foram desativados.');
+    }
+
+    public function reactivate(Pet $pet)
+    {
+        $pet->reactivate();
+
+        return redirect()->route('pets.show', $pet)
+            ->with('success', 'Ficha de "' . $pet->name . '" reativada com sucesso.');
+    }
+
+    public function toggleNotifications(Pet $pet)
+    {
+        $newValue = !(bool) ($pet->notifications_disabled ?? false);
+        $pet->update(['notifications_disabled' => $newValue]);
+
+        $msg = $newValue
+            ? 'Notificações e lembretes futuros desativados para "' . $pet->name . '".'
+            : 'Notificações e lembretes reativados para "' . $pet->name . '".';
+
+        return back()->with('success', $msg);
     }
 }

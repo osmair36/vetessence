@@ -14,7 +14,7 @@
             'breed' => $pet->breed ?: 'SRD',
             'gender' => match(strtolower((string) ($pet->gender ?? ''))) { 'male', 'm', 'macho' => 'Macho', 'female', 'f', 'femea', 'fêmea' => 'Fêmea', default => 'Não informado' },
             'age' => $pet->age ?: 'Não informada',
-            'weight' => $pet->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-',
+            'weight' => $pet->weight ? number_format((float) $pet->weight, 3, ',', '.') . ' kg' : '-',
             'tutor_name' => $tutor?->name ?? 'Sem tutor vinculado',
             'tutor_phone' => $tutor?->phone ?? '-',
             'tutor_cpf' => $tutor?->cpf ?? '-',

@@ -19,7 +19,8 @@ class ProcessBirthdayCampaigns extends Command
             ->where('is_active', true)
             ->first();
 
-        $pets = Pet::whereMonth('birth_date', now()->month)
+        $pets = Pet::notifiable()
+            ->whereMonth('birth_date', now()->month)
             ->whereDay('birth_date', now()->day)
             ->with('tutors')
             ->get();

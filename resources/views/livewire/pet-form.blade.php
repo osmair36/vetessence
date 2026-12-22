@@ -192,7 +192,9 @@
             <div class="col-md-6">
                 <div class="form-group">
                     <label>Peso (kg)</label>
-                    <input type="number" wire:model="weight" step="0.01" class="form-control">
+                    <input type="number" wire:model="weight" step="0.001" min="0" placeholder="Ex: 0,250" class="form-control @error('weight') is-invalid @enderror">
+                    <small class="form-text text-muted">Use até 3 casas decimais (ex.: 0,250 kg para 250 gramas).</small>
+                    @error('weight') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>
         </div>

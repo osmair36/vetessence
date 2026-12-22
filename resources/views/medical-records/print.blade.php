@@ -14,7 +14,7 @@
                 <td style="width: 25%;"><span class="info-label">Paciente:</span> <br><strong style="font-size: 13px;">{{ $record->pet->name ?? '-' }}</strong></td>
                 <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ $record->pet?->species_label ?? '-' }} / {{ $record->pet->breed ?? 'SRD' }}</td>
                 <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $record->pet?->gender_label ?? '-' }} | {{ $record->pet->age ?? '-' }}</td>
-                <td style="width: 25%;"><span class="info-label">Peso:</span> <br>{{ $record->pet->weight ? number_format($record->pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Peso:</span> <br>{{ $record->pet->weight ? number_format((float) $record->pet->weight, 3, ',', '.') . ' kg' : '-' }}</td>
             </tr>
             <tr>
                 <td colspan="2" style="padding-top: 8px;">

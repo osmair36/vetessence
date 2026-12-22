@@ -11,7 +11,7 @@
             <strong>{{ $pet->name }}</strong> —
             {{ $pet->species_label }} {{ $pet->breed ?? '' }} {{ $pet->gender ? '(' . $pet->gender_label . ')' : '' }}
             @if($pet->age) | {{ $pet->age }} @endif
-            @if($pet->weight) | {{ $pet->weight }} kg @endif
+            @if($pet->weight !== null) | {{ number_format((float) $pet->weight, 3, ',', '.') }} kg @endif
         </div>
     </div>
 

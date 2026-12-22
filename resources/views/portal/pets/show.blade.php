@@ -96,7 +96,7 @@
         <div>
             <span class="text-[#5C6760] block text-xs uppercase tracking-wide">Peso mais recente</span>
             <p class="font-semibold text-gray-800 text-base mt-0.5">
-                {{ $pet->latest_weight !== null ? number_format($pet->latest_weight, 2, ',', '.') . ' kg' : '-' }}
+                {{ $pet->latest_weight !== null ? number_format($pet->latest_weight, 3, ',', '.') . ' kg' : '-' }}
             </p>
         </div>
         <div>

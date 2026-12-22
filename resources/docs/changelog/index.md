@@ -2,6 +2,14 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.35.0] — 2026-12-22
+
+### Baixa/Inativação de Ficha de Pet, Controle Manual de Vacinas, Peso em 3 Casas Decimais e Receituário sem QR Code
+- **Baixa / Inativação da ficha do animal e silenciamento de avisos futuros:** adicionados campos `notifications_disabled`, `inactivated_at`, `inactivation_reason` e `inactivation_notes` em `pets`, fluxo **Dar Baixa / Inativar Ficha** diretamente na ficha do pet (`pets/show` com suporte a motivo *Falecimento / Óbito* criando `PetDeathRecord` automaticamente, *Transferência*, *Doação* e *Outro*, além de reativação e botão independente para silenciar/reativar avisos). Ao dar baixa ou registrar óbito, todos os lembretes pendentes do animal são cancelados automaticamente e consultas futuras de vacinas, vermífugos, antiparasitários, aniversários e banho/tosa ignoram o animal.
+- **Vacinas, vermífugos e antiparasitários — Editar e Excluir:** incluídos botões claros de **Editar** e **Excluir** (com confirmação e limpeza transacional dos lembretes associados) na listagem (`vaccinations/index`), detalhes (`vaccinations/show`), ficha do animal (`pets/show`) e Central de Lembretes (`vaccination-center/index`).
+- **Ajuste manual da situação (status) da vacina:** adicionada coluna `manual_status` em `vaccinations` e rota rápida `PATCH /vaccinations/{vaccination}/status` permitindo selecionar manualmente entre **Realizada**, **Avisado**, **Atrasada**, **Planejada** e **Cancelada** diretamente nas telas de listagem, edição, detalhes, ficha do pet e Central de Lembretes.
+- **Peso do animal com 3 casas decimais (`0,250 kg`):** ampliadas colunas `pets.weight`, `weight_records.weight` e `weight_records.variation_kg` para `DECIMAL(8,3)`, casts `decimal:3`, normalização de vírgula brasileira (`0,250`), campos com `step="0.001"` e exibição padronizada em 3 casas decimais em toda a aplicação (ficha do pet, controle de peso, prontuários, receituário, impressões e Portal do Tutor).
+- **Remoção do QR Code do receituário:** removido o bloco de QR Code e "Verificação digital" de `resources/views/prescriptions/print.blade.php`, centralizando a assinatura do médico veterinário.
 ## [v1.34.4] — 2026-12-22
 
 ### Correção do Instalador Windows em Atualizações Sobre Versões Anteriores

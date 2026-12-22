@@ -137,9 +137,19 @@ class VaccinationNotificationCenterService
 
             $effExpr = $this->effectiveDueDateSql('v');
 
-            $vacCounts = DB::table('vaccinations as v')
+            $hasNotifCol = \Illuminate\Support\Facades\Schema::hasColumn('pets', 'notifications_disabled');
+
+            $vacCountsQuery = DB::table('vaccinations as v')
                 ->join('pets as p', 'p.id', '=', 'v.pet_id')
-                ->where('p.is_active', true)
+                ->where('p.is_active', true);
+
+            if ($hasNotifCol) {
+                $vacCountsQuery->where(function ($q) {
+                    $q->where('p.notifications_disabled', false)->orWhereNull('p.notifications_disabled');
+                });
+            }
+
+            $vacCounts = $vacCountsQuery
                 ->where('v.followup_status', Vaccination::FOLLOWUP_PENDING)
                 ->where(function ($q) {
                     $q->whereNull('v.status')->orWhere('v.status', '!=', Vaccination::STATUS_CANCELLED);
@@ -167,23 +177,29 @@ class VaccinationNotificationCenterService
                 ")
                 ->first();
 
-            // Aniversariantes (Pets ativos com birth_date)
+            // Aniversariantes (Pets ativos e com notificações habilitadas)
             $todayMd = Carbon::today()->format('m-d');
             $todayMonth = Carbon::today()->format('m');
             $mdExpr = $this->monthDaySql('birth_date');
             $mExpr = $this->monthSql('birth_date');
 
-            $birthdaysToday = (int) DB::table('pets')
+            $birthdaysTodayQuery = DB::table('pets')
                 ->where('is_active', true)
                 ->whereNotNull('birth_date')
-                ->whereRaw("{$mdExpr} = ?", [$todayMd])
-                ->count();
+                ->whereRaw("{$mdExpr} = ?", [$todayMd]);
+            if ($hasNotifCol) {
+                $birthdaysTodayQuery->where(fn ($q) => $q->where('notifications_disabled', false)->orWhereNull('notifications_disabled'));
+            }
+            $birthdaysToday = (int) $birthdaysTodayQuery->count();
 
-            $birthdaysMonth = (int) DB::table('pets')
+            $birthdaysMonthQuery = DB::table('pets')
                 ->where('is_active', true)
                 ->whereNotNull('birth_date')
-                ->whereRaw("{$mExpr} = ?", [$todayMonth])
-                ->count();
+                ->whereRaw("{$mExpr} = ?", [$todayMonth]);
+            if ($hasNotifCol) {
+                $birthdaysMonthQuery->where(fn ($q) => $q->where('notifications_disabled', false)->orWhereNull('notifications_disabled'));
+            }
+            $birthdaysMonth = (int) $birthdaysMonthQuery->count();
 
             // Agendamentos de Banho e Tosa (type = 'grooming', nao cancelados)
             $groomingCounts = DB::table('appointments')
@@ -256,7 +272,7 @@ class VaccinationNotificationCenterService
         $mdExpr = $this->monthDaySql('birth_date');
 
         return Pet::with(['tutors'])
-            ->where('is_active', true)
+            ->notifiable()
             ->whereNotNull('birth_date')
             ->whereRaw("{$mdExpr} = ?", [$todayMd])
             ->orderBy('name')
@@ -274,7 +290,7 @@ class VaccinationNotificationCenterService
         $mExpr = $this->monthSql('birth_date');
 
         $query = Pet::with(['tutors'])
-            ->where('is_active', true)
+            ->notifiable()
             ->whereNotNull('birth_date');
 
         if ($bucket === 'month') {
@@ -1007,7 +1023,7 @@ class VaccinationNotificationCenterService
             $mdExpr = $this->monthDaySql('birth_date');
 
             $birthdayPets = Pet::with(['tutors'])
-                ->where('is_active', true)
+                ->notifiable()
                 ->whereNotNull('birth_date')
                 ->whereRaw("{$mdExpr} = ?", [$todayMd])
                 ->get();
@@ -1025,6 +1041,7 @@ class VaccinationNotificationCenterService
                     ->where('type', 'grooming')
                     ->whereDate('date', $targetTomorrow)
                     ->whereNotIn('status', ['cancelled', 'completed', 'delivered'])
+                    ->whereHas('pet', fn ($q) => $q->notifiable())
                     ->get();
 
                 $summary['checked_grooming_1_day'] = $groomingTomorrow->count();
@@ -1038,6 +1055,7 @@ class VaccinationNotificationCenterService
                     ->where('type', 'grooming')
                     ->whereDate('date', $todayStr)
                     ->whereNotIn('status', ['cancelled', 'completed', 'delivered'])
+                    ->whereHas('pet', fn ($q) => $q->notifiable())
                     ->get();
 
                 $summary['checked_grooming_today'] = $groomingToday->count();
@@ -1323,6 +1341,17 @@ class VaccinationNotificationCenterService
 
             $category = $reminder->category ?: VaccinationReminder::CATEGORY_VACCINATION;
             $tutor = $reminder->tutor;
+            $resolvedPet = $reminder->pet ?? $reminder->vaccination?->pet ?? $reminder->appointment?->pet;
+
+            if (!$resolvedPet || !$resolvedPet->canReceiveNotifications()) {
+                $reminder->update([
+                    'status' => VaccinationReminder::STATUS_CANCELLED,
+                    'cancelled_at' => now(),
+                    'cancelled_reason' => 'Animal inativado ou com notificações desativadas antes do envio',
+                ]);
+                $result['cancelled']++;
+                continue;
+            }
 
             // Revalida integridade conforme a categoria do lembrete
             if ($category === VaccinationReminder::CATEGORY_VACCINATION) {

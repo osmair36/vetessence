@@ -11,6 +11,13 @@ class UpdatePortalPetRequest extends FormRequest
         return auth('tutor')->check();
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('weight') && is_string($this->input('weight'))) {
+            $this->merge(['weight' => str_replace(',', '.', trim($this->input('weight')))]);
+        }
+    }
+
     public function rules(): array
     {
         $speciesKeys = implode(',', array_keys((array) config('species', [])));
@@ -25,7 +32,7 @@ class UpdatePortalPetRequest extends FormRequest
             'color' => ['nullable', 'string', 'max:50'],
             'coat' => ['nullable', 'string', 'max:50'],
             'size' => ['nullable', 'in:mini,small,medium,large,giant'],
-            'weight' => ['nullable', 'numeric', 'min:0.05', 'max:150'],
+            'weight' => ['nullable', 'numeric', 'min:0.001', 'max:150'],
             'is_neutered' => ['nullable', 'boolean'],
             'microchip_number' => ['nullable', 'string', 'max:50'],
             'portal_notes' => ['nullable', 'string', 'max:1000'],

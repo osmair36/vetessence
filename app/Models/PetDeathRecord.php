@@ -22,6 +22,16 @@ class PetDeathRecord extends Model
         'cremation_pickup_date' => 'date',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(function (PetDeathRecord $record) {
+            $pet = $record->pet;
+            if ($pet && ($pet->is_active || !($pet->notifications_disabled ?? false))) {
+                $pet->deactivate('falecimento', $record->cause ?: $record->notes, true);
+            }
+        });
+    }
+
     public function pet(): BelongsTo
     {
         return $this->belongsTo(Pet::class);

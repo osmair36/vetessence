@@ -14,7 +14,7 @@
                 <td style="width: 25%;"><span class="info-label">Paciente:</span> <br><strong style="font-size: 13px;">{{ $hospitalization->pet->name ?? '-' }}</strong></td>
                 <td style="width: 25%;"><span class="info-label">Espécie / Raça:</span> <br>{{ ucfirst($hospitalization->pet->species ?? '-') }} / {{ $hospitalization->pet->breed ?? 'SRD' }}</td>
                 <td style="width: 25%;"><span class="info-label">Sexo / Idade:</span> <br>{{ $hospitalization->pet->gender === 'male' ? 'Macho' : 'Fêmea' }} | {{ $hospitalization->pet->age ?? '-' }}</td>
-                <td style="width: 25%;"><span class="info-label">Peso Admissão:</span> <br>{{ $hospitalization->pet->weight ? number_format($hospitalization->pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
+                <td style="width: 25%;"><span class="info-label">Peso Admissão:</span> <br>{{ $hospitalization->pet->weight ? number_format((float) $hospitalization->pet->weight, 3, ',', '.') . ' kg' : '-' }}</td>
             </tr>
             <tr>
                 <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor:</span> <br><strong>{{ $hospitalization->tutor->name ?? $hospitalization->pet->tutors->pluck('name')->join(', ') ?: '-' }}</strong></td>

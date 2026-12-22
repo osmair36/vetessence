@@ -31,7 +31,7 @@
                     @endif
 
                     <div class="row">
-                        <div class="col-md-5">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label for="vac_record_type">Classificação do Registro *</label>
                                 <select name="record_type" id="vac_record_type" required class="form-control @error('record_type') is-invalid @enderror">
@@ -43,7 +43,21 @@
                                 @error('record_type')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
                             </div>
                         </div>
-                        <div class="col-md-7">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="vac_manual_status">Situação (Status)</label>
+                                @php
+                                    $selectedManualStatus = old('manual_status', $vaccination->effective_manual_status);
+                                @endphp
+                                <select name="manual_status" id="vac_manual_status" class="form-control @error('manual_status') is-invalid @enderror">
+                                    @foreach(\App\Models\Vaccination::MANUAL_STATUS_OPTIONS as $stKey => $stLabel)
+                                        <option value="{{ $stKey }}" {{ $selectedManualStatus === $stKey ? 'selected' : '' }}>{{ $stLabel }}</option>
+                                    @endforeach
+                                </select>
+                                @error('manual_status')<span class="invalid-feedback d-block">{{ $message }}</span>@enderror
+                            </div>
+                        </div>
+                        <div class="col-md-5">
                             <div class="form-group">
                                 <label for="vac_product_id">Produto Cadastrado (opcional)</label>
                                 <select name="product_id" id="vac_product_id" class="form-control tom-select" data-max-options="150" data-placeholder="— Sem produto vinculado —">
@@ -173,15 +187,25 @@
                         <textarea name="notes" id="vac_notes" rows="2" class="wysiwyg form-control">{!! old('notes', $vaccination->notes) !!}</textarea>
                     </div>
                 </div>
-                <div class="card-footer d-flex justify-content-between">
-                    <a href="{{ $cancelUrl }}" class="btn btn-secondary">
-                        <i class="fas fa-arrow-left mr-1"></i> {{ $resolvedReturnTo === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}
-                    </a>
+                <div class="card-footer d-flex justify-content-between align-items-center flex-wrap">
+                    <div>
+                        <a href="{{ $cancelUrl }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left mr-1"></i> {{ $resolvedReturnTo === 'pet' ? 'Voltar à Ficha' : 'Cancelar' }}
+                        </a>
+                        <button type="button" class="btn btn-outline-danger ml-2" onclick="if(confirm('Tem certeza que deseja excluir este registro de {{ addslashes($vaccination->vaccine) }}? Esta ação não pode ser desfeita.')) { document.getElementById('deleteVaccinationForm').submit(); }">
+                            <i class="fas fa-trash mr-1"></i> Excluir
+                        </button>
+                    </div>
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-save mr-1"></i> {{ $resolvedReturnTo === 'pet' ? 'Salvar e voltar à ficha' : 'Salvar Alterações' }}
                     </button>
                 </div>
             </div>
+        </form>
+        <form id="deleteVaccinationForm" action="{{ route('vaccinations.destroy', $vaccination) }}" method="POST" class="d-none">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="return_to" value="{{ $resolvedReturnTo }}">
         </form>
     </div>
 </div>

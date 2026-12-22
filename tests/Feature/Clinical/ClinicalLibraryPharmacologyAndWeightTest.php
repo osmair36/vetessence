@@ -373,7 +373,7 @@ class ClinicalLibraryPharmacologyAndWeightTest extends TestCase
                 'context' => 'triagem',
             ])
             ->assertCreated()
-            ->assertJsonPath('record.variation_kg', '-3.00')
+            ->assertJsonPath('record.variation_kg', '-3.000')
             ->assertJsonPath('record.variation_percent', '-15.00')
             ->assertJsonPath('record.alert_level', 'alert');
 

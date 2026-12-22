@@ -70,15 +70,6 @@
             '2ª VIA — ORIENTAÇÃO AO TUTOR / PACIENTE',
         ]
         : [null];
-
-    $qrSvg = null;
-    if (!empty($prescription->verification_hash) && class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
-        try {
-            $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(68)->generate($prescription->verify_url);
-        } catch (\Throwable $e) {
-            $qrSvg = null;
-        }
-    }
 @endphp
 
 <style>
@@ -198,7 +189,7 @@
                     <td style="width: 30%;"><span class="info-label">Paciente:</span><br><strong style="font-size: 13px;">{{ $petName }}</strong></td>
                     <td style="width: 28%;"><span class="info-label">Espécie / Raça:</span><br>{{ $petSpecies }} / {{ $petBreed }}</td>
                     <td style="width: 22%;"><span class="info-label">Idade:</span><br>{{ $petAge }}</td>
-                    <td style="width: 20%;"><span class="info-label">Peso:</span><br>{{ $petWeight ? number_format((float) $petWeight, 2, ',', '.') . ' kg' : '-' }}</td>
+                    <td style="width: 20%;"><span class="info-label">Peso:</span><br>{{ $petWeight ? number_format((float) $petWeight, 3, ',', '.') . ' kg' : '-' }}</td>
                 </tr>
                 <tr>
                     <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor / Proprietário:</span><br><strong>{{ $tutorName }}</strong></td>
@@ -276,29 +267,14 @@
     </table>
     @endif
 
-    <div class="signature-area" style="margin-top: 95px;">
-        <table style="width: 100%; border: none;">
-            <tr>
-                <td style="width: 22%; vertical-align: bottom; text-align: left;">
-                    @if($qrSvg)
-                        <div style="display: inline-block; text-align: center;">
-                            {!! $qrSvg !!}
-                            <div style="font-size: 8px; color: #555; margin-top: 2px;">Verificação digital</div>
-                        </div>
-                    @endif
-                </td>
-                <td style="width: 56%; text-align: center; vertical-align: bottom;">
-                    <div class="signature-line" style="width: 280px; margin: 0 auto 6px;"></div>
-                    <div class="signature-name">{{ $vet?->name ?? 'Médico(a) Veterinário(a)' }}</div>
-                    <div class="signature-sub">
-                        Médico(a) Veterinário(a)
-                        @if($vetCrmv) — {{ $vetCrmv }} @endif
-                    </div>
-                    <div class="signature-sub">{{ branding_clinic_name() }}</div>
-                </td>
-                <td style="width: 22%;"></td>
-            </tr>
-        </table>
+    <div class="signature-area" style="margin-top: 95px; text-align: center;">
+        <div class="signature-line" style="width: 280px; margin: 0 auto 6px;"></div>
+        <div class="signature-name">{{ $vet?->name ?? 'Médico(a) Veterinário(a)' }}</div>
+        <div class="signature-sub">
+            Médico(a) Veterinário(a)
+            @if($vetCrmv) — {{ $vetCrmv }} @endif
+        </div>
+        <div class="signature-sub">{{ branding_clinic_name() }}</div>
     </div>
     <div style="text-align: center; font-size: 8.5px; color: #777; margin-top: 10px;">
         Documento sujeito à assinatura e carimbo do profissional responsável.

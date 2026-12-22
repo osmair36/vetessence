@@ -14,7 +14,8 @@
             <div class="col-md-6">
                 <div class="form-group">
                     <label>Peso (kg) *</label>
-                    <input type="number" wire:model="weight" class="form-control @error('weight') is-invalid @enderror" step="0.01" min="0" required>
+                    <input type="number" wire:model="weight" class="form-control @error('weight') is-invalid @enderror" step="0.001" min="0.001" placeholder="Ex: 0,250" required>
+                    <small class="form-text text-muted">Ex.: 0,250 para 250 gramas.</small>
                     @error('weight') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
             </div>

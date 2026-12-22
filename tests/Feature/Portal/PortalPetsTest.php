@@ -70,7 +70,7 @@ class PortalPetsTest extends TestCase
             ->assertSee('Thor')
             ->assertSee('Canino')
             ->assertSee('Macho')
-            ->assertSee('14,50 kg')
+            ->assertSee('14,500 kg')
             ->assertDontSee('Luna Secreta');
     }
 

@@ -48,6 +48,7 @@ class PetForm extends Component
             'tutor_id' => 'required|exists:tutors,id',
             'species' => 'required|in:' . implode(',', array_keys(config('species'))),
             'gender' => 'required|in:male,female',
+            'weight' => 'nullable|numeric|min:0|max:999.999',
         ];
     }
 
@@ -76,7 +77,7 @@ class PetForm extends Component
         $this->breed_default_id = (string) ($pet->breed_default_id ?? '');
         $this->gender = $pet->gender;
         $this->birth_date = $pet->birth_date ? $pet->birth_date->format('Y-m-d') : '';
-        $this->weight = (string) ($pet->weight ?? '');
+        $this->weight = $pet->weight !== null ? number_format((float) $pet->weight, 3, '.', '') : '';
         $this->color = $pet->color ?? '';
         $this->microchip = $pet->microchip ?? '';
         $this->microchip_date = $pet->microchip_date ? $pet->microchip_date->format('Y-m-d') : '';
@@ -206,6 +207,11 @@ class PetForm extends Component
 
     public function save()
     {
+        if (is_string($this->weight)) {
+            $trimmedWeight = trim($this->weight);
+            $this->weight = $trimmedWeight !== '' ? str_replace(',', '.', $trimmedWeight) : '';
+        }
+
         $this->validate();
 
         $data = [
@@ -217,7 +223,7 @@ class PetForm extends Component
             'is_neutered' => (bool) $this->is_neutered,
             'is_aggressive' => (bool) $this->is_aggressive,
             'birth_date' => $this->birth_date ?: null,
-            'weight' => $this->weight ?: null,
+            'weight' => ($this->weight !== '' && $this->weight !== null) ? round((float) $this->weight, 3) : null,
             'color' => $this->color ?: null,
             'microchip' => $this->microchip ?: null,
             'microchip_date' => $this->microchip_date ?: null,
@@ -227,7 +233,6 @@ class PetForm extends Component
             'notes' => $this->notes ?: null,
             'pathologies' => $this->pathologies ?: null,
             'surgical_history' => $this->surgical_history ?: null,
-            'is_active' => true,
         ];
 
         if ($this->petId) {
@@ -238,6 +243,7 @@ class PetForm extends Component
             }
             PetTutor::where('pet_id', $this->petId)->where('is_primary', true)->update(['tutor_id' => $this->tutor_id]);
         } else {
+            $data['is_active'] = true;
             $pet = Pet::create($data);
             if ($this->photo) {
                 $pet->savePhoto($this->photo, 'pets');

@@ -26,7 +26,7 @@
                 <td style="padding-top: 8px;"><span class="info-label">Idade / Nasc.:</span> <br>{{ $pet->age ?? '-' }} @if($pet->birth_date) ({{ $pet->birth_date->format('d/m/Y') }}) @endif</td>
                 <td style="padding-top: 8px;"><span class="info-label">Pelagem / Cor:</span> <br>{{ $pet->color ?? '-' }}</td>
                 <td style="padding-top: 8px;"><span class="info-label">Porte:</span> <br>{{ $pet->size_label }}</td>
-                <td style="padding-top: 8px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format($pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
+                <td style="padding-top: 8px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format((float) $pet->weight, 3, ',', '.') . ' kg' : '-' }}</td>
             </tr>
             <tr>
                 <td style="padding-top: 8px;"><span class="info-label">Microchip:</span> <br>{{ $pet->microchip ?? '-' }}</td>
@@ -138,7 +138,7 @@
                 @foreach($pet->weightRecords as $wr)
                 <tr>
                     <td>{{ $wr->measurement_date ? $wr->measurement_date->format('d/m/Y') : '-' }}</td>
-                    <td><strong>{{ number_format($wr->weight, 2, ',', '.') }} kg</strong></td>
+                    <td><strong>{{ number_format((float) $wr->weight, 3, ',', '.') }} kg</strong></td>
                     <td>{{ $wr->bcs ? $wr->bcs . '/9' : '-' }}</td>
                     <td>{{ $wr->measuredBy->name ?? '-' }}</td>
                 </tr>

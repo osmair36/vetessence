@@ -21,7 +21,7 @@
             </div>
             <div class="col-md-4">
                 <strong>Peso:</strong>
-                <p class="h3 text-primary">{{ number_format($weightRecord->weight, 2, ',', '.') }} kg</p>
+                <p class="h3 text-primary">{{ number_format((float) $weightRecord->weight, 3, ',', '.') }} kg</p>
             </div>
             <div class="col-md-4">
                 <strong>ECC:</strong>

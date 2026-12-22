@@ -33,6 +33,30 @@
                     {{ $speciesLabels[$pet->species] ?? $pet->species }} - {{ $pet->breedRelation?->name ?? $pet->breed ?? 'SRD' }}
                 </p>
 
+                @if(!$pet->is_active)
+                <div class="alert alert-dark py-2 px-2 mb-2 text-left small shadow-sm">
+                    <div class="font-weight-bold">
+                        <i class="fas fa-ban mr-1"></i> FICHA COM BAIXA / INATIVA
+                    </div>
+                    @if($pet->inactivation_reason_label)
+                        <div><strong>Motivo:</strong> {{ $pet->inactivation_reason_label }}</div>
+                    @endif
+                    @if($pet->inactivated_at)
+                        <div><strong>Data da baixa:</strong> {{ $pet->inactivated_at->format('d/m/Y H:i') }}</div>
+                    @endif
+                    @if($pet->inactivation_notes)
+                        <div class="mt-1">{{ $pet->inactivation_notes }}</div>
+                    @endif
+                    <div class="mt-1 text-warning">
+                        <i class="fas fa-bell-slash mr-1"></i> Avisos futuros (vacinas, lembretes, aniversários) desativados.
+                    </div>
+                </div>
+                @elseif($pet->notifications_disabled)
+                <div class="alert alert-secondary py-1 px-2 mb-2 text-center small shadow-sm">
+                    <i class="fas fa-bell-slash mr-1"></i> Notificações e avisos futuros desativados para este animal.
+                </div>
+                @endif
+
                 @if($pet->is_aggressive)
                 <div class="alert alert-danger py-1 px-2 mb-2 font-weight-bold text-center small shadow-sm">
                     <i class="fas fa-exclamation-triangle mr-1"></i> ANIMAL BRAVO / CUIDADO NO MANEJO
@@ -56,7 +80,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-1">
                         <span class="text-muted">Peso:</span>
-                        <span>{{ $pet->weight ? $pet->weight . ' kg' : '-' }}</span>
+                        <span>{{ $pet->weight !== null ? number_format((float) $pet->weight, 3, ',', '.') . ' kg' : '-' }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-1">
                         <span class="text-muted">Porte:</span>
@@ -123,6 +147,31 @@
                 <a href="{{ route('pets.pdf', $pet) }}" class="btn btn-outline-danger btn-block mt-2">
                     <i class="fas fa-file-pdf mr-1"></i> Baixar PDF
                 </a>
+
+                <hr class="my-2">
+
+                @if($pet->is_active)
+                    <button type="button" class="btn btn-outline-dark btn-block btn-sm" data-toggle="modal" data-target="#deactivatePetModal">
+                        <i class="fas fa-ban mr-1"></i> Dar Baixa / Inativar Ficha
+                    </button>
+                    <form action="{{ route('pets.toggle-notifications', $pet) }}" method="POST" class="mt-2">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary btn-block btn-sm">
+                            @if($pet->notifications_disabled)
+                                <i class="fas fa-bell mr-1"></i> Reativar Avisos Futuros
+                            @else
+                                <i class="fas fa-bell-slash mr-1"></i> Silenciar Avisos Futuros
+                            @endif
+                        </button>
+                    </form>
+                @else
+                    <form action="{{ route('pets.reactivate', $pet) }}" method="POST" onsubmit="return confirm('Reativar a ficha deste animal e restaurar os avisos futuros?')">
+                        @csrf
+                        <button type="submit" class="btn btn-success btn-block btn-sm">
+                            <i class="fas fa-undo mr-1"></i> Reativar Ficha
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
 
@@ -263,7 +312,7 @@
                                 <th>Data / Prevista</th>
                                 <th>Próxima Dose</th>
                                 <th>Lote / Lab.</th>
-                                <th style="width: 95px;">Ações</th>
+                                <th style="width: 130px;">Ações</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -271,6 +320,7 @@
                             @php
                                 $rType = $vaccination->record_type ?? 'vaccine';
                                 $rStatus = $vaccination->status ?? 'applied';
+                                $effectiveStatus = $vaccination->effective_manual_status;
                             @endphp
                             <tr data-record-type="{{ $rType }}" data-status="{{ $rStatus }}" data-overdue="{{ $vaccination->is_overdue ? '1' : '0' }}">
                                 <td class="align-middle">
@@ -288,13 +338,17 @@
                                     @endif
                                 </td>
                                 <td class="align-middle">
-                                    @if($rStatus === 'scheduled')
-                                        <span class="badge badge-{{ $vaccination->is_overdue ? 'danger' : 'info' }}">{{ $vaccination->is_overdue ? 'Atrasada' : 'Planejada' }}</span>
-                                    @elseif($rStatus === 'cancelled')
-                                        <span class="badge badge-secondary">Cancelada</span>
-                                    @else
-                                        <span class="badge badge-success">Realizada</span>
-                                    @endif
+                                    <span class="badge badge-{{ $vaccination->status_badge }} mb-1 d-inline-block">{{ $vaccination->status_label }}</span>
+                                    <form action="{{ route('vaccinations.update-status', $vaccination) }}" method="POST" class="mt-1">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="return_to" value="pet">
+                                        <select name="manual_status" class="form-control form-control-sm py-0 px-1" style="height: 24px; font-size: 11px; min-width: 96px;" onchange="this.form.submit()" aria-label="Alterar situação">
+                                            @foreach(\App\Models\Vaccination::MANUAL_STATUS_OPTIONS as $stKey => $stLabel)
+                                                <option value="{{ $stKey }}" {{ $effectiveStatus === $stKey ? 'selected' : '' }}>{{ $stLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                    </form>
                                 </td>
                                 <td class="align-middle" data-order="{{ ($vaccination->date ?? $vaccination->scheduled_date)?->format('Y-m-d') ?? '' }}">
                                     @if($vaccination->date)
@@ -321,6 +375,12 @@
                                 <td class="align-middle text-nowrap">
                                     <a href="{{ route('vaccinations.show', $vaccination) }}?return_to=pet" class="btn btn-action btn-info" title="Detalhes / Gerenciar"><i class="fas fa-eye"></i></a>
                                     <a href="{{ route('vaccinations.edit', $vaccination) }}?return_to=pet" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                                    <form action="{{ route('vaccinations.destroy', $vaccination) }}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que deseja excluir este registro de {{ addslashes($vaccination->vaccine) }}? Esta ação não pode ser desfeita.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="return_to" value="pet">
+                                        <button type="submit" class="btn btn-action btn-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                                    </form>
                                 </td>
                             </tr>
                             @endforeach
@@ -427,10 +487,76 @@
         </div>
     </div>
 </div>
+
+@if($pet->is_active)
+<div class="modal fade" id="deactivatePetModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form action="{{ route('pets.deactivate', $pet) }}" method="POST" class="modal-content">
+            @csrf
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-ban mr-1"></i> Dar Baixa / Inativar Ficha — {{ $pet->name }}</h5>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">
+                    Ao dar baixa na ficha do animal, todo o histórico clínico é preservado, mas a ficha fica marcada como <strong>inativa</strong> e os avisos futuros (vacinas, vermífugos, antiparasitários, aniversários e lembretes) deixam de ser enviados.
+                </p>
+
+                <div class="form-group">
+                    <label for="inactivation_reason">Motivo da Baixa *</label>
+                    <select name="inactivation_reason" id="inactivation_reason" class="form-control" required onchange="toggleDeathFields(this.value)">
+                        @foreach(\App\Models\Pet::INACTIVATION_REASONS as $rKey => $rLabel)
+                            <option value="{{ $rKey }}" {{ $rKey === 'falecimento' ? 'selected' : '' }}>{{ $rLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div id="deathExtraFields">
+                    <div class="form-row">
+                        <div class="form-group col-md-5">
+                            <label for="death_date">Data do Óbito</label>
+                            <input type="date" name="death_date" id="death_date" class="form-control" value="{{ date('Y-m-d') }}">
+                        </div>
+                        <div class="form-group col-md-7">
+                            <label for="death_cause">Causa (opcional)</label>
+                            <input type="text" name="death_cause" id="death_cause" class="form-control" placeholder="Ex: Causas naturais / Patologia">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="inactivation_notes">Observações (opcional)</label>
+                    <textarea name="inactivation_notes" id="inactivation_notes" rows="2" class="form-control" placeholder="Informações adicionais sobre a baixa..."></textarea>
+                </div>
+
+                <div class="custom-control custom-checkbox">
+                    <input type="hidden" name="disable_notifications" value="0">
+                    <input type="checkbox" name="disable_notifications" value="1" class="custom-control-input" id="disable_notifications" checked>
+                    <label class="custom-control-label small font-weight-bold" for="disable_notifications">
+                        Desativar todos os avisos e lembretes futuros deste animal (vacinas, vermífugos, aniversários e banho/tosa)
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-ban mr-1"></i> Confirmar Baixa na Ficha
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 @endpush
 
 @push('scripts')
 <script>
+function toggleDeathFields(reason) {
+    var el = document.getElementById('deathExtraFields');
+    if (el) {
+        el.style.display = (reason === 'falecimento') ? '' : 'none';
+    }
+}
 document.addEventListener('livewire:initialized', function() {
     Livewire.on('close-modal', function() { $('#petModal').modal('hide'); });
     Livewire.on('pet-saved', function() { location.reload(); });

@@ -77,7 +77,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <i class="fas fa-weight text-[#486B58]" aria-hidden="true"></i>
-                            <span class="portal-tabular">{{ $pet->latest_weight !== null ? number_format($pet->latest_weight, 2, ',', '.') . ' kg' : 'Peso não informado' }}</span>
+                            <span class="portal-tabular">{{ $pet->latest_weight !== null ? number_format($pet->latest_weight, 3, ',', '.') . ' kg' : 'Peso não informado' }}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <i class="fas fa-user-tag text-[#486B58]" aria-hidden="true"></i>

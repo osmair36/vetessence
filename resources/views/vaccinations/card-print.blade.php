@@ -28,7 +28,7 @@
             <tr>
                 <td colspan="2" style="padding-top: 6px;"><span class="info-label">Tutor(es):</span> <br><strong>{{ $pet->tutors->pluck('name')->join(', ') ?: '-' }}</strong></td>
                 <td style="padding-top: 6px;"><span class="info-label">Telefone:</span> <br>{{ $pet->tutors->first()?->phone ?? '-' }}</td>
-                <td style="padding-top: 6px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-' }}</td>
+                <td style="padding-top: 6px;"><span class="info-label">Peso Atual:</span> <br>{{ $pet->weight ? number_format((float) $pet->weight, 3, ',', '.') . ' kg' : '-' }}</td>
             </tr>
         </table>
     </div>

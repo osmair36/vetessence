@@ -35,7 +35,7 @@
                             <div class="border rounded p-2 bg-light">
                                 <div class="small text-muted">Último Peso ({{ $pet->name }})</div>
                                 <div class="h5 mb-0 font-weight-bold text-primary">
-                                    {{ $weightSummary['latest_weight'] !== null ? number_format($weightSummary['latest_weight'], 2, ',', '.') . ' kg' : '—' }}
+                                    {{ $weightSummary['latest_weight'] !== null ? number_format($weightSummary['latest_weight'], 3, ',', '.') . ' kg' : '—' }}
                                 </div>
                                 <small class="text-muted">{{ $weightSummary['latest_date'] ?: '-' }}</small>
                             </div>
@@ -45,7 +45,7 @@
                                 <div class="small text-muted">Última Variação</div>
                                 <div class="h5 mb-0 font-weight-bold {{ ($weightSummary['variation_percent'] ?? 0) < 0 ? 'text-danger' : 'text-success' }}">
                                     @if($weightSummary['variation_kg'] !== null)
-                                        {{ $weightSummary['variation_kg'] > 0 ? '+' : '' }}{{ number_format($weightSummary['variation_kg'], 2, ',', '.') }} kg
+                                        {{ $weightSummary['variation_kg'] > 0 ? '+' : '' }}{{ number_format($weightSummary['variation_kg'], 3, ',', '.') }} kg
                                         ({{ $weightSummary['variation_percent'] > 0 ? '+' : '' }}{{ number_format($weightSummary['variation_percent'], 1, ',', '.') }}%)
                                     @else
                                         1ª medição
@@ -95,7 +95,7 @@
                                         {{ $record->pet->name ?? '-' }}
                                     </a>
                                 </td>
-                                <td class="font-weight-bold">{{ number_format((float) $record->weight, 2, ',', '.') }} kg</td>
+                                <td class="font-weight-bold">{{ number_format((float) $record->weight, 3, ',', '.') }} kg</td>
                                 <td>
                                     @if($record->variation_kg !== null)
                                         @php
@@ -106,7 +106,7 @@
                                             };
                                         @endphp
                                         <span class="badge {{ $vBadge }}">
-                                            {{ $record->variation_kg > 0 ? '+' : '' }}{{ number_format((float) $record->variation_kg, 2, ',', '.') }} kg
+                                            {{ $record->variation_kg > 0 ? '+' : '' }}{{ number_format((float) $record->variation_kg, 3, ',', '.') }} kg
                                             ({{ $record->variation_percent > 0 ? '+' : '' }}{{ number_format((float) $record->variation_percent, 1, ',', '.') }}%)
                                         </span>
                                     @else

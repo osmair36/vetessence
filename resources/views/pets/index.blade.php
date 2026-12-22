@@ -25,10 +25,10 @@
 
         <form method="GET" action="{{ route('pets.index') }}" class="mb-3">
             <div class="row">
-                <div class="col-md-5 mb-2">
+                <div class="col-md-4 mb-2">
                     <input type="text" name="search" class="form-control" placeholder="Buscar por nome ou raça..." value="{{ request('search') }}">
                 </div>
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <select name="species" class="form-control" aria-label="Filtrar por espécie">
                         <option value="">Todas as Espécies</option>
                         @foreach(config('species') as $key => $label)
@@ -36,9 +36,16 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-md-2 mb-2">
+                    <select name="status" class="form-control" aria-label="Filtrar por situação da ficha">
+                        <option value="">Todas as Fichas</option>
+                        <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Ativas</option>
+                        <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inativas / Baixa</option>
+                    </select>
+                </div>
                 <div class="col-md-3 mb-2 d-flex">
                     <button type="submit" class="btn btn-primary mr-1"><i class="fas fa-search"></i> Filtrar</button>
-                    @if(request('search') || request('species'))
+                    @if(request('search') || request('species') || request('status'))
                         <a href="{{ route('pets.index') }}" class="btn btn-outline-secondary"><i class="fas fa-times"></i> Limpar</a>
                     @endif
                 </div>
@@ -72,6 +79,15 @@
                             <div class="ml-2">
                                 <div class="font-weight-bold d-flex align-items-center flex-wrap">
                                     {{ $pet->name }}
+                                    @if(!$pet->is_active)
+                                        <span class="badge badge-dark ml-1" title="Ficha com baixa / inativa — notificações desativadas">
+                                            <i class="fas fa-ban mr-1"></i>{{ $pet->inactivation_reason === 'falecimento' ? 'Óbito / Baixa' : 'Inativo / Baixa' }}
+                                        </span>
+                                    @elseif($pet->notifications_disabled)
+                                        <span class="badge badge-secondary ml-1" title="Avisos futuros desativados para este animal">
+                                            <i class="fas fa-bell-slash mr-1"></i>Sem avisos
+                                        </span>
+                                    @endif
                                     @if($pet->is_aggressive)
                                         <span class="badge badge-danger ml-1" title="Animal Bravo / Cuidado no Manejo"><i class="fas fa-exclamation-triangle mr-1"></i>Bravo</span>
                                     @endif

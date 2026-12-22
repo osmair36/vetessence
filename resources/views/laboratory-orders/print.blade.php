@@ -155,7 +155,7 @@
                 <td style="width: 30%;"><span class="info-label">Paciente:</span><br><strong style="font-size: 13px;">{{ $pet->name ?? '-' }}</strong></td>
                 <td style="width: 28%;"><span class="info-label">Espécie / Raça:</span><br>{{ $pet?->species_label ?? '-' }} / {{ $pet->breed ?: 'SRD' }}</td>
                 <td style="width: 22%;"><span class="info-label">Sexo / Idade:</span><br>{{ $genderLabel }} | {{ $pet?->age ?: 'Não informada' }}</td>
-                <td style="width: 20%;"><span class="info-label">Peso / Pelagem:</span><br>{{ $pet?->weight ? number_format((float) $pet->weight, 2, ',', '.') . ' kg' : '-' }}@if($pet?->color) • {{ $pet->color }}@endif</td>
+                <td style="width: 20%;"><span class="info-label">Peso / Pelagem:</span><br>{{ $pet?->weight ? number_format((float) $pet->weight, 3, ',', '.') . ' kg' : '-' }}@if($pet?->color) • {{ $pet->color }}@endif</td>
             </tr>
             @if($pet?->microchip || $pet?->microchip_number)
             <tr>

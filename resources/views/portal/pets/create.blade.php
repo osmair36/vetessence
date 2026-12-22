@@ -101,7 +101,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1" for="weight">Peso aproximado (kg)</label>
-                <input id="weight" type="number" step="0.01" min="0.05" max="150" name="weight" value="{{ old('weight') }}"
+                <input id="weight" type="number" step="0.001" min="0.001" max="150" name="weight" value="{{ old('weight') }}" placeholder="Ex: 0,250"
                        @error('weight') aria-invalid="true" aria-describedby="weight-error" @enderror
                        class="w-full rounded-xl border border-gray-400 px-4 py-2.5 text-sm"
                        placeholder="Ex.: 8.50">

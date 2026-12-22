@@ -13,10 +13,34 @@ class Pet extends Model
 {
     use HasFactory, HasPhoto;
 
+    public const INACTIVATION_REASONS = [
+        'falecimento' => 'Falecimento / Óbito',
+        'transferencia' => 'Transferência / Mudança',
+        'doacao' => 'Doação / Novo Tutor',
+        'outro' => 'Outro motivo',
+    ];
+
     protected static function booted(): void
     {
         static::deleting(function (Pet $pet) {
             $pet->tutors()->detach();
+        });
+
+        static::updated(function (Pet $pet) {
+            $becameInactive = $pet->wasChanged('is_active') && !$pet->is_active;
+            $notificationsMuted = $pet->wasChanged('notifications_disabled') && $pet->notifications_disabled;
+
+            if ($becameInactive || $notificationsMuted) {
+                $pet->cancelOpenNotifications(
+                    $becameInactive
+                        ? 'Ficha do animal inativada (' . ($pet->inactivation_reason_label ?: 'baixa') . ')'
+                        : 'Notificações desativadas para este animal'
+                );
+            }
+
+            if ($pet->wasChanged('is_active') || $pet->wasChanged('notifications_disabled')) {
+                \Illuminate\Support\Facades\Cache::forget('vaccination_center_dashboard_stats');
+            }
         });
     }
 
@@ -26,7 +50,8 @@ class Pet extends Model
     protected $fillable = [
         'name', 'species', 'breed', 'breed_default_id', 'gender', 'is_neutered', 'is_aggressive',
         'birth_date', 'weight', 'color', 'microchip_number', 'microchip_date', 'rg_number', 'rg_issuer',
-        'coat', 'size', 'is_active', 'notes', 'portal_notes', 'pathologies', 'surgical_history',
+        'coat', 'size', 'is_active', 'notifications_disabled', 'inactivated_at', 'inactivation_reason',
+        'inactivation_notes', 'notes', 'portal_notes', 'pathologies', 'surgical_history',
         'photo', 'created_at_branch_id',
         'created_via_portal', 'portal_review_status', 'portal_reviewed_by', 'portal_reviewed_at',
         'deactivated_by_tutor_at',
@@ -35,8 +60,10 @@ class Pet extends Model
     protected $casts = [
         'birth_date' => 'date',
         'microchip_date' => 'date',
-        'weight' => 'decimal:2',
+        'weight' => 'decimal:3',
         'is_active' => 'boolean',
+        'notifications_disabled' => 'boolean',
+        'inactivated_at' => 'datetime',
         'is_neutered' => 'boolean',
         'is_aggressive' => 'boolean',
         'created_via_portal' => 'boolean',
@@ -148,6 +175,109 @@ class Pet extends Model
     public function healthCertificates(): HasMany
     {
         return $this->hasMany(HealthCertificate::class);
+    }
+
+    public function deathRecords(): HasMany
+    {
+        return $this->hasMany(PetDeathRecord::class);
+    }
+
+    public function scopeNotifiable($query)
+    {
+        $query->where('is_active', true);
+
+        if (\App\Support\SchemaCache::hasColumn('pets', 'notifications_disabled')) {
+            $query->where(function ($q) {
+                $q->where('notifications_disabled', false)->orWhereNull('notifications_disabled');
+            });
+        }
+
+        return $query;
+    }
+
+    public function canReceiveNotifications(): bool
+    {
+        return (bool) $this->is_active && !(bool) ($this->notifications_disabled ?? false);
+    }
+
+    public function getInactivationReasonLabelAttribute(): ?string
+    {
+        if (empty($this->inactivation_reason)) {
+            return null;
+        }
+
+        return self::INACTIVATION_REASONS[$this->inactivation_reason] ?? ucfirst((string) $this->inactivation_reason);
+    }
+
+    public function getFormattedWeightAttribute(): ?string
+    {
+        if ($this->weight === null || $this->weight === '') {
+            return null;
+        }
+
+        return number_format((float) $this->weight, 3, ',', '.') . ' kg';
+    }
+
+    public function cancelOpenNotifications(string $reason = 'Ficha do animal inativada'): int
+    {
+        if (!\App\Support\SchemaCache::hasTable('vaccination_reminders')) {
+            return 0;
+        }
+
+        return VaccinationReminder::where('pet_id', $this->id)
+            ->whereIn('status', [
+                VaccinationReminder::STATUS_PREPARED,
+                VaccinationReminder::STATUS_PENDING,
+                VaccinationReminder::STATUS_FAILED,
+            ])
+            ->update([
+                'status' => VaccinationReminder::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+                'cancelled_reason' => $reason,
+            ]);
+    }
+
+    public function deactivate(string $reason = 'falecimento', ?string $notes = null, bool $disableNotifications = true): void
+    {
+        $payload = ['is_active' => false];
+
+        if (\App\Support\SchemaCache::hasColumn('pets', 'notifications_disabled')) {
+            $payload['notifications_disabled'] = $disableNotifications;
+        }
+        if (\App\Support\SchemaCache::hasColumn('pets', 'inactivated_at')) {
+            $payload['inactivated_at'] = now();
+        }
+        if (\App\Support\SchemaCache::hasColumn('pets', 'inactivation_reason')) {
+            $payload['inactivation_reason'] = $reason;
+        }
+        if (\App\Support\SchemaCache::hasColumn('pets', 'inactivation_notes')) {
+            $payload['inactivation_notes'] = $notes;
+        }
+
+        $this->update($payload);
+        $this->cancelOpenNotifications('Ficha do animal inativada (' . ($this->inactivation_reason_label ?: $reason) . ')');
+        \Illuminate\Support\Facades\Cache::forget('vaccination_center_dashboard_stats');
+    }
+
+    public function reactivate(): void
+    {
+        $payload = ['is_active' => true];
+
+        if (\App\Support\SchemaCache::hasColumn('pets', 'notifications_disabled')) {
+            $payload['notifications_disabled'] = false;
+        }
+        if (\App\Support\SchemaCache::hasColumn('pets', 'inactivated_at')) {
+            $payload['inactivated_at'] = null;
+        }
+        if (\App\Support\SchemaCache::hasColumn('pets', 'inactivation_reason')) {
+            $payload['inactivation_reason'] = null;
+        }
+        if (\App\Support\SchemaCache::hasColumn('pets', 'inactivation_notes')) {
+            $payload['inactivation_notes'] = null;
+        }
+
+        $this->update($payload);
+        \Illuminate\Support\Facades\Cache::forget('vaccination_center_dashboard_stats');
     }
 
     public function portalReviewer(): BelongsTo

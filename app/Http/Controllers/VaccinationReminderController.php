@@ -96,6 +96,17 @@ class VaccinationReminderController extends Controller
     {
         $vaccinationReminder->load(['vaccination', 'pet.tutors']);
 
+        if (!$vaccinationReminder->pet || !$vaccinationReminder->pet->canReceiveNotifications()) {
+            $vaccinationReminder->update([
+                'status' => VaccinationReminder::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+                'cancelled_reason' => 'Animal inativado ou com notificações desativadas',
+            ]);
+
+            return redirect()->route('vaccination-reminders.index')
+                ->with('warning', 'Envio bloqueado: a ficha deste animal está inativa ou com notificações desativadas.');
+        }
+
         $tutor = $vaccinationReminder->pet->tutors->first();
 
         if (!$tutor) {

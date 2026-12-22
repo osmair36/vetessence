@@ -257,7 +257,18 @@
                             </td>
                             <td>{{ $vac->date ? $vac->date->format('d/m/Y') : ($vac->is_scheduled ? 'Planejada' : '-') }}</td>
                             <td><strong>{{ $vac->effective_due_date ? $vac->effective_due_date->format('d/m/Y') : '-' }}</strong></td>
-                            <td><span class="badge badge-{{ $vac->classification_badge }}">{{ $vac->classification_label }}</span></td>
+                            <td>
+                                <span class="badge badge-{{ $vac->classification_badge }}">{{ $vac->classification_label }}</span>
+                                <form action="{{ route('vaccinations.update-status', $vac) }}" method="POST" class="mt-1">
+                                    @csrf
+                                    @method('PATCH')
+                                    <select name="manual_status" class="form-control form-control-sm py-0 px-1" style="height: 24px; font-size: 11px; min-width: 96px;" onchange="this.form.submit()" aria-label="Alterar situação">
+                                        @foreach(\App\Models\Vaccination::MANUAL_STATUS_OPTIONS as $stKey => $stLabel)
+                                            <option value="{{ $stKey }}" {{ $vac->effective_manual_status === $stKey ? 'selected' : '' }}>{{ $stLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            </td>
                             <td>
                                 @include('vaccination-center._contact_status_badge', [
                                     'reminders' => $vac->reminders,
@@ -291,6 +302,12 @@
                                         <button type="submit" class="btn btn-xs btn-outline-danger" title="Cancelar Pendência"><i class="fas fa-ban"></i></button>
                                     </form>
                                 @endif
+                                <a href="{{ route('vaccinations.edit', $vac) }}" class="btn btn-xs btn-outline-primary" title="Editar registro"><i class="fas fa-edit"></i></a>
+                                <form action="{{ route('vaccinations.destroy', $vac) }}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que deseja excluir este registro de {{ addslashes($vac->vaccine) }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-xs btn-danger" title="Excluir registro"><i class="fas fa-trash"></i></button>
+                                </form>
                             </td>
                         </tr>
                         @empty

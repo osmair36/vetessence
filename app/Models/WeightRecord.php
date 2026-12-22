@@ -29,8 +29,8 @@ class WeightRecord extends Model
 
     protected $casts = [
         'measurement_date' => 'date',
-        'weight' => 'decimal:2',
-        'variation_kg' => 'decimal:2',
+        'weight' => 'decimal:3',
+        'variation_kg' => 'decimal:3',
         'variation_percent' => 'decimal:2',
     ];
 

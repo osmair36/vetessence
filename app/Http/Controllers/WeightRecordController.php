@@ -42,6 +42,10 @@ class WeightRecordController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->filled('weight') && is_string($request->input('weight'))) {
+            $request->merge(['weight' => str_replace(',', '.', trim($request->input('weight')))]);
+        }
+
         $validated = $request->validate([
             'pet_id' => 'required|exists:pets,id',
             'weight' => 'required|numeric|gt:0|max:500',
@@ -76,6 +80,10 @@ class WeightRecordController extends Controller
 
     public function update(Request $request, WeightRecord $weightRecord)
     {
+        if ($request->filled('weight') && is_string($request->input('weight'))) {
+            $request->merge(['weight' => str_replace(',', '.', trim($request->input('weight')))]);
+        }
+
         $validated = $request->validate([
             'pet_id' => 'required|exists:pets,id',
             'weight' => 'required|numeric|gt:0|max:500',

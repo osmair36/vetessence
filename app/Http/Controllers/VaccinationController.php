@@ -50,6 +50,8 @@ class VaccinationController extends Controller
         if ($request->filled('status')) {
             if ($request->status === 'overdue') {
                 $query->overduePreventive();
+            } elseif ($request->status === Vaccination::MANUAL_STATUS_AVISADO && Schema::hasColumn('vaccinations', 'manual_status')) {
+                $query->where('manual_status', Vaccination::MANUAL_STATUS_AVISADO);
             } elseif (in_array($request->status, [Vaccination::STATUS_APPLIED, Vaccination::STATUS_SCHEDULED, Vaccination::STATUS_CANCELLED], true)) {
                 $query->where('status', $request->status);
             }
@@ -477,6 +479,7 @@ class VaccinationController extends Controller
             'parasite_subtype' => 'nullable|string|max:50',
             'vaccine' => 'required|string|max:150',
             'active_ingredient' => 'nullable|string|max:200',
+            'manual_status' => 'nullable|in:' . implode(',', array_keys(Vaccination::MANUAL_STATUS_OPTIONS)),
             'date' => $isScheduled ? 'nullable|date' : 'required|date',
             'scheduled_date' => $isScheduled ? 'required|date' : 'nullable|date',
             'next_date' => $isScheduled ? 'nullable|date' : 'nullable|date|after_or_equal:date',
@@ -490,6 +493,9 @@ class VaccinationController extends Controller
             'product_id' => 'nullable|exists:products,id',
             'notes' => 'nullable|string',
         ]);
+
+        $requestedManualStatus = $validated['manual_status'] ?? null;
+        unset($validated['manual_status']);
 
         $wasManual = (bool) ($validated['next_date_manual'] ?? true);
         unset($validated['next_date_manual']);
@@ -534,6 +540,10 @@ class VaccinationController extends Controller
 
         $vaccination->update($validated);
 
+        if ($requestedManualStatus) {
+            $vaccination->applyManualStatus($requestedManualStatus);
+        }
+
         $targetUrl = safe_return_to(
             $request->input('return_to'),
             route('vaccinations.index'),
@@ -542,6 +552,37 @@ class VaccinationController extends Controller
         );
 
         return redirect()->to($targetUrl)->with('success', $vaccination->record_type_label . ' atualizado(a) com sucesso!');
+    }
+
+    /**
+     * Atualiza manualmente a situação/status de uma vacina, vermífugo, antiparasitário ou medicamento.
+     */
+    public function updateStatus(Request $request, Vaccination $vaccination)
+    {
+        $validated = $request->validate([
+            'manual_status' => 'required|in:' . implode(',', array_keys(Vaccination::MANUAL_STATUS_OPTIONS)),
+            'status_notes' => 'nullable|string|max:500',
+        ]);
+
+        $vaccination->applyManualStatus($validated['manual_status'], $validated['status_notes'] ?? null);
+        $label = Vaccination::MANUAL_STATUS_OPTIONS[$validated['manual_status']] ?? $validated['manual_status'];
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'manual_status' => $vaccination->manual_status,
+                'status_label' => $vaccination->status_label,
+                'status_badge' => $vaccination->status_badge,
+            ]);
+        }
+
+        $returnTo = $request->input('return_to');
+        if ($returnTo) {
+            $targetUrl = safe_return_to($returnTo, route('vaccinations.show', $vaccination), $vaccination->pet_id, 'card-vacinas');
+            return redirect()->to($targetUrl)->with('success', 'Situação alterada para "' . $label . '" com sucesso!');
+        }
+
+        return back()->with('success', 'Situação alterada para "' . $label . '" com sucesso!');
     }
 
     /**
@@ -761,9 +802,12 @@ class VaccinationController extends Controller
     {
         $petId = $vaccination->pet_id;
         $label = $vaccination->record_type_label;
-        $vaccination->delete();
+        DB::transaction(function () use ($vaccination) {
+            $vaccination->reminders()->delete();
+            $vaccination->delete();
+        });
         $targetUrl = safe_return_to($request->input('return_to'), route('vaccinations.index'), $petId, 'card-vacinas');
-        return redirect()->to($targetUrl)->with('success', "{$label} excluído(a)!");
+        return redirect()->to($targetUrl)->with('success', "{$label} excluído(a) com sucesso!");
     }
 
     /**
@@ -982,6 +1026,8 @@ class VaccinationController extends Controller
         if ($request->filled('status')) {
             if ($request->status === 'overdue') {
                 $query->overduePreventive();
+            } elseif ($request->status === Vaccination::MANUAL_STATUS_AVISADO && Schema::hasColumn('vaccinations', 'manual_status')) {
+                $query->where('manual_status', Vaccination::MANUAL_STATUS_AVISADO);
             } elseif (in_array($request->status, [Vaccination::STATUS_APPLIED, Vaccination::STATUS_SCHEDULED, Vaccination::STATUS_CANCELLED], true)) {
                 $query->where('status', $request->status);
             }

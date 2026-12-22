@@ -38,7 +38,7 @@ class WeightRecordForm extends Component
         $this->weightRecordId = $id;
         $record = WeightRecord::findOrFail($id);
         $this->pet_id = (string) $record->pet_id;
-        $this->weight = (string) $record->weight;
+        $this->weight = $record->weight !== null ? number_format((float) $record->weight, 3, '.', '') : '';
         $this->bcs = (string) ($record->bcs ?? '');
         $this->measurement_date = $record->measurement_date->format('Y-m-d');
         $this->notes = $record->notes ?? '';
@@ -60,6 +60,9 @@ class WeightRecordForm extends Component
 
     public function save()
     {
+        if (is_string($this->weight)) {
+            $this->weight = str_replace(',', '.', trim($this->weight));
+        }
         foreach (['bcs', 'notes'] as $f) {
             $this->$f = $this->$f !== '' && $this->$f !== null ? $this->$f : null;
         }
@@ -67,7 +70,7 @@ class WeightRecordForm extends Component
 
         $data = [
             'pet_id' => $this->pet_id,
-            'weight' => $this->weight,
+            'weight' => round((float) $this->weight, 3),
             'bcs' => $this->bcs,
             'measurement_date' => $this->measurement_date,
             'notes' => $this->notes,

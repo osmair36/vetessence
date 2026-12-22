@@ -44,7 +44,7 @@
         </div>
         <div class="info-item">
             <span class="info-label">Porte / Peso:</span>
-            <span class="info-val">{{ $appointment->pet->size ?? '-' }} / {{ $appointment->pet->weight ? number_format($appointment->pet->weight, 2, ',', '.') . ' kg' : '-' }}</span>
+            <span class="info-val">{{ $appointment->pet->size ?? '-' }} / {{ $appointment->pet->weight ? number_format((float) $appointment->pet->weight, 3, ',', '.') . ' kg' : '-' }}</span>
         </div>
 
         <div class="info-item">

@@ -52,7 +52,7 @@
                     <td>{{ ucfirst($pet->species ?? '-') }}</td>
                     <td>{{ $pet->breedRelation?->name ?? $pet->breed ?? 'SRD' }}</td>
                     <td>{{ $pet->gender === 'male' ? 'Macho' : ($pet->gender === 'female' ? 'Fêmea' : '-') }}</td>
-                    <td>{{ $pet->age ?? '-' }} @if($pet->weight) ({{ number_format($pet->weight, 2, ',', '.') }} kg) @endif</td>
+                    <td>{{ $pet->age ?? '-' }} @if($pet->weight) ({{ number_format((float) $pet->weight, 3, ',', '.') }} kg) @endif</td>
                     <td>{{ $pet->microchip ?? '-' }}</td>
                 </tr>
                 @empty
