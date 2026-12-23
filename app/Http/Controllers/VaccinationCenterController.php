@@ -81,6 +81,8 @@ class VaccinationCenterController extends Controller
                     VaccinationReminder::STATUS_DELIVERED,
                     VaccinationReminder::STATUS_READ,
                 ]);
+            } elseif ($msgStatus === 'manual') {
+                $q->where('status', VaccinationReminder::STATUS_MANUAL_NOTIFIED);
             } elseif ($msgStatus === 'pending') {
                 $q->whereIn('status', [VaccinationReminder::STATUS_PREPARED, VaccinationReminder::STATUS_PENDING]);
             } elseif ($msgStatus === 'failed') {
@@ -282,7 +284,7 @@ class VaccinationCenterController extends Controller
 
     public function markManualBirthday(Request $request, Pet $pet)
     {
-        if (!Gate::any(['lembrete-vacinas', 'atendimentos'])) {
+        if (!Gate::any(['lembrete-vacinas', 'atendimentos', 'pets'])) {
             abort(403);
         }
 
@@ -303,7 +305,7 @@ class VaccinationCenterController extends Controller
 
     public function undoManualNotification(Request $request, VaccinationReminder $vaccinationReminder)
     {
-        if (!Gate::any(['lembrete-vacinas', 'vacinas', 'atendimentos'])) {
+        if (!Gate::any(['lembrete-vacinas', 'vacinas', 'atendimentos', 'pets', 'pet-shop-subscriptions.view'])) {
             abort(403);
         }
 

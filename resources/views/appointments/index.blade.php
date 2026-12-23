@@ -105,15 +105,21 @@
                         <th>Sala / Recurso</th>
                         <th>Tipo</th>
                         <th>Status</th>
+                        <th>Notificação</th>
                         <th class="text-right">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($appointments as $apt)
+                        @php
+                            $aptTime = $apt->time instanceof \Carbon\CarbonInterface
+                                ? $apt->time->format('H:i')
+                                : substr((string) ($apt->time ?? ''), 0, 5);
+                        @endphp
                         <tr>
                             <td>
                                 <strong>{{ $apt->date?->format('d/m/Y') }}</strong>
-                                <span class="text-muted">{{ $apt->time?->format('H:i') }}</span>
+                                <span class="text-muted">{{ $aptTime }}</span>
                                 @if($apt->is_fit_in)
                                     <span class="badge badge-warning ml-1">Encaixe</span>
                                 @endif
@@ -126,14 +132,25 @@
                             <td>{{ $apt->resource->name ?? $apt->room ?? '—' }}</td>
                             <td>{{ $apt->type_label }}</td>
                             <td><span class="badge badge-secondary">{{ $apt->status_label }}</span></td>
-                            <td class="text-right">
-                                <a href="{{ route('appointments.show', $apt) }}" class="btn btn-xs btn-outline-info"><i class="fas fa-eye"></i></a>
-                                <a href="{{ route('appointments.edit', $apt) }}" class="btn btn-xs btn-outline-primary"><i class="fas fa-edit"></i></a>
+                            <td>
+                                @include('vaccination-center._contact_status_badge', [
+                                    'reminders' => $apt->reminders,
+                                ])
+                            </td>
+                            <td class="text-right text-nowrap">
+                                <button type="button"
+                                        onclick="openManualNotifyModal('appointment', {{ $apt->id }}, {{ json_encode(($apt->pet->name ?? 'Pet') . ' — ' . $apt->type_label . ' (' . ($apt->date?->format('d/m/Y') ?? '') . ' ' . $aptTime . ')') }}, '')"
+                                        class="btn btn-xs bg-teal text-white"
+                                        title="Marcar como Notificado Manualmente">
+                                    <i class="fas fa-user-check"></i>
+                                </button>
+                                <a href="{{ route('appointments.show', $apt) }}" class="btn btn-xs btn-outline-info" title="Visualizar"><i class="fas fa-eye"></i></a>
+                                <a href="{{ route('appointments.edit', $apt) }}" class="btn btn-xs btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Nenhum agendamento encontrado para os filtros aplicados.</td>
+                            <td colspan="8" class="text-center text-muted py-4">Nenhum agendamento encontrado para os filtros aplicados.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -143,6 +160,7 @@
             <div class="card-footer">{{ $appointments->links() }}</div>
         @endif
     </div>
+    @include('vaccination-center._modals')
 @else
     <div class="card">
         <div class="card-body">

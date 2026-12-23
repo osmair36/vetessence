@@ -23,7 +23,14 @@ class AppointmentController extends Controller
 
     public function index(Request $request)
     {
-        $query = Appointment::with(['pet.tutors', 'vet', 'groomer', 'resource', 'branch']);
+        $query = Appointment::with([
+            'pet.tutors',
+            'vet',
+            'groomer',
+            'resource',
+            'branch',
+            'reminders' => fn ($q) => $q->with('sentByUser')->orderByDesc('id')->limit(10),
+        ]);
 
         if ($request->date) {
             $query->whereDate('date', $request->date);
@@ -158,7 +165,14 @@ class AppointmentController extends Controller
 
     public function show(Appointment $appointment)
     {
-        $appointment->load(['pet.tutors', 'vet', 'groomer', 'resource', 'services.service']);
+        $appointment->load([
+            'pet.tutors',
+            'vet',
+            'groomer',
+            'resource',
+            'services.service',
+            'reminders' => fn ($q) => $q->with('sentByUser')->orderByDesc('id'),
+        ]);
         return view('appointments.show', compact('appointment'));
     }
 

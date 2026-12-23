@@ -110,11 +110,12 @@
                     <div class="alert alert-light border py-2 px-3 small text-muted mb-3">
                         <i class="fas fa-clock text-teal mr-1"></i>
                         A <strong>data</strong>, o <strong>horário</strong> e o <strong>usuário responsável</strong> serão gravados automaticamente.
-                        Este registro <strong>não</strong> é marcado como envio pelo WhatsApp.
+                        Este registro <strong>não</strong> dispara envio automático pela API do WhatsApp.
                     </div>
                     <div class="form-group">
                         <label>Forma do aviso</label>
                         <select name="contact_method" id="registerContactMethod" class="form-control">
+                            <option value="WhatsApp (envio manual)">WhatsApp (envio manual)</option>
                             <option value="Ligação telefônica">Ligação telefônica</option>
                             <option value="Pessoalmente (balcão / consulta)">Pessoalmente (balcão / consulta)</option>
                             <option value="Outro contato manual">Outro contato manual</option>

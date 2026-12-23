@@ -133,7 +133,8 @@ jobs:
             tests/Feature/Scheduling/ConsolidatedScheduleAndResourcesTest.php \
             tests/Feature/Clinical/ClinicalLibraryPharmacologyAndWeightTest.php \
             tests/Feature/NavigationBackAnd3dVisibilityTest.php \
-            tests/Feature/PetDeactivationVaccinationWeightAndPrescriptionTest.php
+            tests/Feature/PetDeactivationVaccinationWeightAndPrescriptionTest.php \
+            tests/Feature/ManualNotificationsAcrossModulesTest.php
 
       - name: Audit Composer dependencies (strict, zero advisories)
         run: composer audit --no-interaction
@@ -281,4 +282,5 @@ jobs:
             tests/Feature/Scheduling/ConsolidatedScheduleAndResourcesTest.php \
             tests/Feature/Clinical/ClinicalLibraryPharmacologyAndWeightTest.php \
             tests/Feature/NavigationBackAnd3dVisibilityTest.php \
-            tests/Feature/PetDeactivationVaccinationWeightAndPrescriptionTest.php
+            tests/Feature/PetDeactivationVaccinationWeightAndPrescriptionTest.php \
+            tests/Feature/ManualNotificationsAcrossModulesTest.php

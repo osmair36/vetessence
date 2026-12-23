@@ -27,7 +27,7 @@ class GroomingBoardController extends Controller
             'cancelled'  => ['label' => 'Cancelado',   'color' => 'red'],
         ];
 
-        $relations = ['pet.tutors', 'groomer', 'vet', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(2)];
+        $relations = ['pet.tutors', 'groomer', 'vet', 'reminders' => fn ($q) => $q->with('sentByUser')->orderByDesc('id')->limit(10)];
         if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
             $relations[] = 'petShopSubscription.package';
         }

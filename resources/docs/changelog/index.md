@@ -2,6 +2,12 @@
 
 ## [Não versionado] — 2026-12-22
 
+## [v1.35.4] — 2026-12-22
+
+### Notificação Manual Persistida para Aniversariantes (Pets) e Banho & Tosa em Todos os Módulos
+- **Aniversariantes (Pets):** corrigida e expandida a funcionalidade **"Marcar como Notificado Manualmente"** (com gravação em `vaccination_reminders` e `notification_logs`, exibição de `"Notificado manualmente — dd/mm/yyyy às HH:mm"`, atribuição do responsável, opção **desfazer** preservando histórico de auditoria e isolamento por ano corrente) na **Central de Lembretes** (`tab=aniversariantes`), no **Dashboard** (`_workspace_right.blade.php` com persistência da aba ativa após envio) e na **Ficha do Pet** (`pets/show.blade.php` com barra rápida, card dedicado e histórico).
+- **Banho & Tosa e Agendamentos:** estendida a mesma marcação manual persistida (`"Notificado manualmente — dd/mm/yyyy às HH:mm"` + desfazer + auditoria) para a **Central de Lembretes** (`tab=banho_tosa`), **Dashboard** (`_workspace_left.blade.php` nas sub-abas *Hoje* e *Amanhã e 7 dias*, corrigindo a leitura de `status = manual_notified`), **Quadro Operacional Banho & Tosa** (`grooming-board/index.blade.php`), **Lista de Agendamentos em Tabela** (`appointments/index.blade.php`) e **Detalhes do Agendamento** (`appointments/show.blade.php` com histórico completo de notificações).
+- **Modal e Filtro de Mensagens Manuais:** incluída a opção **"WhatsApp (envio manual)"** no modal de notificação manual (`_modals.blade.php`), adicionado o filtro **"Manuais"** e ação **Desfazer** na aba **Mensagens** da Central de Lembretes, e adicionada a suíte automatizada `tests/Feature/ManualNotificationsAcrossModulesTest.php` ao CI (SQLite + MySQL 8.0).
 ## [v1.35.3] — 2026-12-22
 
 ### Ajustes no Rodapé do Receituário, Nova Imagem do Banner Inicial e Instalador Windows v1.35.3

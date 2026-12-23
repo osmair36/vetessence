@@ -113,6 +113,7 @@ class PetController extends Controller
             'healthCertificates' => fn($q) => $q->with('issuerVet')->orderByDesc('issue_date')->orderByDesc('id'),
             'weightRecords',
             'deathRecords',
+            'birthdayReminders' => fn($q) => $q->with('sentByUser')->orderByDesc('id'),
         ]);
 
         // Consulta filtrável, ordenável e paginada dos resultados/anexos de exames do paciente

@@ -169,6 +169,7 @@ class VaccinationNotificationCenterService
                 })
                 ->selectRaw("
                     SUM(CASE WHEN status IN ('sent_to_api', 'sent', 'delivered', 'read') THEN 1 ELSE 0 END) as messages_sent,
+                    SUM(CASE WHEN status = 'manual_notified' THEN 1 ELSE 0 END) as messages_manual,
                     SUM(CASE WHEN status IN ('prepared', 'pending') THEN 1 ELSE 0 END) as messages_pending,
                     SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as messages_failed,
                     SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as messages_delivered,
@@ -221,6 +222,7 @@ class VaccinationNotificationCenterService
                 'grooming_today' => (int) ($groomingCounts->grooming_today ?? 0),
                 'grooming_next_7_days' => (int) ($groomingCounts->grooming_next_7_days ?? 0),
                 'messages_sent' => (int) ($msgCounts->messages_sent ?? 0),
+                'messages_manual' => (int) ($msgCounts->messages_manual ?? 0),
                 'messages_pending' => (int) ($msgCounts->messages_pending ?? 0),
                 'messages_failed' => (int) ($msgCounts->messages_failed ?? 0),
                 'messages_delivered' => (int) ($msgCounts->messages_delivered ?? 0),
@@ -268,10 +270,18 @@ class VaccinationNotificationCenterService
      */
     public function getTodayBirthdays(int $limit = 15): Collection
     {
-        $todayMd = Carbon::today()->format('m-d');
+        $today = Carbon::today();
+        $todayMd = $today->format('m-d');
         $mdExpr = $this->monthDaySql('birth_date');
+        $yearStart = $today->copy()->startOfYear()->toDateString();
+        $yearEnd = $today->copy()->endOfYear()->toDateString();
 
-        return Pet::with(['tutors'])
+        return Pet::with([
+                'tutors',
+                'birthdayReminders' => fn ($q) => $q->with('sentByUser')
+                    ->whereBetween('scheduled_date', [$yearStart, $yearEnd])
+                    ->orderByDesc('id'),
+            ])
             ->notifiable()
             ->whereNotNull('birth_date')
             ->whereRaw("{$mdExpr} = ?", [$todayMd])
@@ -288,8 +298,15 @@ class VaccinationNotificationCenterService
         $today = Carbon::today();
         $mdExpr = $this->monthDaySql('birth_date');
         $mExpr = $this->monthSql('birth_date');
+        $yearStart = $today->copy()->startOfYear()->toDateString();
+        $yearEnd = $today->copy()->endOfYear()->toDateString();
 
-        $query = Pet::with(['tutors'])
+        $query = Pet::with([
+                'tutors',
+                'birthdayReminders' => fn ($q) => $q->with('sentByUser')
+                    ->whereBetween('scheduled_date', [$yearStart, $yearEnd])
+                    ->orderByDesc('id'),
+            ])
             ->notifiable()
             ->whereNotNull('birth_date');
 
@@ -326,7 +343,7 @@ class VaccinationNotificationCenterService
      */
     public function getTodayGroomingAppointments(int $limit = 15): Collection
     {
-        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3)];
+        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->with('sentByUser')->orderByDesc('id')->limit(10)];
         if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
             $relations[] = 'petShopSubscription.package';
         }
@@ -350,7 +367,7 @@ class VaccinationNotificationCenterService
         $in7Days = $today->copy()->addDays(7);
         $hasSubCol = \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id');
 
-        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3)];
+        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->with('sentByUser')->orderByDesc('id')->limit(10)];
         if ($hasSubCol) {
             $relations[] = 'petShopSubscription.package';
         }
@@ -458,7 +475,7 @@ class VaccinationNotificationCenterService
         $tomorrow = Carbon::tomorrow()->toDateString();
         $in7 = Carbon::today()->addDays(7)->toDateString();
 
-        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->orderByDesc('id')->limit(3)];
+        $relations = ['pet.tutors', 'groomer', 'services.service', 'reminders' => fn ($q) => $q->with('sentByUser')->orderByDesc('id')->limit(10)];
         if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'pet_shop_subscription_id')) {
             $relations[] = 'petShopSubscription.package';
         }
@@ -2079,6 +2096,7 @@ class VaccinationNotificationCenterService
             'provider' => 'manual',
             'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
             'sent_by_user_id' => $userId,
+            'branch_id' => $pet->created_at_branch_id,
         ]);
 
         NotificationLog::create([
@@ -2090,6 +2108,7 @@ class VaccinationNotificationCenterService
             'sent_at' => $now,
             'status' => VaccinationReminder::STATUS_MANUAL_NOTIFIED,
             'message' => $messageBody,
+            'branch_id' => $pet->created_at_branch_id,
         ]);
 
         return $reminder->load('sentByUser');

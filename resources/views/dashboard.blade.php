@@ -148,34 +148,44 @@
 @push('scripts')
 <script>
 (function () {
-    // 1. Alternância de abas principais (esquerda e direita)
-    document.addEventListener('click', function (e) {
-        var tab = e.target.closest('.js-dm-tab');
-        if (!tab) return;
-        var group = tab.dataset.tabGroup;
-        var targetId = tab.dataset.tabTarget;
+    // 1. Alternância de abas principais (esquerda e direita) com persistência em sessionStorage
+    function activateMainTab(group, targetId) {
+        var matched = false;
         document.querySelectorAll('.js-dm-tab[data-tab-group="' + group + '"]').forEach(function (t) {
-            var active = t === tab;
+            var active = t.dataset.tabTarget === targetId;
+            if (active) matched = true;
             t.setAttribute('aria-selected', active ? 'true' : 'false');
             t.classList.toggle('dark', active);
             t.classList.toggle('green', !active);
         });
+        if (!matched) return;
         document.querySelectorAll('.dm-pane[data-pane-group="' + group + '"]').forEach(function (p) {
             p.classList.toggle('is-active', p.id === targetId);
         });
+        try { sessionStorage.setItem('dm_tab_' + group, targetId); } catch (err) {}
+    }
+
+    document.addEventListener('click', function (e) {
+        var tab = e.target.closest('.js-dm-tab');
+        if (!tab) return;
+        activateMainTab(tab.dataset.tabGroup, tab.dataset.tabTarget);
         closeAllMoreMenus();
     });
 
     // 2. Sub-abas de Banho e Tosa + clique nos 4 sub-indicadores
     function activateGroomSubtab(targetId) {
+        var matched = false;
         document.querySelectorAll('.js-dm-subtab').forEach(function (b) {
             var active = b.dataset.subtabTarget === targetId;
+            if (active) matched = true;
             b.classList.toggle('is-sub-active', active);
             b.setAttribute('aria-selected', active ? 'true' : 'false');
         });
+        if (!matched) return;
         document.querySelectorAll('.dm-subpane').forEach(function (p) {
             p.classList.toggle('is-active', p.id === targetId);
         });
+        try { sessionStorage.setItem('dm_subtab_groom', targetId); } catch (err) {}
     }
 
     document.addEventListener('click', function (e) {
@@ -183,6 +193,16 @@
         if (!sub) return;
         activateGroomSubtab(sub.dataset.subtabTarget);
     });
+
+    // Restaura a aba ativa após recarregamento (ex.: após registrar notificação manual)
+    try {
+        var savedLeft = sessionStorage.getItem('dm_tab_left');
+        var savedRight = sessionStorage.getItem('dm_tab_right');
+        var savedSub = sessionStorage.getItem('dm_subtab_groom');
+        if (savedLeft) activateMainTab('left', savedLeft);
+        if (savedRight) activateMainTab('right', savedRight);
+        if (savedSub) activateGroomSubtab(savedSub);
+    } catch (err) {}
 
     // 3. Menu "•••" de mais ações na tabela de Vacinações (posicionamento seguro contra clip)
     function closeAllMoreMenus() {

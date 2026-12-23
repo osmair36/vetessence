@@ -102,6 +102,18 @@ class Pet extends Model
         return $this->hasMany(Vaccination::class);
     }
 
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(VaccinationReminder::class)->orderByDesc('id');
+    }
+
+    public function birthdayReminders(): HasMany
+    {
+        return $this->hasMany(VaccinationReminder::class)
+            ->where('category', VaccinationReminder::CATEGORY_BIRTHDAY)
+            ->orderByDesc('id');
+    }
+
     public function exams(): HasMany
     {
         return $this->hasMany(Exam::class);

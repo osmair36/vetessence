@@ -197,6 +197,80 @@
                 @endforelse
             </div>
         </div>
+
+        @php
+            $petCurrentYearBdays = $pet->birthdayReminders->filter(function ($r) {
+                $ref = $r->scheduled_date ?? $r->sent_at ?? $r->created_at;
+                return $ref && (int) $ref->year === (int) now()->year;
+            });
+            $petFirstTutor = $pet->tutors->first();
+        @endphp
+        <div class="card mt-3" id="card-notificacao-aniversario">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-birthday-cake mr-2 text-danger"></i>Aniversário / Notificação</h5>
+                @if($pet->birth_date)
+                    <span class="badge badge-light border">{{ $pet->birth_date->format('d/m/Y') }}</span>
+                @endif
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <small class="text-muted d-block mb-1">Situação no ano atual ({{ now()->year }}):</small>
+                    @include('vaccination-center._contact_status_badge', [
+                        'reminders' => $petCurrentYearBdays,
+                    ])
+                </div>
+
+                @if($pet->is_active && !$pet->notifications_disabled)
+                    <div class="mt-2">
+                        <button type="button"
+                                onclick="openManualNotifyModal('birthday', {{ $pet->id }}, {{ json_encode($pet->name . ' — Aniversário') }}, '')"
+                                class="btn bg-teal text-white btn-sm btn-block">
+                            <i class="fas fa-user-check mr-1"></i> Marcar como Notificado Manualmente
+                        </button>
+                        @if($petFirstTutor)
+                            <button type="button"
+                                    onclick="openBirthdayWhatsAppModal({{ $pet->id }}, {{ $petFirstTutor->id }})"
+                                    class="btn btn-outline-success btn-sm btn-block mt-1">
+                                <i class="fab fa-whatsapp mr-1"></i> Enviar Parabéns via WhatsApp
+                            </button>
+                        @endif
+                    </div>
+                @endif
+
+                @if($pet->birthdayReminders->count() > 0)
+                    <hr class="my-2">
+                    <small class="text-muted font-weight-bold d-block mb-1">Histórico de Parabéns ({{ $pet->birthdayReminders->count() }})</small>
+                    <div class="list-group list-group-flush small">
+                        @foreach($pet->birthdayReminders->take(5) as $bRem)
+                            <div class="list-group-item px-0 py-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge badge-{{ $bRem->status_badge }}">{{ $bRem->status_label }}</span>
+                                    <small class="text-muted">{{ ($bRem->sent_at ?? $bRem->created_at)?->format('d/m/Y H:i') }}</small>
+                                </div>
+                                <div class="text-muted mt-1">
+                                    @if($bRem->destination)<strong>{{ $bRem->destination }}</strong> · @endif
+                                    {{ $bRem->sentByUser?->name ?? 'Automático' }}
+                                </div>
+                                @if($bRem->message_body)
+                                    <div class="text-dark mt-1">{{ $bRem->message_body }}</div>
+                                @endif
+                                @if($bRem->cancelled_reason)
+                                    <div class="text-danger mt-1">Cancelado: {{ $bRem->cancelled_reason }}</div>
+                                @endif
+                                @if($bRem->is_manual_notification && $bRem->status !== \App\Models\VaccinationReminder::STATUS_CANCELLED)
+                                    <form action="{{ route('vaccination-center.manual-notify.undo', $bRem) }}" method="POST" class="mt-1">
+                                        @csrf
+                                        <button type="submit" class="btn btn-xs btn-outline-secondary" onclick="return confirm('Desfazer esta marcação manual? O histórico de auditoria será preservado.')">
+                                            <i class="fas fa-undo mr-1"></i>Desfazer
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
     </div>
 
     <div class="col-md-8">
@@ -228,6 +302,11 @@
                 <a href="{{ route('appointments.create') }}?pet_id={{ $pet->id }}&return_to=pet" class="btn btn-xs btn-outline-info mr-1 mb-1">
                     <i class="fas fa-calendar-plus mr-1"></i> Agendar
                 </a>
+                @if($pet->is_active && !$pet->notifications_disabled)
+                <button type="button" onclick="openManualNotifyModal('birthday', {{ $pet->id }}, {{ json_encode($pet->name . ' — Aniversário') }}, '')" class="btn btn-xs bg-teal text-white mr-1 mb-1">
+                    <i class="fas fa-user-check mr-1"></i> Parabéns Manual
+                </button>
+                @endif
             </div>
         </div>
 
@@ -547,6 +626,7 @@
     </div>
 </div>
 @endif
+@include('vaccination-center._modals')
 @endpush
 
 @push('scripts')

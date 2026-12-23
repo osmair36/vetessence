@@ -153,6 +153,13 @@
                         : 'hoje';
                     $rowColor = $idx % 2 === 0 ? 'peach' : 'lilac';
                     $bdaySearch = mb_strtolower(trim(($pet->name ?? '') . ' ' . ($tutor->name ?? '') . ' ' . ($tutor->phone ?? '')));
+                    $activeBdayRems = $pet->relationLoaded('birthdayReminders')
+                        ? $pet->birthdayReminders->filter(fn($r) => $r->status !== \App\Models\VaccinationReminder::STATUS_CANCELLED)
+                        : collect();
+                    $latestBdayReal = $activeBdayRems
+                        ->filter(fn($r) => $r->status === \App\Models\VaccinationReminder::STATUS_MANUAL_NOTIFIED || $r->is_whatsapp_sent)
+                        ->sortByDesc(fn($r) => ($r->sent_at ?? $r->created_at)?->timestamp ?? 0)
+                        ->first();
                 @endphp
                 <div class="dm-bday-item {{ $rowColor }}" data-bday-row="1" data-search="{{ $bdaySearch }}">
                     <div class="dm-bday-info">
@@ -163,6 +170,23 @@
                         <div class="dm-bday-tutor">
                             {{ $tutor->name ?? 'Sem tutor' }} @if($tutor?->phone) · {{ $tutor->phone }} @endif
                         </div>
+                        @if($latestBdayReal && $latestBdayReal->status === \App\Models\VaccinationReminder::STATUS_MANUAL_NOTIFIED)
+                            <div class="dm-bday-status" style="margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                                <span class="dm-tag blue" style="font-size:11px;padding:1px 7px" title="{{ $latestBdayReal->message_body }}">
+                                    <i class="fas fa-user-check" aria-hidden="true"></i> {{ $latestBdayReal->manual_summary }}
+                                </span>
+                                <form action="{{ route('vaccination-center.manual-notify.undo', $latestBdayReal) }}" method="POST" style="display:inline;margin:0">
+                                    @csrf
+                                    <button type="submit" style="border:0;background:transparent;padding:0;font-size:11px;color:#4F5E56;cursor:pointer;text-decoration:underline" title="Desfazer marcação manual (preserva histórico)" onclick="return confirm('Desfazer esta marcação manual? O registro permanecerá salvo no histórico de auditoria.')">desfazer</button>
+                                </form>
+                            </div>
+                        @elseif($latestBdayReal && $latestBdayReal->is_whatsapp_sent)
+                            <div class="dm-bday-status" style="margin-top:3px">
+                                <span class="dm-tag green" style="font-size:11px;padding:1px 7px">
+                                    <i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp — {{ ($latestBdayReal->sent_at ?? $latestBdayReal->created_at)?->format('d/m/Y \à\s H:i') }}
+                                </span>
+                            </div>
+                        @endif
                     </div>
                     <div class="r" style="gap:4px;flex-shrink:0">
                         <button type="button"
@@ -171,15 +195,13 @@
                                 {{ !$tutor ? 'disabled' : '' }}>
                             WhatsApp
                         </button>
-                        @if($tutor)
                         <button type="button"
                                 class="btn blue dm-btn-compact"
-                                title="Marcar parabéns manual"
-                                aria-label="Marcar parabéns manual para {{ $pet->name }}"
+                                title="Marcar como notificado manualmente"
+                                aria-label="Marcar como notificado manualmente para {{ $pet->name }}"
                                 onclick="openManualNotifyModal('birthday', {{ $pet->id }}, {{ json_encode($pet->name . ' — Aniversário') }}, '')">
-                            ✓
+                            <i class="fas fa-user-check" aria-hidden="true"></i>
                         </button>
-                        @endif
                     </div>
                 </div>
                 @endforeach

@@ -160,8 +160,11 @@
                                 $isSoon = in_array($appt->status, ['scheduled', 'confirmed'], true) && $hora !== '--:--' && $hora >= $nowHm && $hora <= $soonHm;
                                 $sub = $appt->relationLoaded('petShopSubscription') ? $appt->petShopSubscription : null;
                                 $svcNames = $appt->services->map(fn($s) => $s->service?->name)->filter()->implode(', ') ?: ($appt->reason ?: 'Banho e Tosa');
-                                $waSent = $appt->reminders->first(fn($r) => in_array($r->status, ['sent_to_api', 'sent', 'delivered', 'read'], true));
-                                $manualSent = $appt->reminders->first(fn($r) => ($r->channel ?? null) === 'manual' || ($r->status ?? null) === 'manual');
+                                $activeRems = $appt->reminders->filter(fn($r) => $r->status !== \App\Models\VaccinationReminder::STATUS_CANCELLED);
+                                $latestRealNotif = $activeRems
+                                    ->filter(fn($r) => $r->status === \App\Models\VaccinationReminder::STATUS_MANUAL_NOTIFIED || $r->is_whatsapp_sent)
+                                    ->sortByDesc(fn($r) => ($r->sent_at ?? $r->created_at)?->timestamp ?? 0)
+                                    ->first();
                             @endphp
                             <tr>
                                 <td>
@@ -199,10 +202,14 @@
                                 </td>
                                 <td><span class="dm-tag {{ $st[1] }}">{{ $st[0] }}</span></td>
                                 <td>
-                                    @if($waSent)
-                                        <span class="dm-tag green">WhatsApp</span>
-                                    @elseif($manualSent)
-                                        <span class="dm-tag blue">Manual</span>
+                                    @if($latestRealNotif && $latestRealNotif->status === \App\Models\VaccinationReminder::STATUS_MANUAL_NOTIFIED)
+                                        <span class="dm-tag blue" title="{{ $latestRealNotif->message_body }}">{{ $latestRealNotif->manual_summary }}</span>
+                                        <form action="{{ route('vaccination-center.manual-notify.undo', $latestRealNotif) }}" method="POST" style="display:inline;margin-left:4px">
+                                            @csrf
+                                            <button type="submit" style="border:0;background:transparent;padding:0;font-size:11px;color:#4F5E56;cursor:pointer;text-decoration:underline" title="Desfazer marcação manual (preserva histórico)" onclick="return confirm('Desfazer esta marcação manual? O registro permanecerá salvo no histórico de auditoria.')">desfazer</button>
+                                        </form>
+                                    @elseif($latestRealNotif && $latestRealNotif->is_whatsapp_sent)
+                                        <span class="dm-tag green" title="WhatsApp enviado">WhatsApp — {{ ($latestRealNotif->sent_at ?? $latestRealNotif->created_at)?->format('d/m/Y \à\s H:i') }}</span>
                                     @else
                                         <span class="dm-tag yellow">Sem aviso</span>
                                     @endif
@@ -262,7 +269,11 @@
                                 $isTomorrow = $appt->date && $appt->date->isTomorrow();
                                 $sub = $appt->relationLoaded('petShopSubscription') ? $appt->petShopSubscription : null;
                                 $svcNames = $appt->services->map(fn($s) => $s->service?->name)->filter()->implode(', ') ?: ($appt->reason ?: 'Banho e Tosa');
-                                $waSent = $appt->reminders->first(fn($r) => in_array($r->status, ['sent_to_api', 'sent', 'delivered', 'read'], true));
+                                $activeUpRems = $appt->reminders->filter(fn($r) => $r->status !== \App\Models\VaccinationReminder::STATUS_CANCELLED);
+                                $latestUpReal = $activeUpRems
+                                    ->filter(fn($r) => $r->status === \App\Models\VaccinationReminder::STATUS_MANUAL_NOTIFIED || $r->is_whatsapp_sent)
+                                    ->sortByDesc(fn($r) => ($r->sent_at ?? $r->created_at)?->timestamp ?? 0)
+                                    ->first();
                             @endphp
                             <tr>
                                 <td>
@@ -290,8 +301,14 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($waSent)
-                                        <span class="dm-tag green">Avisado</span>
+                                    @if($latestUpReal && $latestUpReal->status === \App\Models\VaccinationReminder::STATUS_MANUAL_NOTIFIED)
+                                        <span class="dm-tag blue" title="{{ $latestUpReal->message_body }}">{{ $latestUpReal->manual_summary }}</span>
+                                        <form action="{{ route('vaccination-center.manual-notify.undo', $latestUpReal) }}" method="POST" style="display:inline;margin-left:4px">
+                                            @csrf
+                                            <button type="submit" style="border:0;background:transparent;padding:0;font-size:11px;color:#4F5E56;cursor:pointer;text-decoration:underline" title="Desfazer marcação manual (preserva histórico)" onclick="return confirm('Desfazer esta marcação manual? O registro permanecerá salvo no histórico de auditoria.')">desfazer</button>
+                                        </form>
+                                    @elseif($latestUpReal && $latestUpReal->is_whatsapp_sent)
+                                        <span class="dm-tag green">WhatsApp — {{ ($latestUpReal->sent_at ?? $latestUpReal->created_at)?->format('d/m/Y \à\s H:i') }}</span>
                                     @else
                                         <span class="dm-tag yellow">Aguardando</span>
                                     @endif
@@ -300,7 +317,9 @@
                                     <div class="r" style="gap:4px">
                                         @if($tutor && $canVac)
                                         <button type="button" class="btn green dm-btn-compact" onclick="openGroomingWhatsAppModal({{ $appt->id }}, {{ $tutor->id }})">WhatsApp</button>
-                                        <button type="button" class="btn blue dm-btn-compact"
+                                        @endif
+                                        @if($canVac)
+                                        <button type="button" class="btn blue dm-btn-compact" title="Marcar como notificado manualmente"
                                                 onclick="openManualNotifyModal('appointment', {{ $appt->id }}, {{ json_encode(($pet->name ?? 'Pet') . ' — Banho & Tosa (' . ($appt->date?->format('d/m/Y') ?? '') . ' ' . $hora . ')') }}, '')">Manual</button>
                                         @endif
                                     </div>

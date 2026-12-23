@@ -343,7 +343,8 @@
                             <th>Idade</th>
                             <th>Tutor / Telefone</th>
                             <th>Autorização LGPD</th>
-                            <th style="width: 150px;">Ações</th>
+                            <th>Contato / Notificação</th>
+                            <th style="width: 175px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -385,6 +386,11 @@
                                     -
                                 @endif
                             </td>
+                            <td>
+                                @include('vaccination-center._contact_status_badge', [
+                                    'reminders' => $pet->birthdayReminders,
+                                ])
+                            </td>
                             <td class="text-nowrap">
                                 <a href="{{ route('pets.show', $pet) }}" class="btn btn-xs btn-info" title="Cadastro do Animal"><i class="fas fa-paw"></i></a>
                                 @if($tutor)
@@ -393,10 +399,13 @@
                                         <i class="fab fa-whatsapp mr-1"></i>Enviar
                                     </button>
                                 @endif
+                                <button type="button" onclick="openManualNotifyModal('birthday', {{ $pet->id }}, {{ json_encode($pet->name . ' — Aniversário') }}, '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente">
+                                    <i class="fas fa-user-check"></i>
+                                </button>
                             </td>
                         </tr>
                         @empty
-                        <tr><td colspan="6" class="text-center text-muted py-4">Nenhum pet aniversariante encontrado neste período.</td></tr>
+                        <tr><td colspan="7" class="text-center text-muted py-4">Nenhum pet aniversariante encontrado neste período.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -429,7 +438,8 @@
                             <th>Tutor / Telefone</th>
                             <th>Serviço / Profissional</th>
                             <th>Status</th>
-                            <th style="width: 150px;">Ações</th>
+                            <th>Contato / Notificação</th>
+                            <th style="width: 175px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -483,19 +493,28 @@
                                 @endif
                             </td>
                             <td><span class="badge badge-{{ $st[1] }}">{{ $st[0] }}</span></td>
+                            <td>
+                                @include('vaccination-center._contact_status_badge', [
+                                    'reminders' => $appt->reminders,
+                                ])
+                            </td>
                             <td class="text-nowrap">
                                 @if($appt->pet)
                                     <a href="{{ route('pets.show', $appt->pet) }}" class="btn btn-xs btn-info" title="Cadastro do Animal"><i class="fas fa-paw"></i></a>
                                 @endif
+                                <a href="{{ route('appointments.show', $appt) }}" class="btn btn-xs btn-outline-info" title="Ver Agendamento"><i class="fas fa-eye"></i></a>
                                 @if($tutor)
                                     <button type="button" onclick="openGroomingWhatsAppModal({{ $appt->id }}, {{ $tutor->id }})" class="btn btn-xs btn-success" title="Enviar Lembrete de Banho e Tosa via WhatsApp">
                                         <i class="fab fa-whatsapp mr-1"></i>Enviar
                                     </button>
                                 @endif
+                                <button type="button" onclick="openManualNotifyModal('appointment', {{ $appt->id }}, {{ json_encode(($appt->pet->name ?? 'Pet') . ' — Banho & Tosa (' . ($appt->date?->format('d/m/Y') ?? '') . ' ' . $hora . ')') }}, '')" class="btn btn-xs bg-teal text-white" title="Marcar como Notificado Manualmente">
+                                    <i class="fas fa-user-check"></i>
+                                </button>
                             </td>
                         </tr>
                         @empty
-                        <tr><td colspan="6" class="text-center text-muted py-4">Nenhum agendamento de Banho e Tosa encontrado neste período.</td></tr>
+                        <tr><td colspan="7" class="text-center text-muted py-4">Nenhum agendamento de Banho e Tosa encontrado neste período.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -522,6 +541,7 @@
             <div class="btn-group btn-group-sm mb-3">
                 <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'all', 'msg_category' => $msgCategory]) }}" class="btn {{ $msgStatus === 'all' ? 'btn-dark' : 'btn-outline-secondary' }}">Todos Status</a>
                 <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'sent', 'msg_category' => $msgCategory]) }}" class="btn {{ $msgStatus === 'sent' ? 'btn-success' : 'btn-outline-secondary' }}">Enviadas ({{ $stats['messages_sent'] }})</a>
+                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'manual', 'msg_category' => $msgCategory]) }}" class="btn {{ $msgStatus === 'manual' ? 'bg-teal text-white' : 'btn-outline-secondary' }}">Manuais ({{ $stats['messages_manual'] ?? 0 }})</a>
                 <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'pending', 'msg_category' => $msgCategory]) }}" class="btn {{ $msgStatus === 'pending' ? 'btn-warning' : 'btn-outline-secondary' }}">Aguardando ({{ $stats['messages_pending'] }})</a>
                 <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'failed', 'msg_category' => $msgCategory]) }}" class="btn {{ $msgStatus === 'failed' ? 'btn-danger' : 'btn-outline-secondary' }}">Com Falha ({{ $stats['messages_failed'] }})</a>
                 <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'cancelled', 'msg_category' => $msgCategory]) }}" class="btn {{ $msgStatus === 'cancelled' ? 'btn-secondary' : 'btn-outline-secondary' }}">Canceladas ({{ $stats['messages_cancelled'] }})</a>
@@ -586,6 +606,13 @@
                                         @csrf
                                         <button type="submit" class="btn btn-xs btn-warning" title="Reprocessar / Enviar Agora">
                                             <i class="fas fa-redo mr-1"></i>Reenviar
+                                        </button>
+                                    </form>
+                                @elseif($rem->is_manual_notification && $rem->status !== \App\Models\VaccinationReminder::STATUS_CANCELLED)
+                                    <form action="{{ route('vaccination-center.manual-notify.undo', $rem) }}" method="POST" class="d-inline" onsubmit="return confirm('Desfazer esta marcação manual? O histórico de auditoria será preservado.')">
+                                        @csrf
+                                        <button type="submit" class="btn btn-xs btn-outline-secondary" title="Desfazer marcação manual">
+                                            <i class="fas fa-undo mr-1"></i>Desfazer
                                         </button>
                                     </form>
                                 @else
