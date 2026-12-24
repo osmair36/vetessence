@@ -73,12 +73,12 @@
 
         <div class="r dm-opening-right">
             @can('atendimentos')
-            <a href="{{ route('appointments.index', ['date' => today()->toDateString()]) }}" class="btn blue dm-pill-action" title="Ver agenda de hoje">{{ $todayLabel }}</a>
+            <a href="{{ route('appointments.index', ['date' => today()->toDateString()]) }}" class="btn blue dm-pill-action ab-interactive-3d ab-dashboard-card" title="Ver agenda de hoje">{{ $todayLabel }}</a>
             @else
             <span class="btn blue dm-pill-static dm-pill-action">{{ $todayLabel }}</span>
             @endcan
             @if($newAttendanceUrl)
-            <a href="{{ $newAttendanceUrl }}" class="btn dark dm-pill-action">+ Novo atendimento</a>
+            <a href="{{ $newAttendanceUrl }}" class="btn dark dm-pill-action ab-interactive-3d ab-dashboard-card">+ Novo atendimento</a>
             @endif
         </div>
     </div>
@@ -91,7 +91,7 @@
                 <b class="dm-notice-cta" aria-hidden="true">!</b>
             </div>
         @else
-            <a href="{{ route('stock.expiring') }}" class="tile peach" title="Abrir controle de validade de produtos">
+            <a href="{{ route('stock.expiring') }}" class="tile peach ab-interactive-3d ab-dashboard-card" title="Abrir controle de validade de produtos">
                 <span class="dm-notice-text">
                     <b>Validade dos produtos</b> · {{ $expiryStatusText }} · <small>avisos {{ $stage1 }}, {{ $stage2 }} e {{ $stage3 }} dias</small>
                 </span>
@@ -106,7 +106,7 @@
                     <b class="dm-notice-cta" aria-hidden="true">!</b>
                 </div>
             @else
-                <a href="{{ route('online-orders.index') }}" class="tile lilac">
+                <a href="{{ route('online-orders.index') }}" class="tile lilac ab-interactive-3d ab-dashboard-card">
                     <span class="dm-notice-text">
                         <b>Pedidos online</b> · {{ number_format((int) $stats['onlineOrdersPending'], 0, ',', '.') }}
                         @if(($stats['onlineOrdersDeliveryReview'] ?? 0) > 0)
@@ -126,7 +126,7 @@
     {{-- FAIXA 3: INDICADORES (2 linhas de 56px, 4 colunas) --}}
     <div class="g dm-kpis" aria-label="Indicadores principais">
         @foreach($kpiCards as [$label, $value, $color, $url])
-        <a href="{{ $url }}" class="tile {{ $color }}">
+        <a href="{{ $url }}" class="tile {{ $color }} ab-interactive-3d ab-dashboard-card">
             <b class="dm-kpi-label">{{ $label }}</b>
             <span class="dm-kpi-val-wrap">
                 <b class="dm-kpi-val">{{ $value }}</b>

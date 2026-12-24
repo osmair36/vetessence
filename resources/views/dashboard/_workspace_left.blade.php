@@ -43,7 +43,7 @@
 
     <div class="dm-tabs" role="tablist" aria-label="Painel operacional esquerdo">
         <button type="button"
-                class="btn dark js-dm-tab"
+                class="btn dark js-dm-tab ab-interactive-3d ab-dashboard-card"
                 role="tab"
                 id="dmTabBanho"
                 aria-selected="true"
@@ -56,7 +56,7 @@
             @endif
         </button>
         <button type="button"
-                class="btn green js-dm-tab"
+                class="btn green js-dm-tab ab-interactive-3d ab-dashboard-card"
                 role="tab"
                 id="dmTabVacinas"
                 aria-selected="false"
@@ -85,44 +85,44 @@
         @else
             <div class="r dm-bath-actions">
                 @can('atendimentos')
-                <a href="{{ route('grooming-board.index') }}" class="btn blue">Quadro de horários</a>
-                <a href="{{ route('appointments.create', ['type' => 'grooming']) }}" class="btn dark">+ Agendar banho</a>
+                <a href="{{ route('grooming-board.index') }}" class="btn blue ab-interactive-3d ab-dashboard-card">Quadro de horários</a>
+                <a href="{{ route('appointments.create', ['type' => 'grooming']) }}" class="btn dark ab-interactive-3d ab-dashboard-card">+ Agendar banho</a>
                 @endcan
                 @can('pet-shop-subscriptions.view')
-                <a href="{{ route('pet-shop-subscriptions.index') }}" class="btn lilac">Pacotes</a>
+                <a href="{{ route('pet-shop-subscriptions.index') }}" class="btn lilac ab-interactive-3d ab-dashboard-card">Pacotes</a>
                 @endcan
                 @can('lembrete-vacinas')
-                <a href="{{ route('vaccination-center.index', ['tab' => 'banho_tosa']) }}" class="btn green">Central WhatsApp</a>
+                <a href="{{ route('vaccination-center.index', ['tab' => 'banho_tosa']) }}" class="btn green ab-interactive-3d ab-dashboard-card">Central WhatsApp</a>
                 @endcan
             </div>
 
             <div class="g dm-bath-kpis">
-                <button type="button" class="tile green js-dm-subtab-jump" data-subtab-target="dmSubGroomToday">
+                <button type="button" class="tile green js-dm-subtab-jump ab-interactive-3d ab-dashboard-card" data-subtab-target="dmSubGroomToday">
                     <b class="dm-sub-label">Banhos hoje</b>
                     <b class="dm-sub-val">{{ number_format((int) ($gCounts['today_total'] ?? 0), 0, ',', '.') }}</b>
                 </button>
-                <button type="button" class="tile blue js-dm-subtab-jump" data-subtab-target="dmSubGroomUpcoming">
+                <button type="button" class="tile blue js-dm-subtab-jump ab-interactive-3d ab-dashboard-card" data-subtab-target="dmSubGroomUpcoming">
                     <b class="dm-sub-label">Previstos amanhã</b>
                     <b class="dm-sub-val">{{ number_format((int) ($gCounts['tomorrow_total'] ?? 0), 0, ',', '.') }}</b>
                 </button>
-                <button type="button" class="tile yellow js-dm-subtab-jump" data-subtab-target="dmSubGroomToday">
+                <button type="button" class="tile yellow js-dm-subtab-jump ab-interactive-3d ab-dashboard-card" data-subtab-target="dmSubGroomToday">
                     <b class="dm-sub-label">Sem aviso hoje</b>
                     <b class="dm-sub-val">{{ number_format((int) ($gCounts['today_not_notified'] ?? 0), 0, ',', '.') }}</b>
                 </button>
-                <button type="button" class="tile peach js-dm-subtab-jump" data-subtab-target="dmSubGroomPackages" aria-label="Pacotes Sem Horário">
+                <button type="button" class="tile peach js-dm-subtab-jump ab-interactive-3d ab-dashboard-card" data-subtab-target="dmSubGroomPackages" aria-label="Pacotes Sem Horário">
                     <b class="dm-sub-label">Pacotes sem horário<span class="sr-only"> Pacotes Sem Horário</span></b>
                     <b class="dm-sub-val">{{ number_format((int) ($gCounts['unscheduled_packages'] ?? 0), 0, ',', '.') }}</b>
                 </button>
             </div>
 
             <div class="dm-subtabs" role="tablist" aria-label="Listas de Banho e Tosa">
-                <button type="button" class="btn green is-sub-active js-dm-subtab" role="tab" aria-selected="true" data-subtab-target="dmSubGroomToday">
+                <button type="button" class="btn green is-sub-active js-dm-subtab ab-interactive-3d ab-dashboard-card" role="tab" aria-selected="true" data-subtab-target="dmSubGroomToday">
                     Hoje · {{ number_format((int) ($gCounts['today_total'] ?? 0), 0, ',', '.') }}
                 </button>
-                <button type="button" class="btn yellow js-dm-subtab" role="tab" aria-selected="false" data-subtab-target="dmSubGroomUpcoming">
+                <button type="button" class="btn yellow js-dm-subtab ab-interactive-3d ab-dashboard-card" role="tab" aria-selected="false" data-subtab-target="dmSubGroomUpcoming">
                     Amanhã e 7 dias · {{ number_format((int) ($gCounts['upcoming_total'] ?? 0), 0, ',', '.') }}
                 </button>
-                <button type="button" class="btn peach js-dm-subtab" role="tab" aria-selected="false" data-subtab-target="dmSubGroomPackages">
+                <button type="button" class="btn peach js-dm-subtab ab-interactive-3d ab-dashboard-card" role="tab" aria-selected="false" data-subtab-target="dmSubGroomPackages">
                     Pacotes sem horário · {{ number_format((int) ($gCounts['unscheduled_packages'] ?? 0), 0, ',', '.') }}
                 </button>
             </div>
@@ -238,7 +238,7 @@
                     <b class="dm-empty-title">A agenda está tranquila por aqui</b>
                     <small>Nenhum banho ou tosa agendado para hoje.</small>
                     @can('atendimentos')
-                    <a href="{{ route('appointments.create', ['type' => 'grooming']) }}" class="btn green">Agendar agora →</a>
+                    <a href="{{ route('appointments.create', ['type' => 'grooming']) }}" class="btn green ab-interactive-3d ab-dashboard-card">Agendar agora →</a>
                     @endcan
                 </div>
                 @endif
@@ -334,7 +334,7 @@
                     <b class="dm-empty-title">A agenda está tranquila por aqui</b>
                     <small>Nenhum banho ou tosa agendado para amanhã e próximos 7 dias.</small>
                     @can('atendimentos')
-                    <a href="{{ route('appointments.create', ['type' => 'grooming']) }}" class="btn green">Agendar agora →</a>
+                    <a href="{{ route('appointments.create', ['type' => 'grooming']) }}" class="btn green ab-interactive-3d ab-dashboard-card">Agendar agora →</a>
                     @endcan
                 </div>
                 @endif

@@ -565,6 +565,7 @@
     <link rel="stylesheet" href="{{ asset('css/sidebar-3d.css') }}?v={{ filemtime(public_path('css/sidebar-3d.css')) }}">
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('css/relevo.css') }}?v={{ filemtime(public_path('css/relevo.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/interactive-3d.css') }}?v={{ filemtime(public_path('css/interactive-3d.css')) }}">
 </head>
 @php $isModernDashboard = request()->routeIs('dashboard'); @endphp
 <body class="hold-transition sidebar-mini layout-fixed{{ $isModernDashboard ? ' is-dashboard-modernizado' : '' }}">
@@ -786,7 +787,7 @@
                 <nav class="mt-2" aria-label="Menu principal">
                     <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" data-accordion="true">
                         <li class="nav-item k3d-c-dash">
-                            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <a href="{{ route('dashboard') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-tachometer-alt"></i>
                                 <p>Dashboard</p>
                             </a>
@@ -795,14 +796,14 @@
                         <!-- CADASTROS -->
                         @if(Gate::allows('tutores') || Gate::allows('pets') || Gate::allows('convenios'))
                         <li class="nav-item has-treeview nav-group-cadastros k3d-c-cad {{ request()->routeIs('tutors.*') || request()->routeIs('pets.*') || request()->routeIs('convenios.*') ? 'menu-open' : '' }}">
-                            <a href="#" class="nav-link">
+                            <a href="#" class="nav-link ab-interactive-3d ab-sidebar-item">
                                 <i class="nav-icon fas fa-address-book"></i>
                                 <p>Cadastros <i class="right fas fa-angle-left"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
                                 @can('tutores')
                                 <li class="nav-item">
-                                    <a href="{{ route('tutors.index') }}" class="nav-link {{ request()->routeIs('tutors.*') ? 'active' : '' }}">
+                                    <a href="{{ route('tutors.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('tutors.*') ? 'active' : '' }}">
                                         <i class="fas fa-users nav-icon"></i>
                                         <p>Tutores</p>
                                     </a>
@@ -810,7 +811,7 @@
                                 @endcan
                                 @can('pets')
                                 <li class="nav-item">
-                                    <a href="{{ route('pets.index') }}" class="nav-link {{ request()->routeIs('pets.*') ? 'active' : '' }}">
+                                    <a href="{{ route('pets.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('pets.*') ? 'active' : '' }}">
                                         <i class="fas fa-paw nav-icon"></i>
                                         <p>Pets</p>
                                     </a>
@@ -819,7 +820,7 @@
                                 @if(feature_enabled('convenios'))
                                 @can('convenios')
                                 <li class="nav-item">
-                                    <a href="{{ route('convenios.index') }}" class="nav-link {{ request()->routeIs('convenios.*') ? 'active' : '' }}">
+                                    <a href="{{ route('convenios.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('convenios.*') ? 'active' : '' }}">
                                         <i class="fas fa-handshake nav-icon"></i>
                                         <p>Convênios</p>
                                     </a>
@@ -833,7 +834,7 @@
                         <!-- ATENDIMENTO -->
                         @if(Gate::allows('atendimentos') || Gate::allows('schedule.consolidated.view') || Gate::allows('resources.view') || Gate::allows('waitlist.view') || Gate::allows('clinical-library.view') || Gate::allows('prontuarios') || Gate::allows('vacinas') || Gate::allows('exames') || Gate::allows('cirurgias') || Gate::allows('prescricoes') || Gate::allows('hospitalizacao') || Gate::allows('laboratorio') || Gate::allows('imagem') || Gate::allows('referral') || Gate::allows('lembrete-vacinas') || Gate::allows('protocolo-vacinas') || Gate::allows('parasitario') || Gate::allows('certificado-sanitario') || Gate::allows('modelo-laudo') || Gate::allows('interacao-medicamentosa') || Gate::allows('hospedagem') || Gate::allows('triage') || Gate::allows('pre-anesthetic') || Gate::allows('diet-plans') || Gate::allows('convenio-claims') || Gate::allows('plano-tratamento') || Gate::allows('odontologia') || Gate::allows('termo-consentimento') || Gate::allows('controle-peso'))
                         <li class="nav-item has-treeview nav-group-atendimento k3d-c-atd {{ request()->routeIs('appointments.*') || request()->routeIs('schedule.*') || request()->routeIs('clinic-resources.*') || request()->routeIs('waitlist.*') || request()->routeIs('clinical-library.*') || request()->routeIs('grooming-board.*') || request()->routeIs('pet-transports.*') || request()->routeIs('medical-records.*') || request()->routeIs('vaccinations.*') || request()->routeIs('vaccination-reminders.*') || request()->routeIs('vaccination-center.*') || request()->routeIs('vaccine-protocols.*') || request()->routeIs('parasite-controls.*') || request()->routeIs('health-certificates.*') || request()->routeIs('clinical-report-templates.*') || request()->routeIs('drug-interactions.*') || request()->routeIs('boardings.*') || request()->routeIs('exams.*') || request()->routeIs('surgeries.*') || request()->routeIs('prescriptions.*') || request()->routeIs('hospitalizations.*') || request()->routeIs('hospitalization-daily-records.*') || request()->routeIs('anesthesia-monitorings.*') || request()->routeIs('dental-charts.*') || request()->routeIs('weight-records.*') || request()->routeIs('treatment-plans.*') || request()->routeIs('consent-forms.*') || request()->routeIs('laboratory-orders.*') || request()->routeIs('imaging-exams.*') || request()->routeIs('referrals.*') || request()->routeIs('triage.*') || request()->routeIs('pre-anesthetic-evaluations.*') || request()->routeIs('diet-plans.*') || request()->routeIs('convenio-claims.*') ? 'menu-open' : '' }}">
-                            <a href="#" class="nav-link">
+                            <a href="#" class="nav-link ab-interactive-3d ab-sidebar-item">
                                 <i class="nav-icon fas fa-stethoscope"></i>
                                 <p>Atendimento <i class="right fas fa-angle-left"></i></p>
                             </a>
@@ -851,7 +852,7 @@
                                 || request()->routeIs('schedule.consolidated');
                         @endphp
                         <li class="nav-item">
-                            <a href="{{ $unifiedAgendaUrl }}" class="nav-link {{ $unifiedAgendaActive ? 'active' : '' }}">
+                            <a href="{{ $unifiedAgendaUrl }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ $unifiedAgendaActive ? 'active' : '' }}">
                                 <i class="fas fa-calendar-check nav-icon"></i>
                                 <p>Agenda &amp; Banho/Tosa</p>
                             </a>
@@ -859,7 +860,7 @@
                         @endif
                         @can('atendimentos')
                         <li class="nav-item">
-                            <a href="{{ route('appointments.flow-board') }}" class="nav-link {{ request()->routeIs('appointments.flow-board') ? 'active' : '' }}">
+                            <a href="{{ route('appointments.flow-board') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('appointments.flow-board') ? 'active' : '' }}">
                                 <i class="fas fa-stream nav-icon"></i>
                                 <p>Painel de Fluxo</p>
                             </a>
@@ -867,7 +868,7 @@
                         @endcan
                         @can('resources.view')
                         <li class="nav-item">
-                            <a href="{{ route('clinic-resources.index') }}" class="nav-link {{ request()->routeIs('clinic-resources.*') ? 'active' : '' }}">
+                            <a href="{{ route('clinic-resources.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('clinic-resources.*') ? 'active' : '' }}">
                                 <i class="fas fa-door-open nav-icon"></i>
                                 <p>Salas e Recursos</p>
                             </a>
@@ -875,7 +876,7 @@
                         @endcan
                         @can('waitlist.view')
                         <li class="nav-item">
-                            <a href="{{ route('waitlist.index') }}" class="nav-link {{ request()->routeIs('waitlist.*') ? 'active' : '' }}">
+                            <a href="{{ route('waitlist.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('waitlist.*') ? 'active' : '' }}">
                                 <i class="fas fa-hourglass-half nav-icon"></i>
                                 <p>Lista de Espera</p>
                             </a>
@@ -884,7 +885,7 @@
                         @can('atendimentos')
                         @if(feature_enabled('pet_transports'))
                         <li class="nav-item">
-                            <a href="{{ route('pet-transports.index') }}" class="nav-link {{ request()->routeIs('pet-transports.*') ? 'active' : '' }}">
+                            <a href="{{ route('pet-transports.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('pet-transports.*') ? 'active' : '' }}">
                                 <i class="fas fa-shuttle-van nav-icon"></i>
                                 <p>Táxi Pet</p>
                             </a>
@@ -893,7 +894,7 @@
                         @endcan
                         @can('triage')
                         <li class="nav-item">
-                            <a href="{{ route('triage.index') }}" class="nav-link {{ request()->routeIs('triage.*') ? 'active' : '' }}">
+                            <a href="{{ route('triage.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('triage.*') ? 'active' : '' }}">
                                 <i class="fas fa-sort-amount-up nav-icon"></i>
                                 <p>Triagem</p>
                             </a>
@@ -901,7 +902,7 @@
                         @endcan
                                 @can('prontuarios')
                                 <li class="nav-item">
-                                    <a href="{{ route('medical-records.index') }}" class="nav-link {{ request()->routeIs('medical-records.*') ? 'active' : '' }}">
+                                    <a href="{{ route('medical-records.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('medical-records.*') ? 'active' : '' }}">
                                         <i class="fas fa-file-medical nav-icon"></i>
                                         <p>Prontuários</p>
                                     </a>
@@ -1148,7 +1149,7 @@
                         <!-- FINANCEIRO -->
                         @if(Gate::allows('financeiro') || Gate::allows('pdv.access') || Gate::allows('pricing.view') || Gate::allows('crm.view') || Gate::allows('gateway-pagamento') || Gate::allows('nfse.view') || Gate::allows('nfe.view'))
                         <li class="nav-item has-treeview nav-group-financeiro k3d-c-fin {{ request()->routeIs('invoices.*') || request()->routeIs('pdv.*') || request()->routeIs('cash-sessions.*') || request()->routeIs('pricing.*') || request()->routeIs('crm.*') || request()->routeIs('online-orders.*') || request()->routeIs('reports.*') || request()->routeIs('payment-gateways.*') || request()->routeIs('nfse.*') || request()->routeIs('nfce.*') || request()->routeIs('nfe.*') || request()->routeIs('nf.config') ? 'menu-open' : '' }}">
-                            <a href="#" class="nav-link">
+                            <a href="#" class="nav-link ab-interactive-3d ab-sidebar-item">
                                 <i class="nav-icon fas fa-dollar-sign"></i>
                                 <p>Financeiro <i class="right fas fa-angle-left"></i></p>
                             </a>
@@ -1250,7 +1251,7 @@
                         <!-- ESTOQUE -->
                         @if(Gate::allows('estoque') || Gate::allows('inventory-counts.view') || Gate::allows('labels.print') || Gate::allows('scanner.use'))
                         <li class="nav-item has-treeview nav-group-estoque k3d-c-est {{ request()->routeIs('products.*') || request()->routeIs('stock.*') || request()->routeIs('inventory-counts.*') || request()->routeIs('labels.*') || request()->routeIs('scanner.*') || request()->routeIs('suppliers.*') || request()->routeIs('controlled-substances.*') || request()->routeIs('lab-equipment-integrations.*') || request()->routeIs('pet-shop-packages.*') || request()->routeIs('pet-shop-subscriptions.*') ? 'menu-open' : '' }}">
-                            <a href="#" class="nav-link">
+                            <a href="#" class="nav-link ab-interactive-3d ab-sidebar-item">
                                 <i class="nav-icon fas fa-boxes"></i>
                                 <p>Estoque <i class="right fas fa-angle-left"></i></p>
                             </a>
@@ -1529,7 +1530,7 @@
 
                         @can('backup')
                         <li class="nav-item k3d-c-rel">
-                            <a href="{{ route('backups.index') }}" class="nav-link {{ request()->routeIs('backups.*') ? 'active' : '' }}">
+                            <a href="{{ route('backups.index') }}" class="nav-link ab-interactive-3d ab-sidebar-item {{ request()->routeIs('backups.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-database"></i>
                                 <p>Backup do Sistema</p>
                             </a>
@@ -1617,6 +1618,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
     <script src="{{ asset('js/menu-recolhido.js') }}?v={{ filemtime(public_path('js/menu-recolhido.js')) }}"></script>
+    <script src="{{ asset('js/interactive-3d.js') }}?v={{ filemtime(public_path('js/interactive-3d.js')) }}"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

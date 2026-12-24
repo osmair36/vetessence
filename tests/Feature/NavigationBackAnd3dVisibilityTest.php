@@ -345,4 +345,33 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
             ->assertOk()
             ->assertJsonPath('tutors.0.name', 'Fernanda Oliveira');
     }
+
+    public function test_interactive_3d_mint_hover_and_ripple_wave_assets_and_classes_are_wired(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk()
+            ->assertSee('css/interactive-3d.css', false)
+            ->assertSee('js/interactive-3d.js', false)
+            ->assertSee('ab-interactive-3d ab-sidebar-item', false)
+            ->assertSee('ab-interactive-3d ab-dashboard-card', false);
+
+        $this->assertFileExists(resource_path('css/interactive-3d.css'));
+        $this->assertFileExists(resource_path('js/interactive-3d.js'));
+        $this->assertFileExists(public_path('css/interactive-3d.css'));
+        $this->assertFileExists(public_path('js/interactive-3d.js'));
+
+        $css = (string) file_get_contents(public_path('css/interactive-3d.css'));
+        $this->assertStringContainsString('--ab-mint-glow-80: rgba(16, 185, 129, 0.80);', $css);
+        $this->assertStringContainsString('@keyframes abWave3DExpand', $css);
+        $this->assertStringContainsString('html[data-k3d="on"]', $css);
+        $this->assertStringContainsString('html[data-k3d="off"] .ab-ripple-wave', $css);
+
+        $js = (string) file_get_contents(public_path('js/interactive-3d.js'));
+        $this->assertStringContainsString('ab-ripple-wave', $js);
+        $this->assertStringContainsString('ab-clicking', $js);
+        $this->assertStringContainsString("dataset.k3d === 'off'", $js);
+    }
 }

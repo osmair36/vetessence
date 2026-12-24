@@ -20,7 +20,7 @@
 <section class="p" id="painel-prevencao" aria-label="Prevenção, WhatsApp e Aniversariantes">
     <div class="dm-tabs" role="tablist" aria-label="Painel de prevenção e comunicação">
         <button type="button"
-                class="btn dark js-dm-tab"
+                class="btn dark js-dm-tab ab-interactive-3d ab-dashboard-card"
                 role="tab"
                 id="dmTabPrevencao"
                 aria-selected="true"
@@ -30,7 +30,7 @@
             Prevenção
         </button>
         <button type="button"
-                class="btn green js-dm-tab"
+                class="btn green js-dm-tab ab-interactive-3d ab-dashboard-card"
                 role="tab"
                 id="dmTabWhatsApp"
                 aria-selected="false"
@@ -43,7 +43,7 @@
             @endif
         </button>
         <button type="button"
-                class="btn green js-dm-tab"
+                class="btn green js-dm-tab ab-interactive-3d ab-dashboard-card"
                 role="tab"
                 id="dmTabAniversariantes"
                 aria-selected="false"
@@ -69,7 +69,7 @@
         @else
             <div class="g dm-prev-grid">
                 @foreach($prevCards as [$label, $value, $color, $url])
-                <a href="{{ $url }}" class="tile {{ $color }}">
+                <a href="{{ $url }}" class="tile {{ $color }} ab-interactive-3d ab-dashboard-card">
                     <b class="dm-prev-label">{{ $label }}</b>
                     <b class="dm-prev-val">{{ number_format($value, 0, ',', '.') }}</b>
                 </a>
@@ -92,23 +92,23 @@
             </div>
         @else
             <div class="g dm-wa-grid">
-                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'sent']) }}" class="tile green">
+                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'sent']) }}" class="tile green ab-interactive-3d ab-dashboard-card">
                     <b>Enviados</b>
                     <b>{{ number_format((int) ($vaccineStats['messages_sent'] ?? 0), 0, ',', '.') }}</b>
                 </a>
-                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'pending']) }}" class="tile yellow">
+                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'pending']) }}" class="tile yellow ab-interactive-3d ab-dashboard-card">
                     <b>Aguardando</b>
                     <b>{{ number_format((int) ($vaccineStats['messages_pending'] ?? 0), 0, ',', '.') }}</b>
                 </a>
-                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'failed']) }}" class="tile rose">
+                <a href="{{ route('vaccination-center.index', ['tab' => 'mensagens', 'msg_status' => 'failed']) }}" class="tile rose ab-interactive-3d ab-dashboard-card">
                     <b>Falhas de envio</b>
                     <b>{{ number_format($waFailed, 0, ',', '.') }}</b>
                 </a>
-                <a href="{{ route('vaccination-center.index', ['tab' => 'configuracoes']) }}" class="tile lilac">
+                <a href="{{ route('vaccination-center.index', ['tab' => 'configuracoes']) }}" class="tile lilac ab-interactive-3d ab-dashboard-card">
                     <b>Envio automático</b>
                     <span>{{ !empty($vaccineStats['auto_send_enabled']) ? 'Ativo' : 'Desativado' }}</span>
                 </a>
-                <a href="{{ route('vaccination-center.index') }}" class="tile blue">
+                <a href="{{ route('vaccination-center.index') }}" class="tile blue ab-interactive-3d ab-dashboard-card">
                     <b>Abrir central</b>
                     <b aria-hidden="true">→</b>
                 </a>
@@ -207,7 +207,7 @@
                 @endforeach
             </div>
 
-            <a href="{{ route('vaccination-center.index', ['tab' => 'aniversariantes', 'bday_bucket' => 'today']) }}" class="tile green dm-bday-footer">
+            <a href="{{ route('vaccination-center.index', ['tab' => 'aniversariantes', 'bday_bucket' => 'today']) }}" class="tile green dm-bday-footer ab-interactive-3d ab-dashboard-card">
                 <b>Ver todos</b>
                 <b aria-hidden="true">→</b>
             </a>
@@ -216,7 +216,7 @@
                 <b class="dm-empty-title">Nenhum aniversariante hoje</b>
                 <small>Não há pets cadastrados fazendo aniversário nesta data.</small>
             </div>
-            <a href="{{ route('vaccination-center.index', ['tab' => 'aniversariantes', 'bday_bucket' => 'month']) }}" class="tile green dm-bday-footer">
+            <a href="{{ route('vaccination-center.index', ['tab' => 'aniversariantes', 'bday_bucket' => 'month']) }}" class="tile green dm-bday-footer ab-interactive-3d ab-dashboard-card">
                 <b>Ver aniversariantes do mês</b>
                 <b aria-hidden="true">→</b>
             </a>

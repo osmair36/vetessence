@@ -1,4 +1,5 @@
 import './bootstrap';
+import './interactive-3d';
 
 import Alpine from 'alpinejs';
 

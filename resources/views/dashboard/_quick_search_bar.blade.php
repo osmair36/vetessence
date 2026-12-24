@@ -46,7 +46,7 @@
         @if($canCreatePet)
         <a href="{{ route('pets.create') }}"
            id="dmQuickActionNewPet"
-           class="btn green dm-pill-action"
+           class="btn green dm-pill-action ab-interactive-3d ab-dashboard-card"
            title="Cadastrar um novo pet">
             <span>+ Novo Pet</span>
         </a>
@@ -55,7 +55,7 @@
         @if($canPdv)
         <a href="{{ route('pdv.index') }}"
            id="dmQuickActionPdv"
-           class="btn blue dm-pill-action"
+           class="btn blue dm-pill-action ab-interactive-3d ab-dashboard-card"
            title="Abrir Ponto de Venda (PDV)">
             <span>Venda PDV</span>
         </a>
@@ -64,7 +64,7 @@
         @if($canVaccines)
         <a href="{{ route('vaccinations.create') }}"
            id="dmQuickActionVaccine"
-           class="btn yellow dm-pill-action"
+           class="btn yellow dm-pill-action ab-interactive-3d ab-dashboard-card"
            title="Registrar ou agendar vacina / preventivo">
             <span>Agendar Vacina</span>
         </a>

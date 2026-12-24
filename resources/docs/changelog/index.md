@@ -2,6 +2,14 @@
 
 ## [Não versionado] — 2026-12-24
 
+## [v1.37.0] — 2026-12-24
+
+### Interações 3D: Hover Menta 80% e Clique Onda 3D no Menu Lateral e Dashboard
+- Criados `resources/css/interactive-3d.css` (importado em `resources/css/app.css`) e `public/css/interactive-3d.css`, e `resources/js/interactive-3d.js` (importado em `resources/js/app.js`) e `public/js/interactive-3d.js`, compilados via `npm run production` (Laravel Mix) e carregados em `resources/views/layouts/adminlte.blade.php`.
+- **Pré-seleção (Hover Menta 80%):** iluminação menta (`#10b981` / `#6ee7b7` com brilho `rgba(16, 185, 129, 0.80)`), elevação 3D sutil e destaque de borda nos itens do menu lateral (`.ab-sidebar-item`) e em todos os cards de métricas, avisos, abas e botões interativos do Dashboard (`.ab-dashboard-card`).
+- **Confirmação de Seleção (Clique — Onda 3D):** delegação global `pointerdown` compatível com Blade, AJAX, Livewire e Alpine.js, executando afundamento tátil 3D (`.ab-clicking`) + onda de luz radial (`.ab-ripple-wave`) a partir das coordenadas exatas do clique, com destaque menta na rota ativa da sidebar.
+- Respeito integral ao botão **3D ligado / 3D desligado** (`html[data-k3d="on"]` / `off`), acessibilidade `prefers-reduced-motion: reduce` e isolamento total de `z-index` com dropdowns, busca global, flyout e modais.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.37.0.exe`).
 ## [v1.36.0] — 2026-12-24
 
 ### Busca Global + Atalhos de Balcão no Cabeçalho do Dashboard

@@ -1,0 +1,168 @@
+:root {
+  /* Paleta Menta - Brilho configurado em 80% */
+  --ab-mint-primary: #10b981;
+  --ab-mint-light: #6ee7b7;
+  --ab-mint-glow-80: rgba(16, 185, 129, 0.80);
+  --ab-mint-border: rgba(110, 231, 183, 0.85);
+}
+
+/* Base para todos os elementos interativos (Sidebar + Cards + Botões) */
+.ab-interactive-3d {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    filter 0.25s ease;
+  will-change: transform, box-shadow;
+}
+
+/* =========================================================
+   EFEITO 1: HOVER (Pré-seleção com Brilho Menta 80%)
+   Respeita o botão "3D ligado" (html[data-k3d="on"])
+   ========================================================= */
+
+@media (hover: hover) {
+  /* Hover para os itens do Menu Lateral Escuro (1º nível e subitens) */
+  html[data-k3d="on"] .ab-sidebar-item:hover,
+  html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar > .nav-item > .nav-link.ab-sidebar-item:hover,
+  html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link.ab-sidebar-item:hover {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(52, 211, 153, 0.22)) !important;
+    border-color: var(--ab-mint-border) !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45) !important;
+    translate: 0 0 !important;
+    transform: translateY(-2px) translateX(4px) scale(1.015) !important;
+    box-shadow:
+      0 6px 18px -2px var(--ab-mint-glow-80),
+      0 0 12px rgba(110, 231, 183, 0.55),
+      inset 0 1px 1px rgba(255, 255, 255, 0.45) !important;
+  }
+
+  /* Em menu recolhido (>= 992px), mantém o ícone perfeitamente centralizado no trilho */
+  @media (min-width: 992px) {
+    html[data-k3d="on"] body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .ab-sidebar-item:hover,
+    html[data-k3d="on"].tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar > .nav-item > .nav-link.ab-sidebar-item:hover {
+      transform: translateY(-2px) scale(1.04) !important;
+    }
+  }
+
+  html[data-k3d="on"] .ab-sidebar-item:hover svg,
+  html[data-k3d="on"] .ab-sidebar-item:hover i,
+  html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item:hover i.nav-icon {
+    color: var(--ab-mint-light) !important;
+    filter: drop-shadow(0 0 6px var(--ab-mint-glow-80)) !important;
+    transition: all 0.25s ease;
+  }
+
+  /* Hover para Cards e Botões Claros/Pastéis do Dashboard */
+  html[data-k3d="on"] .ab-dashboard-card:hover,
+  html[data-k3d="on"].tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .ab-dashboard-card:hover {
+    border-color: var(--ab-mint-primary) !important;
+    translate: 0 0 !important;
+    transform: translateY(-4px) scale(1.015) !important;
+    box-shadow:
+      0 10px 24px -4px var(--ab-mint-glow-80),
+      0 0 14px rgba(16, 185, 129, 0.45),
+      inset 0 0 0 1.5px var(--ab-mint-border),
+      inset 0 2px 6px rgba(255, 255, 255, 0.7) !important;
+  }
+}
+
+/* =========================================================
+   EFEITO 2: CLIQUE (Afundamento Tátil + Onda 3D)
+   ========================================================= */
+
+/* Estado momentâneo ao pressionar o clique */
+html[data-k3d="on"] .ab-interactive-3d:active,
+html[data-k3d="on"] .ab-interactive-3d.ab-clicking,
+html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar .nav-link.ab-interactive-3d:active,
+html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar .nav-link.ab-interactive-3d.ab-clicking,
+html[data-k3d="on"].tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .ab-interactive-3d:active,
+html[data-k3d="on"].tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .ab-interactive-3d.ab-clicking {
+  translate: 0 0 !important;
+  transform: translateY(2px) scale(0.975) !important;
+  box-shadow:
+    0 2px 8px var(--ab-mint-glow-80),
+    inset 0 3px 8px rgba(6, 78, 59, 0.45) !important;
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out !important;
+}
+
+/* Estado Ativo (Rota atual no Menu Lateral do Laravel) */
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item.active,
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item[aria-current="page"],
+html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item.active,
+html[data-k3d="on"].tema-relevo .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item[aria-current="page"] {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: #ffffff !important;
+  border-color: #a7f3d0 !important;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(6, 78, 59, 0.35) !important;
+  box-shadow:
+    0 4px 16px var(--ab-mint-glow-80),
+    inset 0 1px 2px rgba(255, 255, 255, 0.6) !important;
+}
+
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item.active i,
+html[data-k3d="on"] .main-sidebar .nav-sidebar .nav-link.ab-sidebar-item[aria-current="page"] i {
+  color: #ffffff !important;
+}
+
+/* Elemento dinâmico da Onda 3D (Ripple) — confinado dentro do elemento pai (z-index 10) */
+.ab-ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(110, 231, 183, 0.75) 40%,
+    rgba(16, 185, 129, 0.35) 70%,
+    transparent 100%
+  );
+  box-shadow: 0 0 20px var(--ab-mint-glow-80);
+  animation: abWave3DExpand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  z-index: 10;
+}
+
+@keyframes abWave3DExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* Quando "3D desligado" (data-k3d="off"), desativa animações 3D e ondas */
+html[data-k3d="off"] .ab-ripple-wave {
+  display: none !important;
+}
+
+/* Acessibilidade: respeita preferência de movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  html[data-k3d="on"] .ab-interactive-3d,
+  html[data-k3d="on"] .ab-sidebar-item:hover,
+  html[data-k3d="on"] .ab-dashboard-card:hover,
+  html[data-k3d="on"] .ab-interactive-3d:active,
+  html[data-k3d="on"] .ab-interactive-3d.ab-clicking {
+    transition: none !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  .ab-ripple-wave {
+    animation: none !important;
+    display: none !important;
+  }
+}
