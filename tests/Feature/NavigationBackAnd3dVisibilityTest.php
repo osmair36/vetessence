@@ -374,4 +374,103 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $this->assertStringContainsString('ab-clicking', $js);
         $this->assertStringContainsString("dataset.k3d === 'off'", $js);
     }
+
+    public function test_golden_bell_grooming_notifications_and_user_login_button_without_manual_inside_dropdown(): void
+    {
+        $role = Role::firstOrCreate(
+            ['slug' => 'super-admin'],
+            ['name' => 'Super Administrador', 'description' => 'Super Admin']
+        );
+        $admin = User::factory()->create([
+            'name' => 'Super Administrador',
+            'email' => 'super@vet.com',
+            'role_id' => $role->id,
+            'is_active' => true,
+        ]);
+        $this->actingAs($admin);
+
+        // Sem agendamentos não lidos: sino em estado neutro e botão do usuário exibe login completo sem "Manual do Sistema" dentro do dropdown
+        $emptyDash = $this->get(route('dashboard'));
+        $emptyDash->assertOk()
+            ->assertSee('id="abGroomingNotifBtn"', false)
+            ->assertSee('data-unread-count="0"', false)
+            ->assertSee('id="navbar-user-menu-btn"', false)
+            ->assertSee('<span>super@vet.com ▾</span>', false);
+
+        $dashHtml = $emptyDash->getContent();
+        $userDdStart = strpos($dashHtml, 'id="navbar-user-menu-dropdown"');
+        $userDdEnd = strpos($dashHtml, '<form id="logout-form"', $userDdStart ?: 0);
+        $this->assertNotFalse($userDdStart);
+        $this->assertNotFalse($userDdEnd);
+        $userDropdownBlock = substr($dashHtml, $userDdStart, $userDdEnd - $userDdStart);
+        $this->assertStringNotContainsString('Manual do Sistema', $userDropdownBlock);
+        $this->assertStringNotContainsString(route('docs.index'), $userDropdownBlock);
+        $this->assertStringContainsString('Sair', $userDropdownBlock);
+
+        // Cria 2 agendamentos de Banho & Tosa não lidos
+        $tutor = Tutor::create([
+            'name' => 'Mariana Costa',
+            'phone' => '(44) 9833-0660',
+            'is_active' => true,
+        ]);
+        $pet = \App\Models\Pet::create([
+            'name' => 'Mel',
+            'species' => 'canine',
+            'breed' => 'Shih-Tzu',
+            'gender' => 'female',
+            'is_active' => true,
+        ]);
+        $pet->tutors()->attach($tutor->id, ['is_primary' => true]);
+
+        $apt1 = \App\Models\Appointment::create([
+            'pet_id' => $pet->id,
+            'date' => today()->toDateString(),
+            'time' => '14:00',
+            'duration' => 60,
+            'type' => 'grooming',
+            'status' => 'scheduled',
+            'reason' => 'Banho e Tosa Bebê',
+        ]);
+        $apt2 = \App\Models\Appointment::create([
+            'pet_id' => $pet->id,
+            'date' => today()->addDay()->toDateString(),
+            'time' => '10:30',
+            'duration' => 60,
+            'type' => 'grooming',
+            'status' => 'scheduled',
+            'reason' => 'Hidratação',
+        ]);
+
+        // Com 2 não lidos: sino fica ativo (.is-unread), contador = 2 e dropdown lista Pet, Raça e Horário
+        $activeDash = $this->get(route('dashboard'));
+        $activeDash->assertOk()
+            ->assertSee('data-unread-count="2"', false)
+            ->assertSee('ab-bell-wrap is-unread', false)
+            ->assertSee('Mel')
+            ->assertSee('Shih-Tzu')
+            ->assertSee('14:00');
+
+        // Marca o primeiro como lido via POST assíncrono
+        $this->postJson(route('notifications.grooming.read'), ['appointment_id' => $apt1->id])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('unread_count', 1);
+
+        $this->assertNotNull($apt1->fresh()->grooming_alert_read_at);
+        $this->assertNull($apt2->fresh()->grooming_alert_read_at);
+
+        // Marca todos os restantes como lidos
+        $this->postJson(route('notifications.grooming.read'))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('unread_count', 0);
+
+        $this->assertNotNull($apt2->fresh()->grooming_alert_read_at);
+
+        // Após lidos: sino volta ao estado neutro (sem .is-unread) e contador = 0
+        $afterRead = $this->get(route('dashboard'));
+        $afterRead->assertOk()
+            ->assertSee('data-unread-count="0"', false)
+            ->assertDontSee('ab-bell-wrap is-unread', false);
+    }
 }

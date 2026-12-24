@@ -2,6 +2,14 @@
 
 ## [Não versionado] — 2026-12-24
 
+## [v1.38.0] — 2026-12-24
+
+### Sino 3D Dourado de Notificações (Banho e Tosa) e Menu do Usuário no Topo do Dashboard
+- **Sino 3D Dourado no botão "Lembretes":** criado o componente Blade `<x-notificacao-banho-tosa />` (`app/View/Components/NotificacaoBanhoTosa.php`, `resources/views/components/notificacao-banho-tosa.blade.php`) com SVG dourado metálico 3D à esquerda do texto `"Lembretes"` no topo superior direito do Dashboard.
+- **Alertas de Banho e Tosa não lidos:** adicionada migration reversível `2026_12_24_170000_add_grooming_alert_read_columns_to_appointments.php` (`grooming_alert_read_at`, `grooming_alert_read_by` e índice composto `appointments_grooming_alert_idx`), escopo `Appointment::unreadGroomingAlerts()`, controller `GroomingNotificationController` e rotas `GET /notificacoes/banho-tosa` e `POST /notificacoes/banho-tosa/marcar-lido`.
+- **Animações e leitura assíncrona:** criados `resources/css/notificacao-banho-tosa.css` (importado em `resources/css/app.css`) e `public/css/notificacao-banho-tosa.css` com badge circular vermelho pulsante (`#EF4444` com borda branca), badalada periódica (`abBellSwing`) e brilho dourado (`abBellGoldenGlow`) quando há agendamentos não lidos; ao marcar como lido (individual ou todos) via `fetch` assíncrono, o contador zera e o sino volta imediatamente ao estado neutro sem recarregar a página.
+- **Menu do Usuário atualizado:** em `resources/views/layouts/adminlte.blade.php`, o botão `#navbar-user-menu-btn` passa a exibir o login completo do usuário atual (ex.: `super@vet.com ▾`) e foi removido o item `"Manual do Sistema"` de dentro do dropdown do menu do usuário (mantendo apenas o botão independente `"Manual"` no topo esquerdo do Dashboard).
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.38.0.exe`).
 ## [v1.37.0] — 2026-12-24
 
 ### Interações 3D: Hover Menta 80% e Clique Onda 3D no Menu Lateral e Dashboard

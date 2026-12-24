@@ -67,6 +67,8 @@ Route::get('docs/imagem/{slug}', function (string $slug) {
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/quick-search', [DashboardController::class, 'quickSearch'])->name('dashboard.quick-search');
+    Route::get('/notificacoes/banho-tosa', [\App\Http\Controllers\GroomingNotificationController::class, 'index'])->name('notifications.grooming.index');
+    Route::post('/notificacoes/banho-tosa/marcar-lido', [\App\Http\Controllers\GroomingNotificationController::class, 'markAsRead'])->name('notifications.grooming.read');
 
     // Tutores
     Route::resource('tutors', 'App\Http\Controllers\TutorController')->names([

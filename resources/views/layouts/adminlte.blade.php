@@ -566,6 +566,7 @@
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('css/relevo.css') }}?v={{ filemtime(public_path('css/relevo.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/interactive-3d.css') }}?v={{ filemtime(public_path('css/interactive-3d.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/notificacao-banho-tosa.css') }}?v={{ filemtime(public_path('css/notificacao-banho-tosa.css')) }}">
 </head>
 @php $isModernDashboard = request()->routeIs('dashboard'); @endphp
 <body class="hold-transition sidebar-mini layout-fixed{{ $isModernDashboard ? ' is-dashboard-modernizado' : '' }}">
@@ -638,72 +639,12 @@
             </ul>
             <ul class="navbar-nav ml-auto">
                 @if($isModernDashboard && Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
-                @php
-                    $navGroomTodayCount = 0;
-                    $navGroomTomorrowCount = 0;
-                    try {
-                        $navGroomCounts = \Illuminate\Support\Facades\Cache::remember('navbar_grooming_badge_' . now()->format('Y-m-d'), 30, function () {
-                            $todayStr = now()->toDateString();
-                            $tomorrowStr = now()->addDay()->toDateString();
-                            return [
-                                'today' => \App\Models\Appointment::where('type', 'grooming')
-                                    ->whereDate('date', $todayStr)
-                                    ->whereNotIn('status', ['cancelled', 'delivered'])
-                                    ->count(),
-                                'tomorrow' => \App\Models\Appointment::where('type', 'grooming')
-                                    ->whereDate('date', $tomorrowStr)
-                                    ->whereNotIn('status', ['cancelled'])
-                                    ->count(),
-                            ];
-                        });
-                        $navGroomTodayCount = (int) ($navGroomCounts['today'] ?? 0);
-                        $navGroomTomorrowCount = (int) ($navGroomCounts['tomorrow'] ?? 0);
-                    } catch (\Throwable $e) {
-                        $navGroomTodayCount = 0;
-                        $navGroomTomorrowCount = 0;
-                    }
-                    $navGroomTotalBadge = $navGroomTodayCount;
-                @endphp
-                <li class="nav-item dropdown">
-                    <a class="nav-link dm-nav-btn yellow" data-toggle="dropdown" href="#" role="button" title="Lembretes de Banho e Tosa" aria-label="Notificações e lembretes">
-                        <span>Lembretes<span class="sr-only"> de Banho e Tosa</span></span>
-                        @if($navGroomTotalBadge > 0)
-                            <span class="dm-nav-badge critical">{{ $navGroomTotalBadge }}</span>
-                        @elseif($navGroomTomorrowCount > 0)
-                            <span class="dm-nav-badge">{{ $navGroomTomorrowCount }}</span>
-                        @endif
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right menu-3d">
-                        <span class="dropdown-item dropdown-header">
-                            <i class="fas fa-bath mr-1 text-teal"></i> Lembretes Banho &amp; Tosa
-                        </span>
-                        <div class="dropdown-divider"></div>
-                        <a href="{{ route('dashboard') }}#painel-banho-tosa" class="dropdown-item">
-                            <i class="fas fa-clock mr-2 text-danger"></i> {{ $navGroomTodayCount }} banho(s) pendente(s) hoje
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a href="{{ route('dashboard') }}#painel-banho-tosa" class="dropdown-item">
-                            <i class="fas fa-calendar-day mr-2 text-info"></i> {{ $navGroomTomorrowCount }} previsto(s) para amanhã
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a href="{{ route('grooming-board.index') }}" class="dropdown-item dropdown-footer font-weight-bold text-primary">
-                            Abrir Quadro Banho &amp; Tosa
-                        </a>
-                    </div>
-                </li>
+                    <x-notificacao-banho-tosa />
                 @endif
                 @if($isModernDashboard)
                 @php
                     $navUser = Auth::user();
                     $navUserLogin = $navUser?->email ?: ($navUser?->name ?? 'Usuário');
-                    $navUserName = trim((string) ($navUser?->name ?? 'Usuário'));
-                    $navNameParts = preg_split('/\s+/', $navUserName) ?: ['US'];
-                    $navUserInitials = strtoupper(
-                        count($navNameParts) >= 2
-                            ? mb_substr($navNameParts[0], 0, 1) . mb_substr(end($navNameParts), 0, 1)
-                            : mb_substr($navNameParts[0], 0, 2)
-                    );
-                    $navUserShortLabel = mb_strlen($navUserName) > 18 ? ($navNameParts[0] . (count($navNameParts) > 1 ? ' ' . mb_substr(end($navNameParts), 0, 1) . '.' : '')) : $navUserName;
                     $navCanManageUsers = $navUser && \Illuminate\Support\Facades\Gate::allows('admin') && \Illuminate\Support\Facades\Route::has('users.index');
                     $navUserUrl = $navCanManageUsers
                         ? route('users.index')
@@ -711,21 +652,15 @@
                     $navUserTitle = $navCanManageUsers ? 'Abrir Configuração de Usuários' : 'Meu Perfil';
                 @endphp
                 <li class="nav-item dropdown">
-                    <a class="nav-link dm-nav-btn green" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false" title="{{ $navUserLogin }} — Menu do usuário">
-                        <span>{{ $navUserInitials }} · {{ $navUserShortLabel }} ▾</span>
+                    <a class="nav-link dm-nav-btn green" id="navbar-user-menu-btn" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false" title="{{ $navUserLogin }} — Menu do usuário">
+                        <span>{{ $navUserLogin }} ▾</span>
                     </a>
-                    <div class="dropdown-menu dropdown-menu-right menu-3d" style="min-width: 240px;">
+                    <div class="dropdown-menu dropdown-menu-right menu-3d" id="navbar-user-menu-dropdown" style="min-width: 240px;">
                         <a class="dropdown-item" href="{{ $navUserUrl }}" title="{{ $navUserTitle }}" id="navbar-user-login-link">
                             <i class="far fa-user mr-2 text-success"></i>
                             <strong>{{ $navUserLogin }}</strong>
                             <div class="small text-muted">{{ $navUserTitle }}</div>
                         </a>
-                        @can('docs.view')
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{{ route('docs.index') }}">
-                            <i class="fas fa-book mr-2 text-info"></i> Manual do Sistema
-                        </a>
-                        @endcan
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item text-danger" href="{{ route('logout') }}" onclick="event.preventDefault(); try{sessionStorage.removeItem('vetessence:k3d');}catch(e){} document.getElementById('logout-form').submit();">
                             <i class="fas fa-sign-out-alt mr-2"></i> Sair

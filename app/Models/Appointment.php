@@ -20,7 +20,8 @@ class Appointment extends Model
         'is_recurring', 'recurrence_rule', 'recurrence_end_date', 'parent_appointment_id',
         'branch_id', 'pet_shop_subscription_id', 'package_session_number',
         'booked_via_portal', 'portal_confirmed_at', 'cancelled_by_tutor_at', 'cancellation_reason', 'rescheduled_at',
-        'checked_in_at', 'started_at', 'completed_at', 'is_fit_in', 'fit_in_reason',
+        'checked_in_at', 'started_at', 'completed_at', 'grooming_alert_read_at', 'grooming_alert_read_by',
+        'is_fit_in', 'fit_in_reason',
         'slot_lock_key', 'resource_slot_lock_key',
     ];
 
@@ -85,8 +86,19 @@ class Appointment extends Model
         'checked_in_at' => 'datetime',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
+        'grooming_alert_read_at' => 'datetime',
         'is_fit_in' => 'boolean',
     ];
+
+    public function scopeUnreadGroomingAlerts($query)
+    {
+        return $query->where('type', 'grooming')
+            ->whereDate('date', '>=', today()->toDateString())
+            ->whereNotIn('status', ['cancelled', 'delivered'])
+            ->whereNull('grooming_alert_read_at')
+            ->orderBy('date')
+            ->orderBy('time');
+    }
 
     public function getScheduledAtAttribute(): ?\Carbon\Carbon
     {
