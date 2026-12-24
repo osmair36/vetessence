@@ -62,14 +62,16 @@
             transform: scale(1.02);
             box-shadow: 0 6px 16px rgba(0,0,0,0.5);
         }
-        body.sidebar-collapse .main-sidebar .brand-link {
-            padding: 0.5rem 0.25rem !important;
-        }
-        body.sidebar-collapse .main-sidebar .brand-link .brand-logo-img {
-            max-height: 42px !important;
-            max-width: 42px !important;
-            border-radius: 6px !important;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+        @media (min-width: 992px) {
+            body.sidebar-collapse .main-sidebar .brand-link {
+                padding: 0.5rem 0.25rem !important;
+            }
+            body.sidebar-collapse .main-sidebar .brand-link .brand-logo-img {
+                max-height: 42px !important;
+                max-width: 42px !important;
+                border-radius: 6px !important;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+            }
         }
         .main-sidebar .brand-link .brand-text {
             white-space: normal !important;
@@ -1614,6 +1616,7 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+    <script src="{{ asset('js/menu-recolhido.js') }}?v={{ filemtime(public_path('js/menu-recolhido.js')) }}"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

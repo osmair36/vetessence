@@ -248,10 +248,20 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $login->assertOk();
         $login->assertSee("sessionStorage.removeItem('vetessence:k3d')", false);
 
-        // Sidebar recolhida exibe rótulos completos ao passar o mouse/focar e esconde submenus no rail estreito
+        // Sidebar recolhida carrega menu-recolhido.js após adminlte.min.js e usa painel lateral (#flyout-menu) sem alargar no hover em >= 992px
+        $adminlteJsPos = strpos($dash->getContent(), 'adminlte.min.js');
+        $flyoutJsPos = strpos($dash->getContent(), 'js/menu-recolhido.js');
+        $this->assertNotFalse($adminlteJsPos);
+        $this->assertNotFalse($flyoutJsPos);
+        $this->assertGreaterThan($adminlteJsPos, $flyoutJsPos);
+
+        $flyoutJs = (string) file_get_contents(public_path('js/menu-recolhido.js'));
+        $this->assertStringContainsString("sidebar-no-expand", $flyoutJs);
+        $this->assertStringContainsString("flyout-menu", $flyoutJs);
+
         $sidebarCss = (string) file_get_contents(public_path('css/sidebar-3d.css'));
-        $this->assertStringContainsString('.main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused)', $sidebarCss);
-        $this->assertStringContainsString('body.sidebar-collapse .main-sidebar:hover .nav-sidebar .nav-link > p', $sidebarCss);
+        $this->assertStringContainsString('@media (min-width: 992px)', $sidebarCss);
+        $this->assertStringContainsString('width: 4.6rem !important;', $sidebarCss);
 
         // Botões Validade dos produtos (esquerda) e Pedidos online (direita) em tamanho natural sem esticar
         $dashCss = (string) file_get_contents(public_path('css/dashboard-modernizado.css'));

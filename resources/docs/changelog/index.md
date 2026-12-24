@@ -2,6 +2,13 @@
 
 ## [Não versionado] — 2026-12-24
 
+## [v1.35.6] — 2026-12-24
+
+### Painel Flutuante (Flyout) para o Menu Lateral Recolhido
+- Criado o script `public/js/menu-recolhido.js` e incluído em `resources/views/layouts/adminlte.blade.php` logo após `adminlte.min.js`.
+- Em telas a partir de `992px` com o menu lateral recolhido (`body.sidebar-collapse`), a barra permanece fixa em `4.6rem` (`sidebar-no-expand`) exibindo apenas os ícones dos grupos principais, sem alargar ao passar o mouse e sem listar submenus como fila de ícones.
+- Passar o mouse, clicar ou navegar por teclado (`Tab`, `Enter`/`Space`, `ArrowRight`, `ArrowDown`, `ArrowUp`) em um ícone abre o painel flutuante `#flyout-menu` ao lado, com a cor sólida/gradiente do botão correspondente, destaque visual no item ativo, rolagem interna quando necessário e fechamento por `Esc`, clique fora, saída do mouse, redimensionamento ou expansão da barra.
+- Ajustados `public/css/sidebar-3d.css`, `public/css/relevo.css` e o bloco inline da marca em `resources/views/layouts/adminlte.blade.php` sob `@media (min-width: 992px)` para eliminar conflitos de hover e preservar intactos o menu expandido e o comportamento mobile (`< 992px`).
 ## [v1.35.5] — 2026-12-24
 
 ### Ajustes de UX no Dashboard, Menu Lateral Recolhido, Barra Superior, 3D Padrão e Telefone da Clínica

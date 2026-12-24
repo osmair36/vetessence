@@ -364,48 +364,25 @@ html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link.active:activ
     inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
 }
 
-/* Menu lateral recolhido (mini) — rail limpo sem hover + expansão completa com rótulos no hover */
-html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused) {
-  width: 4.6rem;
-}
+/* Menu lateral recolhido (mini) em telas >= 992px — rail fixo sem alargar no hover (flyout cuida dos subitens) */
+@media (min-width: 992px) {
+  html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar,
+  html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:hover,
+  html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:focus-within,
+  html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar.sidebar-focused {
+    width: 4.6rem !important;
+  }
 
-html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused) .sidebar {
-  padding-left: 10px;
-  padding-right: 10px;
-}
+  html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .sidebar {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 
-html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused) .nav-sidebar > .nav-item > .nav-link {
-  padding: 8px 6px;
-  margin-bottom: 12px;
-  justify-content: center;
-}
-
-html.tema-relevo body.sidebar-collapse .main-sidebar:hover,
-html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within,
-html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused {
-  width: 250px !important;
-}
-
-html.tema-relevo body.sidebar-collapse .main-sidebar:hover .sidebar,
-html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within .sidebar,
-html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused .sidebar {
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-html.tema-relevo body.sidebar-collapse .main-sidebar:hover .nav-sidebar > .nav-item > .nav-link,
-html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within .nav-sidebar > .nav-item > .nav-link,
-html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused .nav-sidebar > .nav-item > .nav-link {
-  padding: 8px 14px;
-  margin-bottom: 18px;
-  justify-content: flex-start !important;
-}
-
-html.tema-relevo body.sidebar-collapse .main-sidebar:hover .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-treeview,
-html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-treeview,
-html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-treeview {
-  margin: 0 0 18px 10px !important;
-  padding: 6px 0 4px 12px !important;
+  html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar > .nav-item > .nav-link {
+    padding: 8px 6px;
+    margin-bottom: 12px;
+    justify-content: center;
+  }
 }
 
 /* ==========================================================================
