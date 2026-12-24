@@ -34,7 +34,7 @@ class HealthCertificateValidityTest extends TestCase
             'number' => '178',
             'city' => 'Assis Chateaubriand',
             'state' => 'PR',
-            'phone' => '(44) 3528-2481',
+            'phone' => '(44) 9833-0660',
             'cnpj' => '14.961.720/0001-28',
             'is_active' => true,
             'is_main' => true,

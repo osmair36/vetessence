@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script>(function(){var m='on';try{if(localStorage.getItem('vetessence:k3d')==='off')m='off';}catch(e){}document.documentElement.dataset.k3d=m;document.documentElement.classList.toggle('tema-relevo',m==='on');})();</script>
+    <script>(function(){var KEY='vetessence:k3d',m='on';try{localStorage.removeItem(KEY);if(sessionStorage.getItem(KEY)==='off')m='off';}catch(e){}document.documentElement.dataset.k3d=m;document.documentElement.classList.toggle('tema-relevo',m==='on');})();</script>
     @include('partials.session-tab-guard')
     <title>{{ $title ?? branding('clinic_name', 'Amigo Bicho') }} - {{ branding('clinic_name', 'Amigo Bicho') }}</title>
     <link rel="icon" type="image/x-icon" href="{{ branding_favicon_url() }}">
@@ -634,7 +634,7 @@
                 @endif
             </ul>
             <ul class="navbar-nav ml-auto">
-                @if(Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
+                @if($isModernDashboard && Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
                 @php
                     $navGroomTodayCount = 0;
                     $navGroomTomorrowCount = 0;
@@ -662,7 +662,6 @@
                     $navGroomTotalBadge = $navGroomTodayCount;
                 @endphp
                 <li class="nav-item dropdown">
-                    @if($isModernDashboard)
                     <a class="nav-link dm-nav-btn yellow" data-toggle="dropdown" href="#" role="button" title="Lembretes de Banho e Tosa" aria-label="Notificações e lembretes">
                         <span>Lembretes<span class="sr-only"> de Banho e Tosa</span></span>
                         @if($navGroomTotalBadge > 0)
@@ -671,17 +670,6 @@
                             <span class="dm-nav-badge">{{ $navGroomTomorrowCount }}</span>
                         @endif
                     </a>
-                    @else
-                    <a class="nav-link d-inline-flex align-items-center" data-toggle="dropdown" href="#" title="Lembretes de Banho e Tosa">
-                        <i class="fas fa-bell {{ $navGroomTodayCount > 0 ? 'text-warning' : '' }} mr-1"></i>
-                        <span>Lembretes de Banho e Tosa</span>
-                        @if($navGroomTotalBadge > 0)
-                            <span class="badge badge-danger ml-1">{{ $navGroomTotalBadge }}</span>
-                        @elseif($navGroomTomorrowCount > 0)
-                            <span class="badge badge-info ml-1">{{ $navGroomTomorrowCount }}</span>
-                        @endif
-                    </a>
-                    @endif
                     <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right menu-3d">
                         <span class="dropdown-item dropdown-header">
                             <i class="fas fa-bath mr-1 text-teal"></i> Lembretes Banho &amp; Tosa
@@ -701,6 +689,7 @@
                     </div>
                 </li>
                 @endif
+                @if($isModernDashboard)
                 @php
                     $navUser = Auth::user();
                     $navUserLogin = $navUser?->email ?: ($navUser?->name ?? 'Usuário');
@@ -718,7 +707,6 @@
                         : (\Illuminate\Support\Facades\Route::has('profile.edit') ? route('profile.edit') : '#');
                     $navUserTitle = $navCanManageUsers ? 'Abrir Configuração de Usuários' : 'Meu Perfil';
                 @endphp
-                @if($isModernDashboard)
                 <li class="nav-item dropdown">
                     <a class="nav-link dm-nav-btn green" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false" title="{{ $navUserLogin }} — Menu do usuário">
                         <span>{{ $navUserInitials }} · {{ $navUserShortLabel }} ▾</span>
@@ -736,7 +724,7 @@
                         </a>
                         @endcan
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item text-danger" href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                        <a class="dropdown-item text-danger" href="{{ route('logout') }}" onclick="event.preventDefault(); try{sessionStorage.removeItem('vetessence:k3d');}catch(e){} document.getElementById('logout-form').submit();">
                             <i class="fas fa-sign-out-alt mr-2"></i> Sair
                         </a>
                     </div>
@@ -746,19 +734,7 @@
                 </li>
                 @else
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ $navUserUrl }}" title="{{ $navUserTitle }}" id="navbar-user-login-link">
-                        <i class="far fa-user mr-1"></i> {{ $navUserLogin }}
-                    </a>
-                </li>
-                @can('docs.view')
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('docs.index') }}">
-                        <i class="fas fa-book"></i> Manual
-                    </a>
-                </li>
-                @endcan
-                <li class="nav-item">
-                    <a class="nav-link text-danger" href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                    <a class="nav-link text-danger" id="navbar-logout-btn" href="{{ route('logout') }}" onclick="event.preventDefault(); try{sessionStorage.removeItem('vetessence:k3d');}catch(e){} document.getElementById('logout-form').submit();">
                         <i class="fas fa-sign-out-alt"></i> Sair
                     </a>
                     <form id="logout-form" method="POST" action="{{ route('logout') }}" style="display: none;">
@@ -2112,7 +2088,10 @@
         (function () {
             var KEY = 'vetessence:k3d';
             function readMode() {
-                try { return localStorage.getItem(KEY) === 'off' ? 'off' : 'on'; } catch (e) { return 'on'; }
+                try {
+                    localStorage.removeItem(KEY);
+                    return sessionStorage.getItem(KEY) === 'off' ? 'off' : 'on';
+                } catch (e) { return 'on'; }
             }
             function syncUi(mode) {
                 document.documentElement.dataset.k3d = mode;
@@ -2127,14 +2106,26 @@
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
                 if (txt) txt.innerHTML = on ? '3D <b>ligado</b>' : '3D desligado';
             }
+            function attachSidebarTooltips() {
+                document.querySelectorAll('.main-sidebar .nav-sidebar a.nav-link').forEach(function (link) {
+                    if (link.getAttribute('title')) return;
+                    var p = link.querySelector('p');
+                    if (!p) return;
+                    var clone = p.cloneNode(true);
+                    clone.querySelectorAll('i, .badge').forEach(function (n) { n.remove(); });
+                    var label = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (label) link.setAttribute('title', label);
+                });
+            }
             function init() {
                 syncUi(readMode());
+                attachSidebarTooltips();
                 var btn = document.getElementById('k3dToggleBtn');
                 if (btn && !btn.dataset.k3dBound) {
                     btn.dataset.k3dBound = '1';
                     btn.addEventListener('click', function () {
                         var next = document.documentElement.dataset.k3d === 'off' ? 'on' : 'off';
-                        try { localStorage.setItem(KEY, next); } catch (e) {}
+                        try { sessionStorage.setItem(KEY, next); } catch (e) {}
                         syncUi(next);
                     });
                 }

@@ -29,7 +29,7 @@ class AmigoBichoSettingsSeeder extends Seeder
             'clinic.state'                  => 'PR',
             'clinic.zipcode'                => '85935-000',
             'clinic.ibge'                   => '4102000',
-            'clinic.phone'                  => '(44) 3528-2481',
+            'clinic.phone'                  => '(44) 9833-0660',
             'clinic.whatsapp'               => '(44) 99833-0660',
             'clinic.technical_responsible'  => 'Dra. Joelma Scarabelli Neves',
             'clinic.crmv'                   => 'CRMV-PR 08147',

@@ -32,7 +32,7 @@ class AmigoBichoBrandingTest extends TestCase
         $this->assertEquals('Assis Chateaubriand', Setting::get('clinic.city'));
         $this->assertEquals('PR', Setting::get('clinic.state'));
         $this->assertEquals('85935-000', Setting::get('clinic.zipcode'));
-        $this->assertEquals('(44) 3528-2481', Setting::get('clinic.phone'));
+        $this->assertEquals('(44) 9833-0660', Setting::get('clinic.phone'));
         $this->assertEquals('(44) 99833-0660', Setting::get('clinic.whatsapp'));
         $this->assertEquals('Dra. Joelma Scarabelli Neves', Setting::get('clinic.technical_responsible'));
         $this->assertEquals('CRMV-PR 08147', Setting::get('clinic.crmv'));
@@ -49,7 +49,7 @@ class AmigoBichoBrandingTest extends TestCase
         $this->assertEquals('Assis Chateaubriand', $matriz->city);
         $this->assertEquals('PR', $matriz->state);
         $this->assertEquals('85935-000', $matriz->zip_code);
-        $this->assertEquals('(44) 3528-2481', $matriz->phone);
+        $this->assertEquals('(44) 9833-0660', $matriz->phone);
     }
 
     public function test_user_seeder_configures_dra_joelma_as_responsible_vet()

@@ -364,19 +364,48 @@ html.tema-relevo .main-sidebar .nav-sidebar .nav-treeview .nav-link.active:activ
     inset 0 -5px 8px rgba(0, 0, 0, .10) !important;
 }
 
-/* Menu lateral recolhido (mini) preservado */
-html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar {
+/* Menu lateral recolhido (mini) — rail limpo sem hover + expansão completa com rótulos no hover */
+html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused) {
   width: 4.6rem;
 }
 
-html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .sidebar {
+html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused) .sidebar {
   padding-left: 10px;
   padding-right: 10px;
 }
 
-html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .nav-sidebar > .nav-item > .nav-link {
+html.tema-relevo body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused) .nav-sidebar > .nav-item > .nav-link {
   padding: 8px 6px;
+  margin-bottom: 12px;
   justify-content: center;
+}
+
+html.tema-relevo body.sidebar-collapse .main-sidebar:hover,
+html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within,
+html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused {
+  width: 250px !important;
+}
+
+html.tema-relevo body.sidebar-collapse .main-sidebar:hover .sidebar,
+html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within .sidebar,
+html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused .sidebar {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+html.tema-relevo body.sidebar-collapse .main-sidebar:hover .nav-sidebar > .nav-item > .nav-link,
+html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within .nav-sidebar > .nav-item > .nav-link,
+html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused .nav-sidebar > .nav-item > .nav-link {
+  padding: 8px 14px;
+  margin-bottom: 18px;
+  justify-content: flex-start !important;
+}
+
+html.tema-relevo body.sidebar-collapse .main-sidebar:hover .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-treeview,
+html.tema-relevo body.sidebar-collapse .main-sidebar:focus-within .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-treeview,
+html.tema-relevo body.sidebar-collapse .main-sidebar.sidebar-focused .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-treeview {
+  margin: 0 0 18px 10px !important;
+  padding: 6px 0 4px 12px !important;
 }
 
 /* ==========================================================================
@@ -495,18 +524,25 @@ html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-openin
   padding: 8px 18px;
 }
 
-/* Faixa 2: Validade dos produtos e Pedidos online — 46px altura, 22px entre elas, 24px até os KPIs */
+/* Faixa 2: Validade dos produtos (esquerda) e Pedidos online (direita) — tamanho natural sem esticar */
 html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices {
-  grid-template-columns: 3fr 2fr;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 22px;
   margin-bottom: 24px;
   overflow: visible;
 }
 
 html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices .tile {
+  width: auto;
+  flex: 0 1 auto;
+  max-width: 100%;
   min-height: 46px;
   height: auto;
   padding: 10px 20px;
+  gap: 18px;
 }
 
 /* Faixa 3: Indicadores — 80px altura, 22px entre colunas e linhas, 26px até os painéis grandes */
@@ -767,10 +803,6 @@ html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-more-i
 }
 
 @media (max-width: 1024px) {
-  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices {
-    grid-template-columns: 1fr;
-  }
-
   html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -781,6 +813,9 @@ html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-more-i
 }
 
 @media (max-width: 640px) {
+  html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-notices .tile {
+    width: 100%;
+  }
   html.tema-relevo body.is-dashboard-modernizado .main-header {
     height: auto !important;
     min-height: 64px !important;

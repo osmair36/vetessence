@@ -469,16 +469,24 @@ body.is-dashboard-modernizado .dm-flash-stack .alert {
     text-overflow: ellipsis;
 }
 
-/* --- Band 2: Notices (proportional height, balanced 3fr 2fr) --- */
+/* --- Band 2: Notices (tamanho natural: Validade à esquerda, Pedidos online à direita) --- */
 .dashboard-modernizado .dm-notices {
-    grid-template-columns: 3fr 2fr;
-    gap: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
 }
 
 .dashboard-modernizado .dm-notices .tile {
+    width: auto;
+    flex: 0 1 auto;
+    max-width: 100%;
     font-size: 13.5px;
     min-height: 44px;
-    padding: 8px 16px;
+    height: auto;
+    padding: 8px 18px;
+    gap: 16px;
 }
 
 .dashboard-modernizado .dm-notice-text {
@@ -1045,10 +1053,6 @@ body.is-dashboard-modernizado .dm-flash-stack .alert {
 }
 
 @media (max-width: 1024px) {
-    .dashboard-modernizado .dm-notices {
-        grid-template-columns: 1fr;
-    }
-
     .dashboard-modernizado .dm-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1063,6 +1067,9 @@ body.is-dashboard-modernizado .dm-flash-stack .alert {
 }
 
 @media (max-width: 640px) {
+    .dashboard-modernizado .dm-notices .tile {
+        width: 100%;
+    }
     body.is-dashboard-modernizado .main-header {
         padding: 0 10px !important;
     }

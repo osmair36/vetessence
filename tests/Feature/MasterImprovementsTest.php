@@ -47,7 +47,7 @@ class MasterImprovementsTest extends TestCase
             'neighborhood' => 'Jardim América',
             'city' => 'Assis Chateaubriand',
             'state' => 'PR',
-            'phone' => '(44) 3528-2481',
+            'phone' => '(44) 9833-0660',
             'cnpj' => '00.000.000/0001-00',
             'is_active' => true,
             'is_main' => true,

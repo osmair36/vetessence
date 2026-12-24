@@ -1,7 +1,15 @@
 # Changelog
 
-## [Não versionado] — 2026-12-22
+## [Não versionado] — 2026-12-24
 
+## [v1.35.5] — 2026-12-24
+
+### Ajustes de UX no Dashboard, Menu Lateral Recolhido, Barra Superior, 3D Padrão e Telefone da Clínica
+- **3D ligado por padrão ao inicializar o sistema:** o controle de efeito 3D passou a usar `sessionStorage` (com limpeza de `localStorage` legado no boot e na tela de login/logout), garantindo que o sistema sempre inicie com **3D ligado** a cada acesso/login, mantendo a alternância livre durante a sessão ativa.
+- **Telefone atualizado para `(44) 9833-0660`:** atualizados `database/seeders/AmigoBichoSettingsSeeder.php`, `database/seeders/BranchSeeder.php`, testes correspondentes e adicionada migration reversível `2026_12_24_090000_update_clinic_phone_to_9833_0660.php` para atualizar instalações existentes (`settings.clinic.phone` e `branches.phone`).
+- **Menu lateral recolhido ("Alternar Menu Lateral") corrigido e legível:** em `public/css/sidebar-3d.css`, `public/css/relevo.css` e `resources/views/layouts/adminlte.blade.php`, ocultados os submenus e elementos auxiliares no trilho estreito (exibindo apenas os ícones dos grupos com tooltips nativos `title`), e restaurada a expansão flutuante de `250px` ao passar o mouse/focar com todos os rótulos, setas, badges, pesquisa rápida e submenus 100% visíveis.
+- **Barra superior direita limpa nas sub-telas:** `Lembretes de Banho e Tosa`, menu do usuário e `Manual` agora aparecem somente no **Dashboard**; nas demais telas do sistema permanece exibido exclusivamente o botão **Sair** no canto superior direito.
+- **Botões "Validade dos produtos" e "Pedidos online" no tamanho natural:** ajustado `.dm-notices` em `public/css/dashboard-modernizado.css` e `public/css/relevo.css` (`display: flex; justify-content: space-between;`, `width: auto`), alinhando **Validade dos produtos** à esquerda e **Pedidos online** à direita sem esticamento.
 ## [v1.35.4] — 2026-12-22
 
 ### Notificação Manual Persistida para Aniversariantes (Pets) e Banho & Tosa em Todos os Módulos

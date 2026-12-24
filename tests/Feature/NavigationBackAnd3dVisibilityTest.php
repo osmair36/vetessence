@@ -203,4 +203,83 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $this->assertStringContainsString('.tema-relevo', $css);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $css);
     }
+
+    public function test_subpages_keep_only_logout_on_top_right_while_dashboard_keeps_reminders_user_and_manual(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        // Dashboard (menu principal): exibe Lembretes, menu do usuário, Manual e Sair
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk();
+        $dash->assertSee('Lembretes de Banho e Tosa', false);
+        $dash->assertSee('id="navbar-user-login-link"', false);
+        $dash->assertSee('id="navbar-manual-btn"', false);
+        $dash->assertSee('id="logout-form"', false);
+
+        // Sub-telas (/tutors, /pets): exibem APENAS o botão Sair no canto superior direito
+        foreach ([route('tutors.index'), route('pets.index')] as $subUrl) {
+            $resp = $this->get($subUrl);
+            $resp->assertOk();
+            $resp->assertDontSee('Lembretes de Banho e Tosa', false);
+            $resp->assertDontSee('id="navbar-user-login-link"', false);
+            $resp->assertDontSee('id="navbar-manual-btn"', false);
+            $resp->assertDontSee('> Manual', false);
+            $resp->assertSee('id="navbar-logout-btn"', false);
+            $resp->assertSee('id="logout-form"', false);
+        }
+    }
+
+    public function test_3d_defaults_on_per_session_collapsed_sidebar_hover_is_readable_and_notices_are_not_stretched(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk();
+        // 3D sempre inicia ligado (sessionStorage + limpa localStorage legado)
+        $dash->assertSee("localStorage.removeItem(KEY)", false);
+        $dash->assertSee("sessionStorage.getItem(KEY)==='off'", false);
+        $dash->assertSee('attachSidebarTooltips', false);
+
+        // Login limpa estado de sessão do 3D para sempre entrar com 3D ligado
+        $this->post(route('logout'));
+        $login = $this->get(route('login'));
+        $login->assertOk();
+        $login->assertSee("sessionStorage.removeItem('vetessence:k3d')", false);
+
+        // Sidebar recolhida exibe rótulos completos ao passar o mouse/focar e esconde submenus no rail estreito
+        $sidebarCss = (string) file_get_contents(public_path('css/sidebar-3d.css'));
+        $this->assertStringContainsString('.main-sidebar:not(:hover):not(:focus-within):not(.sidebar-focused)', $sidebarCss);
+        $this->assertStringContainsString('body.sidebar-collapse .main-sidebar:hover .nav-sidebar .nav-link > p', $sidebarCss);
+
+        // Botões Validade dos produtos (esquerda) e Pedidos online (direita) em tamanho natural sem esticar
+        $dashCss = (string) file_get_contents(public_path('css/dashboard-modernizado.css'));
+        $relevoCss = (string) file_get_contents(public_path('css/relevo.css'));
+        $this->assertStringContainsString('justify-content: space-between;', $dashCss);
+        $this->assertStringContainsString('justify-content: space-between;', $relevoCss);
+        $this->assertStringNotContainsString(".dm-notices {\n    grid-template-columns: 3fr 2fr;", $dashCss);
+        $this->assertStringNotContainsString(".dm-notices {\n  grid-template-columns: 3fr 2fr;", $relevoCss);
+    }
+
+    public function test_clinic_phone_migration_and_seeders_use_9833_0660(): void
+    {
+        $this->seed(\Database\Seeders\AmigoBichoSettingsSeeder::class);
+        $this->seed(\Database\Seeders\BranchSeeder::class);
+
+        $this->assertSame('(44) 9833-0660', \App\Models\Setting::get('clinic.phone'));
+        $matriz = \App\Models\Branch::where('slug', 'matriz')->first();
+        $this->assertNotNull($matriz);
+        $this->assertSame('(44) 9833-0660', $matriz->phone);
+
+        // Simula banco legado com telefone antigo e executa a migration up()
+        \Illuminate\Support\Facades\DB::table('settings')->where('key', 'clinic.phone')->update(['value' => '(44) 3528-2481']);
+        \Illuminate\Support\Facades\DB::table('branches')->where('slug', 'matriz')->update(['phone' => '(44) 3528-2481']);
+
+        $migration = require database_path('migrations/2026_12_24_090000_update_clinic_phone_to_9833_0660.php');
+        $migration->up();
+
+        $this->assertSame('(44) 9833-0660', \Illuminate\Support\Facades\DB::table('settings')->where('key', 'clinic.phone')->value('value'));
+        $this->assertSame('(44) 9833-0660', \Illuminate\Support\Facades\DB::table('branches')->where('slug', 'matriz')->value('phone'));
+    }
 }

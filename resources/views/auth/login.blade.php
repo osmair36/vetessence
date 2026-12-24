@@ -59,6 +59,8 @@
         sessionStorage.removeItem('ab_tab_auth_token');
         sessionStorage.removeItem('ab_tab_unloaded_at');
         sessionStorage.removeItem('ab_tab_id');
+        sessionStorage.removeItem('vetessence:k3d');
+        localStorage.removeItem('vetessence:k3d');
     } catch (e) {}
 })();
 </script>
