@@ -292,4 +292,57 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $this->assertSame('(44) 9833-0660', \Illuminate\Support\Facades\DB::table('settings')->where('key', 'clinic.phone')->value('value'));
         $this->assertSame('(44) 9833-0660', \Illuminate\Support\Facades\DB::table('branches')->where('slug', 'matriz')->value('phone'));
     }
+
+    public function test_dashboard_global_search_bar_and_quick_actions_work_end_to_end(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        $tutor = Tutor::create([
+            'name' => 'Fernanda Oliveira',
+            'phone' => '(44) 99833-0660',
+            'cpf' => '123.456.789-01',
+            'is_active' => true,
+        ]);
+
+        $pet = \App\Models\Pet::create([
+            'name' => 'Bento',
+            'species' => 'canine',
+            'breed' => 'Golden Retriever',
+            'gender' => 'male',
+            'is_active' => true,
+        ]);
+        $pet->tutors()->attach($tutor->id, ['is_primary' => true]);
+
+        // Dashboard exibe campo de busca global e os 3 atalhos de balcão em pílula
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk()
+            ->assertSee('id="dmGlobalSearchInput"', false)
+            ->assertSee('Buscar pet, tutor, telefone ou CPF... (Ctrl+F)', false)
+            ->assertSee('id="dmGlobalSearchResults"', false)
+            ->assertSee('id="dmQuickActionNewPet"', false)
+            ->assertSee('+ Novo Pet', false)
+            ->assertSee('id="dmQuickActionPdv"', false)
+            ->assertSee('Venda PDV', false)
+            ->assertSee('id="dmQuickActionVaccine"', false)
+            ->assertSee('Agendar Vacina', false);
+
+        // Busca por nome do pet
+        $this->getJson(route('dashboard.quick-search', ['q' => 'Bento']))
+            ->assertOk()
+            ->assertJsonPath('pets.0.name', 'Bento')
+            ->assertJsonPath('pets.0.url', route('pets.show', $pet));
+
+        // Busca por CPF apenas dígitos
+        $this->getJson(route('dashboard.quick-search', ['q' => '12345678901']))
+            ->assertOk()
+            ->assertJsonPath('tutors.0.name', 'Fernanda Oliveira')
+            ->assertJsonPath('tutors.0.url', route('tutors.show', $tutor))
+            ->assertJsonPath('pets.0.name', 'Bento');
+
+        // Busca por telefone apenas dígitos
+        $this->getJson(route('dashboard.quick-search', ['q' => '44998330660']))
+            ->assertOk()
+            ->assertJsonPath('tutors.0.name', 'Fernanda Oliveira');
+    }
 }

@@ -65,17 +65,20 @@
         })();
     </script>
 
-    {{-- FAIXA 1: ABERTURA (44px) --}}
+    {{-- FAIXA 1: ABERTURA (Saudação + Busca Global & Atalhos de Balcão + Data/Novo Atendimento) --}}
     <div class="r j dm-opening">
         <h1 class="dm-title">Um bom dia começa com cuidado.</h1>
-        <div class="r">
+
+        @include('dashboard._quick_search_bar')
+
+        <div class="r dm-opening-right">
             @can('atendimentos')
-            <a href="{{ route('appointments.index', ['date' => today()->toDateString()]) }}" class="btn blue" title="Ver agenda de hoje">{{ $todayLabel }}</a>
+            <a href="{{ route('appointments.index', ['date' => today()->toDateString()]) }}" class="btn blue dm-pill-action" title="Ver agenda de hoje">{{ $todayLabel }}</a>
             @else
-            <span class="btn blue dm-pill-static">{{ $todayLabel }}</span>
+            <span class="btn blue dm-pill-static dm-pill-action">{{ $todayLabel }}</span>
             @endcan
             @if($newAttendanceUrl)
-            <a href="{{ $newAttendanceUrl }}" class="btn dark">+ Novo atendimento</a>
+            <a href="{{ $newAttendanceUrl }}" class="btn dark dm-pill-action">+ Novo atendimento</a>
             @endif
         </div>
     </div>
@@ -407,6 +410,231 @@
         })
         .catch(function () { btn.disabled = false; });
     });
+
+    // 7. Busca Global + Atalhos de Balcão (Ctrl+F / Cmd+F + resultados em tempo real)
+    (function initGlobalSearch() {
+        var wrap = document.getElementById('dmGlobalSearch');
+        var input = document.getElementById('dmGlobalSearchInput');
+        var clearBtn = document.getElementById('dmGlobalSearchClear');
+        var resultsBox = document.getElementById('dmGlobalSearchResults');
+        if (!wrap || !input || !resultsBox) return;
+
+        var searchUrl = wrap.dataset.searchUrl || '/dashboard/quick-search';
+        var debounceTimer = null;
+        var activeController = null;
+        var activeIndex = -1;
+
+        function closeResults() {
+            resultsBox.hidden = true;
+            resultsBox.innerHTML = '';
+            input.setAttribute('aria-expanded', 'false');
+            activeIndex = -1;
+        }
+
+        function syncClearBtn() {
+            if (clearBtn) {
+                clearBtn.hidden = input.value.trim() === '';
+            }
+        }
+
+        function setActiveOption(nextIdx) {
+            var options = Array.prototype.slice.call(resultsBox.querySelectorAll('a.dm-gs-item'));
+            if (!options.length) {
+                activeIndex = -1;
+                return;
+            }
+            activeIndex = ((nextIdx % options.length) + options.length) % options.length;
+            options.forEach(function (el, i) {
+                el.classList.toggle('is-active', i === activeIndex);
+                el.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
+            });
+            options[activeIndex].scrollIntoView({ block: 'nearest' });
+        }
+
+        function renderGroup(title, iconClass, items) {
+            if (!items || !items.length) return null;
+            var section = document.createElement('div');
+            section.className = 'dm-gs-group';
+
+            var heading = document.createElement('div');
+            heading.className = 'dm-gs-heading';
+            heading.textContent = title;
+            section.appendChild(heading);
+
+            items.forEach(function (item) {
+                var a = document.createElement('a');
+                a.href = item.url;
+                a.className = 'dm-gs-item';
+                a.setAttribute('role', 'option');
+                a.setAttribute('aria-selected', 'false');
+
+                var ico = document.createElement('span');
+                ico.className = 'dm-gs-ico';
+                ico.innerHTML = '<i class="' + iconClass + '" aria-hidden="true"></i>';
+                a.appendChild(ico);
+
+                var meta = document.createElement('span');
+                meta.className = 'dm-gs-meta';
+
+                var nameEl = document.createElement('strong');
+                nameEl.className = 'dm-gs-name';
+                nameEl.textContent = item.name || '';
+                meta.appendChild(nameEl);
+
+                if (item.subtitle) {
+                    var subEl = document.createElement('small');
+                    subEl.className = 'dm-gs-sub';
+                    subEl.textContent = item.subtitle;
+                    meta.appendChild(subEl);
+                }
+                a.appendChild(meta);
+
+                if (item.badge) {
+                    var badge = document.createElement('span');
+                    badge.className = 'dm-gs-badge';
+                    badge.textContent = item.badge;
+                    a.appendChild(badge);
+                }
+
+                section.appendChild(a);
+            });
+
+            return section;
+        }
+
+        function renderResults(data, query) {
+            resultsBox.innerHTML = '';
+            activeIndex = -1;
+
+            var petsGroup = renderGroup('Pets', 'fas fa-paw', data.pets);
+            var tutorsGroup = renderGroup('Tutores', 'fas fa-user', data.tutors);
+
+            if (!petsGroup && !tutorsGroup) {
+                var empty = document.createElement('div');
+                empty.className = 'dm-gs-empty';
+                empty.textContent = 'Nenhum pet ou tutor encontrado para "' + query + '".';
+                resultsBox.appendChild(empty);
+            } else {
+                if (petsGroup) resultsBox.appendChild(petsGroup);
+                if (tutorsGroup) resultsBox.appendChild(tutorsGroup);
+            }
+
+            resultsBox.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+
+        function runSearch(rawQuery) {
+            var q = (rawQuery || '').trim();
+            syncClearBtn();
+
+            if (q.length < 2) {
+                if (activeController) {
+                    activeController.abort();
+                    activeController = null;
+                }
+                closeResults();
+                return;
+            }
+
+            if (activeController) activeController.abort();
+            activeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+            resultsBox.innerHTML = '<div class="dm-gs-loading"><i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i> Buscando...</div>';
+            resultsBox.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+
+            var fetchOpts = { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } };
+            if (activeController) fetchOpts.signal = activeController.signal;
+
+            fetch(searchUrl + '?q=' + encodeURIComponent(q), fetchOpts)
+                .then(function (r) { return r.ok ? r.json() : { pets: [], tutors: [] }; })
+                .then(function (data) {
+                    if (input.value.trim() !== q) return;
+                    renderResults(data || { pets: [], tutors: [] }, q);
+                })
+                .catch(function (err) {
+                    if (err && err.name === 'AbortError') return;
+                    closeResults();
+                });
+        }
+
+        input.addEventListener('input', function () {
+            syncClearBtn();
+            clearTimeout(debounceTimer);
+            var val = input.value;
+            debounceTimer = setTimeout(function () { runSearch(val); }, 180);
+        });
+
+        input.addEventListener('focus', function () {
+            if (input.value.trim().length >= 2 && resultsBox.hidden) {
+                runSearch(input.value);
+            }
+        });
+
+        input.addEventListener('keydown', function (e) {
+            if (resultsBox.hidden) {
+                if (e.key === 'Escape') {
+                    input.value = '';
+                    syncClearBtn();
+                    input.blur();
+                }
+                return;
+            }
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveOption(activeIndex + 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveOption(activeIndex <= 0 ? -1 : activeIndex - 1);
+            } else if (e.key === 'Enter') {
+                var options = resultsBox.querySelectorAll('a.dm-gs-item');
+                if (activeIndex >= 0 && options[activeIndex]) {
+                    e.preventDefault();
+                    window.location.href = options[activeIndex].href;
+                } else if (options.length === 1) {
+                    e.preventDefault();
+                    window.location.href = options[0].href;
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeResults();
+            }
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                input.value = '';
+                syncClearBtn();
+                closeResults();
+                input.focus();
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!wrap.contains(e.target)) {
+                closeResults();
+            }
+        });
+
+        // Atalho de teclado Ctrl+F / Cmd+F (e "/" fora de campos de texto) para focar a Busca Global
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+                e.preventDefault();
+                input.focus();
+                input.select();
+                return;
+            }
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                var isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable);
+                if (!isEditable) {
+                    e.preventDefault();
+                    input.focus();
+                    input.select();
+                }
+            }
+        });
+    })();
 })();
 </script>
 @endpush

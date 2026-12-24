@@ -2,6 +2,13 @@
 
 ## [Não versionado] — 2026-12-24
 
+## [v1.36.0] — 2026-12-24
+
+### Busca Global + Atalhos de Balcão no Cabeçalho do Dashboard
+- Criado o componente modular `resources/views/dashboard/_quick_search_bar.blade.php` e integrado ao cabeçalho do Dashboard (`resources/views/dashboard.blade.php`), posicionado entre a saudação e os botões de data / `+ Novo atendimento`.
+- Implementada a **Busca Global em tempo real** (`GET /dashboard/quick-search` em `DashboardController::quickSearch`), pesquisando **Pets** e **Tutores** por nome, raça, telefone ou CPF (inclusive apenas dígitos), com respeito a permissões (`pets` / `tutores`), dropdown flutuante com navegação por teclado (`ArrowDown`/`ArrowUp`/`Enter`/`Esc`) e atalho **`Ctrl+F` / `Cmd+F`** (e `/`).
+- Adicionados os 3 botões de **Atalhos de Balcão** em pílula pastel com efeito neumórfico/Relevo 3D alinhados ao visual do Dashboard (`+ Novo Pet` verde pastel, `Venda PDV` azul pastel e `Agendar Vacina` amarelo pastel), com layout Flexbox responsivo em `public/css/dashboard-modernizado.css` e `public/css/relevo.css`.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.36.0.exe`).
 ## [v1.35.6] — 2026-12-24
 
 ### Painel Flutuante (Flyout) para o Menu Lateral Recolhido

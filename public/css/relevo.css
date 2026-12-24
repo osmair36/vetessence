@@ -482,23 +482,56 @@ html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado {
   overflow: visible;
 }
 
-/* Faixa 1: Abertura — Botões "+ Novo atendimento" e data com 38px de altura */
+/* Faixa 1: Abertura — Saudação + Busca Global & Atalhos de Balcão + Data / Novo Atendimento */
 html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening {
   min-height: 44px;
   margin-bottom: 22px;
-  gap: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-quick-bar {
+  gap: 12px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-quick-actions {
+  gap: 12px;
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening-right {
+  gap: 14px;
   flex-wrap: wrap;
 }
 
-html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening > .r {
-  gap: 20px;
-  flex-wrap: wrap;
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-global-search-box {
+  height: 38px;
+  background: linear-gradient(180deg, #FFFFFF, #F4F8F7);
+  border: 1px solid #CEDAD7;
+  border-radius: 9999px;
+  box-shadow:
+    0 4px 0 #C2D0CD,
+    0 10px 18px rgba(20, 45, 55, .14),
+    inset 0 2px 3px rgba(255, 255, 255, .90),
+    inset 0 -3px 6px rgba(20, 45, 55, .05);
 }
 
-html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening .btn {
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-global-search-box:focus-within {
+  background: #FFFFFF;
+  border-color: #2F6450;
+  box-shadow:
+    0 4px 0 #9BB5AA,
+    0 12px 20px rgba(20, 45, 55, .18),
+    0 0 0 3px rgba(47, 100, 80, .14);
+}
+
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening .btn,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening .btn.dm-pill-action,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-opening .dm-pill-static.dm-pill-action {
   min-height: 38px;
-  height: auto;
-  padding: 8px 18px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9999px;
 }
 
 /* Faixa 2: Validade dos produtos (esquerda) e Pedidos online (direita) — tamanho natural sem esticar */
@@ -752,11 +785,12 @@ html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado select:foc
 
 /* Elementos que NÃO devem receber relevo (selos, tags, botões de menu interno, itens de dropdown) */
 html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-tab-alert-tag,
-html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-tag {
-  box-shadow: none;
-  border: 0;
-  transform: none;
-  translate: none;
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-tag,
+html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-global-search-clear {
+  box-shadow: none !important;
+  border: 0 !important;
+  transform: none !important;
+  translate: none !important;
 }
 
 html.tema-relevo body.is-dashboard-modernizado .dashboard-modernizado .dm-more-item {

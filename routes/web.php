@@ -66,6 +66,7 @@ Route::get('docs/imagem/{slug}', function (string $slug) {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/quick-search', [DashboardController::class, 'quickSearch'])->name('dashboard.quick-search');
 
     // Tutores
     Route::resource('tutors', 'App\Http\Controllers\TutorController')->names([
