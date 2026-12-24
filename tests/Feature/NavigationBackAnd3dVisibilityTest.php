@@ -473,4 +473,37 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
             ->assertSee('data-unread-count="0"', false)
             ->assertDontSee('ab-bell-wrap is-unread', false);
     }
+
+    public function test_dashboard_header_displays_centered_3d_logo_and_sidebar_displays_pets_banner(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        $this->assertFileExists(public_path('img/logo-amigo-bicho-3d.png'));
+        $this->assertFileExists(public_path('img/banner-pets-sidebar.jpg'));
+
+        $dash = $this->get(route('dashboard'));
+        $dash->assertOk();
+        $html = $dash->getContent();
+
+        // 1. Logo 3D centralizada na barra superior entre "Manual" e "Lembretes"
+        $manualPos = strpos($html, 'id="navbar-manual-btn"');
+        $logoCenterPos = strpos($html, 'id="navbar-brand-logo-center"');
+        $remindersPos = strpos($html, 'id="abGroomingNotifBtn"');
+
+        $this->assertNotFalse($manualPos);
+        $this->assertNotFalse($logoCenterPos);
+        $this->assertNotFalse($remindersPos);
+        $this->assertGreaterThan($manualPos, $logoCenterPos);
+        $this->assertGreaterThan($logoCenterPos, $remindersPos);
+
+        $dash->assertSee('img/logo-amigo-bicho-3d.png', false)
+            ->assertSee('class="ab-navbar-brand-logo"', false);
+
+        // 2. Banner decorativo dos pets no topo da sidebar (substituindo a logo antiga redundante)
+        $dash->assertSee('id="sidebar-pets-banner-link"', false)
+            ->assertSee('img/banner-pets-sidebar.jpg', false)
+            ->assertSee('class="ab-sidebar-pets-img"', false)
+            ->assertDontSee('img/logo-sidebar.png', false);
+    }
 }

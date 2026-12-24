@@ -2,6 +2,11 @@
 
 ## [Não versionado] — 2026-12-24
 
+## [v1.38.1] — 2026-12-24
+
+### Nova Logo 3D Centralizada na Barra Superior e Banner de Pets no Menu Lateral
+- **Barra Superior (Topbar):** adicionada a nova logo 3D (`public/img/logo-amigo-bicho-3d.png`, PNG com fundo transparente e sombra suave preservada) centralizada horizontal e verticalmente no espaço entre os botões **Manual** e **Lembretes** (`#navbar-brand-logo-center` em `resources/views/layouts/adminlte.blade.php`), com `max-height: 44px`, `object-fit: contain` e redimensionamento responsivo suave em telas menores sem quebrar ou sobrepor os botões laterais.
+- **Menu Lateral Esquerdo (Sidebar):** substituída a logo antiga redundante pelo novo banner decorativo dos pets (`public/img/banner-pets-sidebar.jpg`) em container com `border-radius: 12px`, proporção preservada (`width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: center;`) e ocultação suave ao recolher o menu lateral (`☰`) mantendo o alinhamento dos ícones.
 ## [v1.38.0] — 2026-12-24
 
 ### Sino 3D Dourado de Notificações (Banho e Tosa) e Menu do Usuário no Topo do Dashboard

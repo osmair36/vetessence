@@ -36,6 +36,15 @@
         .ts-dropdown .option { background: #fff !important; }
         .ts-dropdown .option.active { background: #e9ecef !important; }
         .ts-dropdown .option:hover { background: #dee2e6 !important; }
+        .main-sidebar {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        .main-sidebar .sidebar {
+            flex: 1 1 auto !important;
+            height: auto !important;
+            min-height: 0 !important;
+        }
         .main-sidebar .brand-link {
             white-space: normal !important;
             line-height: 1.25 !important;
@@ -44,33 +53,141 @@
             justify-content: center !important;
             text-align: center !important;
             border-bottom: 1px solid rgba(255,255,255,0.12) !important;
-            padding: 0.85rem 0.75rem !important;
+            padding: 0.75rem 16px 0.7rem 16px !important;
             background: transparent !important;
-            transition: all 0.3s ease;
+            flex-shrink: 0;
+            overflow: hidden;
+            max-height: 220px;
+            opacity: 1;
+            transition: max-height 0.25s ease, padding 0.25s ease, opacity 0.22s ease, border-color 0.25s ease;
         }
-        .main-sidebar .brand-link .brand-logo-img {
-            max-height: 110px;
-            width: auto;
-            max-width: 175px;
-            object-fit: contain;
+        .main-sidebar .brand-link .ab-sidebar-pets-frame {
+            width: 100%;
+            aspect-ratio: 16 / 10;
             border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.14);
+            background: #17342b;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .main-sidebar .brand-link:hover .ab-sidebar-pets-frame {
+            transform: scale(1.015);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(255, 255, 255, 0.24);
+        }
+        .main-sidebar .brand-link .ab-sidebar-pets-img {
+            width: 100%;
+            height: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: cover;
+            object-position: center;
             display: block;
         }
-        .main-sidebar .brand-link:hover .brand-logo-img {
-            transform: scale(1.02);
-            box-shadow: 0 6px 16px rgba(0,0,0,0.5);
-        }
         @media (min-width: 992px) {
-            body.sidebar-collapse .main-sidebar .brand-link {
-                padding: 0.5rem 0.25rem !important;
+            body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .brand-link {
+                max-height: 0 !important;
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+                border-bottom-width: 0 !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
             }
-            body.sidebar-collapse .main-sidebar .brand-link .brand-logo-img {
-                max-height: 42px !important;
-                max-width: 42px !important;
-                border-radius: 6px !important;
-                box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+            body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .sidebar {
+                padding-top: 10px;
+            }
+        }
+        /* ===== LOGO 3D CENTRALIZADA NA BARRA SUPERIOR ===== */
+        .main-header.navbar {
+            display: flex;
+            align-items: center;
+        }
+        .main-header.navbar > .navbar-nav {
+            flex-shrink: 0;
+        }
+        .ab-navbar-brand-center {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 14px;
+            height: 100%;
+            overflow: hidden;
+        }
+        .ab-navbar-brand-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            max-width: 100%;
+            height: 100%;
+            text-decoration: none !important;
+            line-height: 0;
+        }
+        .ab-navbar-brand-logo {
+            max-height: 44px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+            display: block;
+            background: transparent;
+            transition: max-height 0.2s ease, transform 0.18s ease;
+        }
+        .ab-navbar-brand-link:hover .ab-navbar-brand-logo {
+            transform: scale(1.03);
+        }
+        .ab-navbar-brand-link:focus-visible {
+            outline: 2px solid #173E35;
+            outline-offset: 2px;
+            border-radius: 8px;
+        }
+        body.is-dashboard-modernizado:not(.tema-relevo) .ab-navbar-brand-logo {
+            max-height: 40px;
+        }
+        html.tema-relevo body.is-dashboard-modernizado .ab-navbar-brand-logo {
+            max-height: 44px;
+        }
+        @media (max-width: 1279.98px) {
+            .ab-navbar-brand-logo,
+            html.tema-relevo body.is-dashboard-modernizado .ab-navbar-brand-logo {
+                max-height: 36px;
+            }
+            .ab-navbar-brand-center {
+                padding: 0 10px;
+            }
+        }
+        @media (max-width: 1179.98px) {
+            body.is-dashboard-modernizado .main-header .dm-breadcrumb {
+                display: none !important;
+            }
+            html.tema-relevo body.is-dashboard-modernizado .main-header {
+                padding: 0 14px !important;
+            }
+            html.tema-relevo body.is-dashboard-modernizado .main-header .navbar-nav {
+                gap: 10px !important;
+            }
+            html.tema-relevo body.is-dashboard-modernizado .main-header .k3d-toggle,
+            html.tema-relevo body.is-dashboard-modernizado .main-header .dm-nav-btn {
+                padding: 0 12px !important;
+            }
+            .ab-navbar-brand-logo,
+            html.tema-relevo body.is-dashboard-modernizado .ab-navbar-brand-logo {
+                max-height: 34px;
+            }
+            .ab-navbar-brand-center {
+                padding: 0 8px;
+            }
+        }
+        @media (max-width: 767.98px) {
+            .ab-navbar-brand-logo,
+            html.tema-relevo body.is-dashboard-modernizado .ab-navbar-brand-logo {
+                max-height: 28px;
+            }
+        }
+        @media (max-width: 575.98px) {
+            .ab-navbar-brand-center {
+                display: none !important;
+            }
+            .main-header.navbar > .navbar-nav.ab-navbar-right {
+                margin-left: auto !important;
             }
         }
         .main-sidebar .brand-link .brand-text {
@@ -568,7 +685,16 @@
     <link rel="stylesheet" href="{{ asset('css/interactive-3d.css') }}?v={{ filemtime(public_path('css/interactive-3d.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/notificacao-banho-tosa.css') }}?v={{ filemtime(public_path('css/notificacao-banho-tosa.css')) }}">
 </head>
-@php $isModernDashboard = request()->routeIs('dashboard'); @endphp
+@php
+    $isModernDashboard = request()->routeIs('dashboard');
+    $clinicName = branding('clinic_name', 'Amigo Bicho - Clínica Veterinária');
+    $topLogoFile = public_path('img/logo-amigo-bicho-3d.png');
+    $topLogoUrl = asset('img/logo-amigo-bicho-3d.png') . (file_exists($topLogoFile) ? '?v=' . filemtime($topLogoFile) : '');
+    $sidebarBannerFile = public_path('img/banner-pets-sidebar.jpg');
+    $sidebarBannerUrl = file_exists($sidebarBannerFile)
+        ? asset('img/banner-pets-sidebar.jpg') . '?v=' . filemtime($sidebarBannerFile)
+        : asset(file_exists(public_path('img/logo-sidebar.png')) ? 'img/logo-sidebar.png' : 'img/logo-amigobicho.png');
+@endphp
 <body class="hold-transition sidebar-mini layout-fixed{{ $isModernDashboard ? ' is-dashboard-modernizado' : '' }}">
     <div class="wrapper">
         <!-- Navbar -->
@@ -637,7 +763,15 @@
                 </li>
                 @endif
             </ul>
-            <ul class="navbar-nav ml-auto">
+            <div class="ab-navbar-brand-center" id="navbar-brand-logo-center">
+                <a href="{{ route('dashboard') }}" class="ab-navbar-brand-link" title="{{ $clinicName }}" aria-label="{{ $clinicName }}">
+                    <img src="{{ $topLogoUrl }}"
+                         alt="{{ $clinicName }}"
+                         class="ab-navbar-brand-logo"
+                         decoding="async">
+                </a>
+            </div>
+            <ul class="navbar-nav ab-navbar-right">
                 @if($isModernDashboard && Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
                     <x-notificacao-banho-tosa />
                 @endif
@@ -686,14 +820,13 @@
         <!-- Sidebar -->
         @php $sidebarBg = branding('sidebar_bg', '#051c12'); @endphp
         <aside class="main-sidebar sidebar-dark-primary elevation-4" style="--sidebar-bg: {{ $sidebarBg }};">
-            @php
-                $clinicName = branding('clinic_name', 'Amigo Bicho - Clínica Veterinária');
-                $logoPath = file_exists(public_path('img/logo-sidebar.png')) ? 'img/logo-sidebar.png' : 'img/logo-amigobicho.png';
-            @endphp
-            <a href="{{ route('dashboard') }}" class="brand-link" title="{{ $clinicName }}">
-                <img src="{{ asset($logoPath) }}"
-                     alt="{{ $clinicName }}"
-                     class="brand-logo-img img-fluid">
+            <a href="{{ route('dashboard') }}" class="brand-link ab-sidebar-pets-brand" id="sidebar-pets-banner-link" title="{{ $clinicName }}">
+                <div class="ab-sidebar-pets-frame">
+                    <img src="{{ $sidebarBannerUrl }}"
+                         alt="Pets {{ $clinicName }}"
+                         class="ab-sidebar-pets-img"
+                         decoding="async">
+                </div>
             </a>
             <div class="sidebar">
                 <!-- Pesquisa Rápida do Menu -->
