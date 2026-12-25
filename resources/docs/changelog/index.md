@@ -1,7 +1,13 @@
 # Changelog
 
-## [Não versionado] — 2026-12-24
+## [Não versionado] — 2026-12-25
 
+## [v1.38.2] — 2026-12-25
+
+### Imagens Decorativas Não-Clicáveis no Dashboard e Limpeza de Usuários do Sistema
+- **Imagens decorativas estáticas:** removidos os links (`<a>`), tooltips e efeitos de `:hover` de `logo-amigo-bicho-3d.png` (barra superior) e `banner-pets-sidebar.jpg` (menu lateral) em `resources/views/layouts/adminlte.blade.php`, aplicando `pointer-events: none`, `cursor: default`, `user-select: none` e `draggable="false"` para que funcionem apenas como elementos visuais estáticos sem qualquer ação ao passar o mouse ou clicar.
+- **Usuários autorizados com login ativo:** criada e aplicada a migration `2026_12_25_090000_keep_only_authorized_login_users.php`, mantendo exclusivamente os 3 usuários autorizados com `is_active = true` e `can_login = true` (`Super Administrador — super@vet.com`, `Dra. Joelma Scarabelli Neves — Veterinário` e `Danieli Cristiane Martins Hafemann — Veterinário`) e deletando permanentemente todos os demais usuários do sistema com preservação de integridade referencial.
+- Compilado novo Instalador Windows (`AmigoBicho-Instalador-v1.38.2.exe`).
 ## [v1.38.1] — 2026-12-24
 
 ### Nova Logo 3D Centralizada na Barra Superior e Banner de Pets no Menu Lateral

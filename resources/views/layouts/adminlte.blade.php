@@ -59,6 +59,9 @@
             overflow: hidden;
             max-height: 220px;
             opacity: 1;
+            cursor: default !important;
+            pointer-events: none !important;
+            user-select: none !important;
             transition: max-height 0.25s ease, padding 0.25s ease, opacity 0.22s ease, border-color 0.25s ease;
         }
         .main-sidebar .brand-link .ab-sidebar-pets-frame {
@@ -68,11 +71,8 @@
             overflow: hidden;
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.14);
             background: #17342b;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-        .main-sidebar .brand-link:hover .ab-sidebar-pets-frame {
-            transform: scale(1.015);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(255, 255, 255, 0.24);
+            pointer-events: none;
+            user-select: none;
         }
         .main-sidebar .brand-link .ab-sidebar-pets-img {
             width: 100%;
@@ -81,6 +81,9 @@
             object-fit: cover;
             object-position: center;
             display: block;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-drag: none;
         }
         @media (min-width: 992px) {
             body.sidebar-collapse:not(.sidebar-is-opening) .main-sidebar .brand-link {
@@ -95,7 +98,7 @@
                 padding-top: 10px;
             }
         }
-        /* ===== LOGO 3D CENTRALIZADA NA BARRA SUPERIOR ===== */
+        /* ===== LOGO 3D CENTRALIZADA NA BARRA SUPERIOR (DECORATIVA ESTÁTICA) ===== */
         .main-header.navbar {
             display: flex;
             align-items: center;
@@ -112,15 +115,19 @@
             padding: 0 14px;
             height: 100%;
             overflow: hidden;
+            cursor: default;
+            pointer-events: none;
+            user-select: none;
         }
-        .ab-navbar-brand-link {
+        .ab-navbar-brand-static {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             max-width: 100%;
             height: 100%;
-            text-decoration: none !important;
             line-height: 0;
+            pointer-events: none;
+            user-select: none;
         }
         .ab-navbar-brand-logo {
             max-height: 44px;
@@ -129,15 +136,10 @@
             object-fit: contain;
             display: block;
             background: transparent;
-            transition: max-height 0.2s ease, transform 0.18s ease;
-        }
-        .ab-navbar-brand-link:hover .ab-navbar-brand-logo {
-            transform: scale(1.03);
-        }
-        .ab-navbar-brand-link:focus-visible {
-            outline: 2px solid #173E35;
-            outline-offset: 2px;
-            border-radius: 8px;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-drag: none;
+            transition: max-height 0.2s ease;
         }
         body.is-dashboard-modernizado:not(.tema-relevo) .ab-navbar-brand-logo {
             max-height: 40px;
@@ -763,13 +765,14 @@
                 </li>
                 @endif
             </ul>
-            <div class="ab-navbar-brand-center" id="navbar-brand-logo-center">
-                <a href="{{ route('dashboard') }}" class="ab-navbar-brand-link" title="{{ $clinicName }}" aria-label="{{ $clinicName }}">
+            <div class="ab-navbar-brand-center" id="navbar-brand-logo-center" aria-hidden="true">
+                <div class="ab-navbar-brand-static">
                     <img src="{{ $topLogoUrl }}"
-                         alt="{{ $clinicName }}"
+                         alt=""
                          class="ab-navbar-brand-logo"
+                         draggable="false"
                          decoding="async">
-                </a>
+                </div>
             </div>
             <ul class="navbar-nav ab-navbar-right">
                 @if($isModernDashboard && Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
@@ -820,14 +823,15 @@
         <!-- Sidebar -->
         @php $sidebarBg = branding('sidebar_bg', '#051c12'); @endphp
         <aside class="main-sidebar sidebar-dark-primary elevation-4" style="--sidebar-bg: {{ $sidebarBg }};">
-            <a href="{{ route('dashboard') }}" class="brand-link ab-sidebar-pets-brand" id="sidebar-pets-banner-link" title="{{ $clinicName }}">
+            <div class="brand-link ab-sidebar-pets-brand" id="sidebar-pets-banner" aria-hidden="true">
                 <div class="ab-sidebar-pets-frame">
                     <img src="{{ $sidebarBannerUrl }}"
-                         alt="Pets {{ $clinicName }}"
+                         alt=""
                          class="ab-sidebar-pets-img"
+                         draggable="false"
                          decoding="async">
                 </div>
-            </a>
+            </div>
             <div class="sidebar">
                 <!-- Pesquisa Rápida do Menu -->
                 <div class="sidebar-quick-search" id="sidebarQuickSearch">

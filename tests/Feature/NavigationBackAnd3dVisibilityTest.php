@@ -486,7 +486,7 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $dash->assertOk();
         $html = $dash->getContent();
 
-        // 1. Logo 3D centralizada na barra superior entre "Manual" e "Lembretes"
+        // 1. Logo 3D centralizada na barra superior entre "Manual" e "Lembretes" (decorativa estática, sem link)
         $manualPos = strpos($html, 'id="navbar-manual-btn"');
         $logoCenterPos = strpos($html, 'id="navbar-brand-logo-center"');
         $remindersPos = strpos($html, 'id="abGroomingNotifBtn"');
@@ -497,13 +497,77 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $this->assertGreaterThan($manualPos, $logoCenterPos);
         $this->assertGreaterThan($logoCenterPos, $remindersPos);
 
-        $dash->assertSee('img/logo-amigo-bicho-3d.png', false)
-            ->assertSee('class="ab-navbar-brand-logo"', false);
+        $logoBlock = substr($html, $logoCenterPos, $remindersPos - $logoCenterPos);
+        $this->assertStringContainsString('img/logo-amigo-bicho-3d.png', $logoBlock);
+        $this->assertStringContainsString('class="ab-navbar-brand-logo"', $logoBlock);
+        $this->assertStringContainsString('draggable="false"', $logoBlock);
+        $this->assertStringNotContainsString('<a ', $logoBlock);
+        $this->assertStringNotContainsString('href=', $logoBlock);
 
-        // 2. Banner decorativo dos pets no topo da sidebar (substituindo a logo antiga redundante)
-        $dash->assertSee('id="sidebar-pets-banner-link"', false)
-            ->assertSee('img/banner-pets-sidebar.jpg', false)
-            ->assertSee('class="ab-sidebar-pets-img"', false)
-            ->assertDontSee('img/logo-sidebar.png', false);
+        // 2. Banner decorativo dos pets no topo da sidebar (estático, sem link e substituindo a logo antiga)
+        $bannerPos = strpos($html, 'id="sidebar-pets-banner"');
+        $searchPos = strpos($html, 'id="sidebarQuickSearch"');
+        $this->assertNotFalse($bannerPos);
+        $this->assertNotFalse($searchPos);
+        $bannerBlock = substr($html, $bannerPos, $searchPos - $bannerPos);
+
+        $this->assertStringContainsString('img/banner-pets-sidebar.jpg', $bannerBlock);
+        $this->assertStringContainsString('class="ab-sidebar-pets-img"', $bannerBlock);
+        $this->assertStringContainsString('draggable="false"', $bannerBlock);
+        $this->assertStringNotContainsString('<a ', $bannerBlock);
+        $this->assertStringNotContainsString('href=', $bannerBlock);
+        $dash->assertDontSee('img/logo-sidebar.png', false)
+            ->assertDontSee('ab-navbar-brand-link', false)
+            ->assertDontSee('sidebar-pets-banner-link', false);
+    }
+
+    public function test_keep_only_authorized_login_users_migration_deletes_other_users_and_enables_login(): void
+    {
+        $superRole = Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Administrador']);
+        $vetRole = Role::firstOrCreate(['slug' => 'veterinario'], ['name' => 'Veterinário']);
+        $recepRole = Role::firstOrCreate(['slug' => 'recepcionista'], ['name' => 'Recepcionista']);
+
+        $super = User::factory()->create([
+            'name' => 'Super Administrador',
+            'email' => 'super@vet.com',
+            'role_id' => $superRole->id,
+            'is_active' => true,
+            'can_login' => true,
+        ]);
+        $joelma = User::factory()->create([
+            'name' => 'Dra. Joelma Scarabelli Neves',
+            'email' => 'vet@vet.com',
+            'role_id' => $vetRole->id,
+            'is_active' => true,
+            'is_veterinarian' => true,
+            'can_login' => false,
+        ]);
+        $danieli = User::factory()->create([
+            'name' => 'Danieli Cristiane Martins Hafemann',
+            'email' => 'danieli@amigobicho.com.br',
+            'role_id' => $vetRole->id,
+            'is_active' => true,
+            'is_veterinarian' => true,
+            'can_login' => false,
+        ]);
+
+        // Usuários excedentes que devem ser deletados
+        $extraAdmin = User::factory()->create(['name' => 'Administrador', 'email' => 'admin@vet.com', 'role_id' => $superRole->id]);
+        $extraRecep = User::factory()->create(['name' => 'Paula Recepcionista', 'email' => 'recep@vet.com', 'role_id' => $recepRole->id]);
+        $extraTutorUser = User::factory()->create(['name' => 'Maria Tutor', 'email' => 'tutor@vet.com', 'role_id' => $recepRole->id]);
+
+        $tutor = Tutor::factory()->create(['user_id' => $extraTutorUser->id]);
+
+        $migration = require database_path('migrations/2026_12_25_090000_keep_only_authorized_login_users.php');
+        $migration->up();
+
+        $this->assertSame(3, User::count());
+        $this->assertDatabaseHas('users', ['id' => $super->id, 'is_active' => 1, 'can_login' => 1]);
+        $this->assertDatabaseHas('users', ['id' => $joelma->id, 'is_active' => 1, 'can_login' => 1]);
+        $this->assertDatabaseHas('users', ['id' => $danieli->id, 'is_active' => 1, 'can_login' => 1]);
+        $this->assertDatabaseMissing('users', ['id' => $extraAdmin->id]);
+        $this->assertDatabaseMissing('users', ['id' => $extraRecep->id]);
+        $this->assertDatabaseMissing('users', ['id' => $extraTutorUser->id]);
+        $this->assertNull($tutor->fresh()->user_id);
     }
 }
