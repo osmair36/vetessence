@@ -1,7 +1,7 @@
 // Chamada HTTP ao servico local, usada pelos scripts
 require('./gerar-env');
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), override: true, quiet: true });
 
 const base = `http://127.0.0.1:${process.env.PORT || 3333}`;
 

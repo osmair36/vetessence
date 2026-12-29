@@ -1,10 +1,10 @@
 'use strict';
 // MyZap 2.0 - servico local exclusivo desta instalacao do Amigo Bicho (127.0.0.1)
 process.chdir(__dirname);
-require('dotenv').config({ quiet: true });
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env'), override: true, quiet: true });
 
 const fs = require('fs');
-const path = require('path');
 const { findBrowser, isBundledBrowser } = require('./lib/browser');
 const browser = findBrowser();
 if (browser) process.env.CHROME_PATH = browser;

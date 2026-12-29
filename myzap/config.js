@@ -1,5 +1,6 @@
-// Configuracao do servico local (lida do .env)
-require('dotenv').config({ quiet: true });
+// Configuracao do servico local (lida exclusivamente do myzap/.env)
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env'), override: true, quiet: true });
 const assert = require('assert');
 
 const { PORT, TOKEN, SESSION_NAME, SESSION_KEY, FORCE_CONNECTION_USE_HERE, WEBHOOK_URL } = process.env;

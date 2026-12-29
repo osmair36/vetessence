@@ -2,6 +2,12 @@
 
 ## [Não versionado] — 2026-12-29
 
+## [v1.39.2] — 2026-12-29
+
+### Correção de Inicialização no Windows (`iniciar.bat`, `parar.bat` e isolamento da porta `3333` do MyZap)
+- Corrigido erro de sintaxe do `cmd.exe` em `iniciar.bat` (`... foi inesperado neste momento`) causado por parênteses literais `(MyZap 2.0)` dentro de bloco `if (...)`, e migrado o controle de PID do servidor Laravel para scripts PowerShell dedicados (`installer/iniciar-servidor.ps1` e `installer/parar-servidor.ps1`), eliminando problemas com caminhos contendo espaços (`C:\Amigo Bicho`).
+- Corrigida colisão de variável de ambiente `PORT=8181` herdada pelo processo filho do MyZap: `iniciar.bat` passou a usar `APP_PORT=8181`, `myzap/iniciar-myzap.ps1` limpa `Env:PORT` antes de iniciar o supervisor e `myzap/config.js`, `myzap/index.js` e `myzap/scripts/api.js` carregam `myzap/.env` com `override: true`, garantindo que o MyZap suba exclusivamente em `127.0.0.1:3333` e o Laravel em `0.0.0.0:8181`.
+- Validado ponta a ponta no Windows (`iniciar.bat` → MyZap `3333` + Laravel `8181` ativos → `parar.bat` encerrando ambos os PIDs de forma limpa) e recompilados `AmigoBicho-Instalador-v1.39.2.exe` e `MyZap_AmigoBicho_COMPLETO.zip`.
 ## [v1.39.1] — 2026-12-29
 
 ### Correção do script Inno Setup 6 (`setup.iss`)

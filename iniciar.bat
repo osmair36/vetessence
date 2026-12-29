@@ -3,8 +3,8 @@ setlocal
 title Amigo Bicho - Servidor
 
 cd /d "%~dp0"
-set "BASEDIR=%CD%\"
-set "PORT=8181"
+set "BASEDIR=%CD%"
+set "APP_PORT=8181"
 set "PHP="
 
 echo.
@@ -15,11 +15,11 @@ echo  ========================================================================
 echo.
 
 rem PRIORIDADE 1: runtime portatil integrado - pasta da instalacao
-if exist "%BASEDIR%runtime\php\php.exe" set "PHP=%BASEDIR%runtime\php\php.exe"
+if exist "%BASEDIR%\runtime\php\php.exe" set "PHP=%BASEDIR%\runtime\php\php.exe"
 if not "%PHP%"=="" goto :php_found
 
 rem PRIORIDADE 2: runtime dentro da pasta installer - ambiente de desenvolvimento
-if exist "%BASEDIR%installer\runtime\php\php.exe" set "PHP=%BASEDIR%installer\runtime\php\php.exe"
+if exist "%BASEDIR%\installer\runtime\php\php.exe" set "PHP=%BASEDIR%\installer\runtime\php\php.exe"
 if not "%PHP%"=="" goto :php_found
 
 rem PRIORIDADE 3: PHP 8.4 instalado via WinGet
@@ -43,51 +43,44 @@ exit /b 1
 echo [OK] Motor PHP localizado: %PHP%
 
 rem Verifica se o servidor ja esta rodando na porta 8181
-"%PHP%" "%BASEDIR%installer\bootstrap.php" --check-port=%PORT%
+"%PHP%" "%BASEDIR%\installer\bootstrap.php" --check-port=%APP_PORT%
 if %errorlevel%==0 goto :already_running
 
 rem Libera porta no Firewall se executado como administrador
-netsh advfirewall firewall show rule name="Amigo Bicho Porta %PORT%" >nul 2>&1
-if not %errorlevel%==0 netsh advfirewall firewall add rule name="Amigo Bicho Porta %PORT%" dir=in action=allow protocol=TCP localport=%PORT% profile=any >nul 2>&1
+netsh advfirewall firewall show rule name="Amigo Bicho Porta %APP_PORT%" >nul 2>&1
+if not %errorlevel%==0 netsh advfirewall firewall add rule name="Amigo Bicho Porta %APP_PORT%" dir=in action=allow protocol=TCP localport=%APP_PORT% profile=any >nul 2>&1
 
 rem Prepara ambiente, .env, banco SQLite, MyZap .env, IP de rede e atalho de terminal
 echo [INFO] Preparando ambiente e validando banco de dados...
-"%PHP%" -d memory_limit=512M "%BASEDIR%installer\bootstrap.php" --prepare --port=%PORT%
+"%PHP%" -d memory_limit=512M "%BASEDIR%\installer\bootstrap.php" --prepare --port=%APP_PORT%
 if not %errorlevel%==0 goto :prepare_error
 
 rem Inicia o servico local MyZap ANTES do Laravel e aguarda health check em 127.0.0.1:3333
-if exist "%BASEDIR%myzap\runtime\node\node.exe" (
-    echo [INFO] Iniciando servico local de WhatsApp (MyZap 2.0)...
-    call "%BASEDIR%myzap\iniciar-myzap.bat"
-)
+if not exist "%BASEDIR%\myzap\runtime\node\node.exe" goto :after_myzap
+echo [INFO] Iniciando servico local de WhatsApp - MyZap 2.0...
+call "%BASEDIR%\myzap\iniciar-myzap.bat"
 
+:after_myzap
 rem Agenda abertura do navegador assim que o servidor estiver pronto na porta 8181
-start /b "" "%PHP%" "%BASEDIR%installer\bootstrap.php" --open-browser --port=%PORT%
+start /b "" "%PHP%" "%BASEDIR%\installer\bootstrap.php" --open-browser --port=%APP_PORT%
 
-rem Habilita multiplos workers concorrentes no servidor embutido do PHP
-set PHP_CLI_SERVER_WORKERS=8
-
-echo [INFO] Servidor web iniciando na porta %PORT% (com %PHP_CLI_SERVER_WORKERS% workers concorrentes)...
+echo [INFO] Servidor web iniciando na porta %APP_PORT%...
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$p = Start-Process -FilePath '%PHP%' -ArgumentList '-d','memory_limit=512M','-d','upload_max_filesize=256M','-d','post_max_size=256M','-d','max_execution_time=120','-S','0.0.0.0:%PORT%','-t','%BASEDIR%public','%BASEDIR%server.php' -WorkingDirectory '%BASEDIR%' -NoNewWindow -PassThru; " ^
-    "New-Item -ItemType Directory -Force '%BASEDIR%storage\logs' | Out-Null; " ^
-    "Set-Content -Path '%BASEDIR%storage\logs\server.pid' -Value $p.Id -Encoding ASCII; " ^
-    "try { $p.WaitForExit(); exit $p.ExitCode } finally { Remove-Item -Force '%BASEDIR%storage\logs\server.pid' -ErrorAction SilentlyContinue }"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%BASEDIR%\installer\iniciar-servidor.ps1" -PhpExe "%PHP%" -BaseDir "%BASEDIR%" -Port %APP_PORT%
 
 set "SRV_EXIT=%errorlevel%"
-if exist "%BASEDIR%myzap\parar-myzap.bat" call "%BASEDIR%myzap\parar-myzap.bat" >nul 2>&1
+if exist "%BASEDIR%\myzap\parar-myzap.bat" call "%BASEDIR%\myzap\parar-myzap.bat" >nul 2>&1
 echo.
 echo [AVISO] O servidor foi encerrado com codigo %SRV_EXIT%.
 pause
 exit /b %SRV_EXIT%
 
 :already_running
-if exist "%BASEDIR%myzap\runtime\node\node.exe" call "%BASEDIR%myzap\iniciar-myzap.bat" >nul 2>&1
+if exist "%BASEDIR%\myzap\runtime\node\node.exe" call "%BASEDIR%\myzap\iniciar-myzap.bat" >nul 2>&1
 echo.
-echo [OK] O servidor Amigo Bicho ja esta em execucao na porta %PORT%.
+echo [OK] O servidor Amigo Bicho ja esta em execucao na porta %APP_PORT%.
 echo Abrindo o sistema no navegador...
-start "" "http://localhost:%PORT%"
+start "" "http://localhost:%APP_PORT%"
 exit /b 0
 
 :prepare_error

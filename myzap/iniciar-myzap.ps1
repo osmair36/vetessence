@@ -10,7 +10,10 @@ if (-not (Test-Path $node)) {
 # Garante .env exclusivo desta instalacao com segredos CSPRNG
 & $node (Join-Path $root 'scripts\gerar-env.js') | Out-Null
 
-# Le porta configurada no .env (padrao 3333)
+# Evita herdar variavel PORT generica do processo pai (ex.: iniciar.bat)
+Remove-Item Env:PORT -ErrorAction SilentlyContinue
+
+# Le porta configurada no myzap/.env (padrao 3333)
 $port = 3333
 $envFile = Join-Path $root '.env'
 if (Test-Path $envFile) {
@@ -41,7 +44,7 @@ if (Test-MyZapHealth) {
 Start-Process -FilePath $node -ArgumentList 'scripts\supervisor.js' -WorkingDirectory $root -WindowStyle Hidden
 
 $ready = $false
-for ($i = 0; $i -lt 30; $i++) {
+for ($i = 0; $i -lt 50; $i++) {
     Start-Sleep -Milliseconds 500
     if (Test-MyZapHealth) {
         $ready = $true
@@ -53,6 +56,6 @@ if ($ready) {
     Write-Host "[OK] Servico MyZap iniciado e respondendo em 127.0.0.1:$port."
     exit 0
 } else {
-    Write-Warning "[AVISO] O servico MyZap nao respondeu ao health check em 15 segundos. Verifique myzap\logs\myzap.log."
+    Write-Warning "[AVISO] O servico MyZap nao respondeu ao health check em 25 segundos. Verifique myzap\logs\myzap.log."
     exit 0
 }
