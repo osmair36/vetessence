@@ -308,7 +308,7 @@ class OnlineOrderController extends Controller
         ]);
 
         app(\App\Services\OnlineOrders\OnlineStoreCtaService::class)->saveSettings(
-            $request->has('append_store_cta_default') ? $request->boolean('append_store_cta_default') : true,
+            $request->boolean('append_store_cta_default'),
             $validated['store_cta_button_text'] ?? null,
             $validated['store_cta_footer_text'] ?? null
         );

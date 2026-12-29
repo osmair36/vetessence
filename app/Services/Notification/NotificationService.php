@@ -17,6 +17,7 @@ use App\Services\Notification\WhatsApp\CloudApiProvider;
 use App\Services\Notification\WhatsApp\MyZapProvider;
 use App\Services\Notification\WhatsApp\TwilioWhatsAppProvider;
 use App\Services\Notification\WhatsApp\WeniProvider;
+use App\Services\Notification\WhatsApp\WhatsAppFooterService;
 use App\Services\Notification\WhatsApp\ZapiProvider;
 
 class NotificationService
@@ -51,7 +52,7 @@ class NotificationService
             NotificationChannel::WhatsApp => $provider->send(
                 $from,
                 $destination,
-                $message
+                app(WhatsAppFooterService::class)->appendFooter($message)
             ),
         };
     }
@@ -94,27 +95,31 @@ class NotificationService
             ? $fallbackTextMessage
             : implode(' — ', array_filter($bodyParameters, fn ($v) => trim((string) $v) !== ''));
 
-        if ($provider instanceof CloudApiProvider && $ctaUrl) {
+        $footerService = app(WhatsAppFooterService::class);
+        $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
+
+        if ($provider instanceof CloudApiProvider && $ctaUrl && $ctaService->isEnabled()) {
             return $provider->sendInteractiveCtaUrl(
                 $destination,
-                $text,
+                $footerService->appendFooter($text, true),
                 $ctaButtonText ?: \App\Services\OnlineOrders\OnlineStoreCtaService::DEFAULT_BUTTON_TEXT,
                 $ctaUrl,
                 $ctaFooterText
             );
         }
 
-        if ($ctaUrl) {
-            $text = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class)
-                ->appendCtaBlock($text, $ctaUrl, $ctaButtonText);
+        if ($ctaUrl && $ctaService->isEnabled()) {
+            $text = $ctaService->appendCtaBlock($text, $ctaUrl, $ctaButtonText);
         }
+
+        $text = $footerService->appendFooter($text, $ctaService->isEnabled());
 
         return $provider->send($from, $destination, $text);
     }
 
     /**
-     * Envia mensagem WhatsApp já com o botão em destaque padrão da Loja Online (quando ativo).
-     * Na Meta Cloud API envia botão interativo CTA URL nativo; nos demais provedores anexa o bloco destacado.
+     * Envia mensagem WhatsApp aplicando o rodapé institucional padrão da clínica
+     * e, opcionalmente, o botão em destaque da Loja Online somente quando explicitamente ativado.
      */
     public function sendWhatsAppWithStoreCta(
         string $destination,
@@ -129,11 +134,12 @@ class NotificationService
             return NotificationResult::failed('none', 'No provider configured for whatsapp');
         }
 
+        $footerService = app(WhatsAppFooterService::class);
         $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
         if (!$ctaService->isEnabled()) {
             $from = branding('clinic_name', config('app.name'));
 
-            return $provider->send($from, $destination, $message);
+            return $provider->send($from, $destination, $footerService->appendFooter($message));
         }
 
         $cta = $ctaService->resolveForTutor($tutor, $pet, $branchId, $source);
@@ -141,7 +147,7 @@ class NotificationService
         if ($provider instanceof CloudApiProvider) {
             return $provider->sendInteractiveCtaUrl(
                 $destination,
-                $message,
+                $footerService->appendFooter($message, true),
                 $cta['button_text'],
                 $cta['url'],
                 $cta['footer_text']
@@ -150,6 +156,7 @@ class NotificationService
 
         $from = branding('clinic_name', config('app.name'));
         $enriched = $ctaService->appendCtaBlock($message, $cta['url'], $cta['button_text']);
+        $enriched = $footerService->appendFooter($enriched, true);
 
         return $provider->send($from, $destination, $enriched);
     }

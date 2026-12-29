@@ -223,30 +223,39 @@
             </div>
         </div>
 
-        {{-- ETAPA 3 (SERVIDOR): AUTOMAÇÃO WINDOWS (executar_rotina_vacinas.bat + schedule:run) --}}
+        {{-- ETAPA 3 (SERVIDOR): AUTOMAÇÃO INTERNA (AGENDADOR INTEGRADO — ZERO TELA PRETA) --}}
         @elseif($activeStep === 'windows_scheduler')
         <div class="card card-primary">
             <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-clock mr-1"></i> Passo 3 — Automação no Windows (Rotina de Vacinas e Pedidos Online)</h3>
+                <h3 class="card-title"><i class="fas fa-clock mr-1"></i> Passo 3 — Automação Interna (Rotina de Vacinas e Pedidos)</h3>
             </div>
             <form method="POST" action="{{ route('setup-wizard.install-scheduler') }}">
                 @csrf
                 <div class="card-body">
                     <div class="alert {{ $schedulerStatus['installed'] ? 'alert-success' : 'alert-warning' }}">
-                        <strong><i class="fas {{ $schedulerStatus['installed'] ? 'fa-check-circle' : 'fa-exclamation-triangle' }} mr-1"></i> Status atual no Windows:</strong>
+                        <strong><i class="fas {{ $schedulerStatus['installed'] ? 'fa-check-circle' : 'fa-exclamation-triangle' }} mr-1"></i> Status do Agendador Interno:</strong>
                         {{ $schedulerStatus['details'] }}
                     </div>
+
+                    @if(!empty($schedulerStatus['legacy_tasks']))
+                        <div class="alert alert-info py-2 small">
+                            <i class="fas fa-broom mr-1"></i>
+                            <strong>Tarefas antigas do Windows detectadas:</strong>
+                            <code>{{ implode(', ', $schedulerStatus['legacy_tasks']) }}</code>.
+                            Ao clicar em <strong>Ativar Automação Interna</strong> abaixo, elas serão removidas automaticamente para eliminar definitivamente a janela preta piscando.
+                        </div>
+                    @endif
 
                     @if(session('scheduler_log'))
                         <pre class="bg-dark text-light p-2 rounded small">{{ session('scheduler_log') }}</pre>
                     @endif
 
                     <p class="text-muted">
-                        Este passo registra automaticamente no <strong>Agendador de Tarefas do Windows</strong>:
+                        O Amigo Bicho agora utiliza um <strong>Agendador Interno Integrado</strong> que roda silenciosamente em segundo plano junto com o servidor (<code>php-win.exe</code>) — <strong>sem depender do Agendador de Tarefas do Windows e sem abrir telas pretas</strong>:
                     </p>
                     <ul class="small">
-                        <li><code>AmigoBichoScheduler</code> (a cada 1 minuto): executa o agendador do sistema (expiração automática de 30 min dos pedidos online, fila de mensagens, backups e lembretes).</li>
-                        <li><code>AmigoBichoVacinas</code> (diário): executa o script <code>executar_rotina_vacinas.bat</code> no horário escolhido abaixo.</li>
+                        <li><strong>Ciclo automático (a cada 1 minuto):</strong> expiração de pedidos online, processamento da fila de notificações, backups agendados e monitoramento de vencimentos.</li>
+                        <li><strong>Rotina diária de vacinas e aniversários:</strong> executada automaticamente no horário escolhido abaixo enquanto o sistema estiver aberto.</li>
                     </ul>
 
                     <div class="form-row">
@@ -263,33 +272,34 @@
                     </div>
 
                     <div class="border rounded p-2 bg-light small">
-                        <strong><i class="fas fa-info-circle text-info mr-1"></i> Dica caso o Windows peça permissão de Administrador:</strong>
-                        você também pode clicar com o botão direito em <code>installer\instalar-agendador-windows.bat</code> → <em>Executar como administrador</em> e depois clicar em <strong>"Verificar novamente"</strong>.
+                        <strong><i class="fas fa-shield-alt text-success mr-1"></i> Funcionamento silencioso garantido:</strong>
+                        sempre que você iniciar o servidor pelo atalho <strong>Amigo Bicho (Servidor)</strong>, a automação interna inicia e encerra junto automaticamente, sem popups ou janelas de prompt.
                     </div>
                 </div>
                 <div class="card-footer d-flex justify-content-between flex-wrap" style="gap: 8px;">
                     <button type="submit" name="action_mode" value="verify_only" class="btn btn-outline-secondary btn-sm">
-                        <i class="fas fa-sync mr-1"></i> Verificar novamente
+                        <i class="fas fa-sync mr-1"></i> Verificar status
                     </button>
                     <button type="submit" name="action_mode" value="install" class="btn btn-success">
-                        <i class="fas fa-bolt mr-1"></i> Ativar Automação no Windows Agora e Avançar
+                        <i class="fas fa-bolt mr-1"></i> Ativar Automação Interna e Avançar
                     </button>
                 </div>
             </form>
         </div>
 
-        {{-- ETAPA 4 (SERVIDOR): API WHATSAPP META + BOTÃO PADRÃO DA LOJA ONLINE --}}
+        {{-- ETAPA 4 (SERVIDOR): WHATSAPP API --}}
         @elseif($activeStep === 'whatsapp_meta')
+        @php $isMetaCloudApi = ($waConfig['provider'] === 'cloudapi'); @endphp
         <div class="card card-primary">
             <div class="card-header">
-                <h3 class="card-title"><i class="fab fa-whatsapp mr-1"></i> Passo 4 — API WhatsApp (Meta Cloud API) &amp; Botão da Loja Online</h3>
+                <h3 class="card-title"><i class="fab fa-whatsapp mr-1"></i> Passo 4 — WhatsApp API</h3>
             </div>
             <form method="POST" action="{{ route('setup-wizard.save-whatsapp') }}">
                 @csrf
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 6px;">
-                        <span class="text-muted small">Configure a conexão oficial com o WhatsApp da clínica:</span>
-                        <div>
+                        <span class="text-muted small">Selecione a API de integração com o WhatsApp da clínica:</span>
+                        <div id="wizard-meta-actions" style="{{ $isMetaCloudApi ? '' : 'display:none;' }}">
                             <a href="{{ route('configuracoes.notificacoes.ajuda-whatsapp-pdf') }}" target="_blank" class="btn btn-xs btn-outline-info">
                                 <i class="fas fa-file-pdf mr-1"></i> Abrir Guia PDF WhatsApp Meta
                             </a>
@@ -300,49 +310,65 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Provedor de WhatsApp *</label>
-                        <select name="whatsapp_provider" class="form-control">
+                        <label for="wiz_whatsapp_provider">Provedor de WhatsApp *</label>
+                        <select id="wiz_whatsapp_provider" name="whatsapp_provider" class="form-control" onchange="toggleWizardWhatsappProvider()">
                             <option value="myzap" {{ $waConfig['provider'] === 'myzap' ? 'selected' : '' }}>MyZap 2.0 (WhatsApp local via QR Code — Padrão)</option>
                             <option value="cloudapi" {{ $waConfig['provider'] === 'cloudapi' ? 'selected' : '' }}>WhatsApp Cloud API (Meta Oficial)</option>
                             <option value="zapi" {{ $waConfig['provider'] === 'zapi' ? 'selected' : '' }}>Z-API</option>
                             <option value="weni" {{ $waConfig['provider'] === 'weni' ? 'selected' : '' }}>Weni</option>
                             <option value="twilio" {{ $waConfig['provider'] === 'twilio' ? 'selected' : '' }}>Twilio</option>
                         </select>
-                        <small class="form-text text-muted">Com o MyZap, salve e conecte o QR Code em <a href="{{ route('configuracoes.notificacoes.index', ['tab' => 'whatsapp']) }}">Configurações &gt; Notificações &gt; WhatsApp</a>.</small>
                     </div>
 
-                    <div class="form-group">
-                        <label>Access Token Permanente (Meta) *</label>
-                        <input type="password" name="whatsapp_cloudapi_access_token" class="form-control" placeholder="{{ $waConfig['access_token'] ? '•••••••••• (já preenchido — informe apenas se desejar substituir)' : 'EAAx...ZD' }}">
+                    <div id="wizard-myzap-panel" class="alert alert-success py-2 small" style="{{ $waConfig['provider'] === 'myzap' ? '' : 'display:none;' }}">
+                        <i class="fab fa-whatsapp mr-1"></i>
+                        <strong>MyZap 2.0 Local selecionado:</strong> não requer token ou cadastro na Meta. Após salvar, basta clicar no botão <strong>Status da Conexão</strong> na barra superior ou acessar
+                        <a href="{{ route('configuracoes.notificacoes.index', ['tab' => 'whatsapp']) }}" class="font-weight-bold text-white" style="text-decoration: underline;">Configurações &gt; Notificações &gt; WhatsApp</a> para ler o QR Code com o celular da clínica.
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <label>Phone Number ID *</label>
-                            <input type="text" name="whatsapp_cloudapi_phone_number_id" class="form-control" value="{{ $waConfig['phone_number_id'] }}" placeholder="Ex.: 105948372615029">
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label>WABA ID (necessário para exportar modelos à Meta)</label>
-                            <input type="text" name="whatsapp_cloudapi_waba_id" class="form-control" value="{{ $waConfig['waba_id'] }}" placeholder="ID da Conta WhatsApp Business">
-                        </div>
+                    <div id="wizard-other-provider-panel" class="alert alert-info py-2 small" style="{{ in_array($waConfig['provider'], ['zapi', 'weni', 'twilio'], true) ? '' : 'display:none;' }}">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Salve esta etapa e preencha as credenciais específicas do provedor em
+                        <a href="{{ route('configuracoes.notificacoes.index', ['tab' => 'whatsapp']) }}" class="font-weight-bold text-white" style="text-decoration: underline;">Configurações &gt; Notificações &gt; WhatsApp</a>.
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group col-md-8">
-                            <label>Modo de Envio para Notificações Automáticas</label>
-                            <select name="whatsapp_cloudapi_use_templates" class="form-control">
-                                <option value="1" {{ $waConfig['use_templates'] === '1' ? 'selected' : '' }}>Templates Oficiais da Meta (Recomendado para produção)</option>
-                                <option value="0" {{ $waConfig['use_templates'] !== '1' ? 'selected' : '' }}>Texto Livre / Botão Interativo CTA (testes ou janela de 24h)</option>
-                            </select>
+                    <div id="wizard-meta-only-fields" style="{{ $isMetaCloudApi ? '' : 'display:none;' }}">
+                        <div class="form-group">
+                            <label>Access Token Permanente (Meta) *</label>
+                            <input type="password" name="whatsapp_cloudapi_access_token" class="form-control" placeholder="{{ $waConfig['access_token'] ? '•••••••••• (já preenchido — informe apenas se desejar substituir)' : 'EAAx...ZD' }}">
                         </div>
-                        <div class="form-group col-md-4">
-                            <label>Idioma dos Templates</label>
-                            <input type="text" name="whatsapp_cloudapi_template_language" class="form-control" value="{{ $waConfig['template_language'] }}">
+
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label>Phone Number ID *</label>
+                                <input type="text" name="whatsapp_cloudapi_phone_number_id" class="form-control" value="{{ $waConfig['phone_number_id'] }}" placeholder="Ex.: 105948372615029">
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label>WABA ID (necessário para exportar modelos à Meta)</label>
+                                <input type="text" name="whatsapp_cloudapi_waba_id" class="form-control" value="{{ $waConfig['waba_id'] }}" placeholder="ID da Conta WhatsApp Business">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group col-md-8">
+                                <label>Modo de Envio para Notificações Automáticas</label>
+                                <select name="whatsapp_cloudapi_use_templates" class="form-control">
+                                    <option value="1" {{ $waConfig['use_templates'] === '1' ? 'selected' : '' }}>Templates Oficiais da Meta (Recomendado para produção)</option>
+                                    <option value="0" {{ $waConfig['use_templates'] !== '1' ? 'selected' : '' }}>Texto Livre / Botão Interativo CTA (testes ou janela de 24h)</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label>Idioma dos Templates</label>
+                                <input type="text" name="whatsapp_cloudapi_template_language" class="form-control" value="{{ $waConfig['template_language'] }}">
+                            </div>
                         </div>
                     </div>
 
                     <hr>
                     <h6 class="font-weight-bold text-success"><i class="fas fa-shopping-cart mr-1"></i> Botão Padrão da Loja Online nas Notificações</h6>
+                    <p class="small text-muted mb-2">
+                        Por padrão, todas as notificações WhatsApp já incluem o <strong>rodapé institucional Amigo Bicho</strong> (endereço, WhatsApp e e-mail). Mantenha a opção abaixo desmarcada se não desejar anexar link da loja online nas mensagens.
+                    </p>
                     <input type="hidden" name="append_store_cta_default" value="0">
                     <div class="custom-control custom-switch mb-2">
                         <input type="checkbox" class="custom-control-input" id="wiz_cta_enabled" name="append_store_cta_default" value="1" {{ $ctaConfig['enabled'] ? 'checked' : '' }}>
@@ -676,6 +702,25 @@ function filterWizardProducts(q) {
         row.style.display = (!term || name.indexOf(term) !== -1) ? '' : 'none';
     });
 }
+function toggleWizardWhatsappProvider() {
+    var sel = document.getElementById('wiz_whatsapp_provider');
+    if (!sel) return;
+    var val = sel.value || 'myzap';
+    var isMeta = (val === 'cloudapi');
+    var isMyzap = (val === 'myzap');
+    var isOther = (!isMeta && !isMyzap);
+
+    var metaFields = document.getElementById('wizard-meta-only-fields');
+    var metaActions = document.getElementById('wizard-meta-actions');
+    var myzapPanel = document.getElementById('wizard-myzap-panel');
+    var otherPanel = document.getElementById('wizard-other-provider-panel');
+
+    if (metaFields) metaFields.style.display = isMeta ? '' : 'none';
+    if (metaActions) metaActions.style.display = isMeta ? '' : 'none';
+    if (myzapPanel) myzapPanel.style.display = isMyzap ? '' : 'none';
+    if (otherPanel) otherPanel.style.display = isOther ? '' : 'none';
+}
 toggleModeFields();
+toggleWizardWhatsappProvider();
 </script>
 @endpush

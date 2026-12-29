@@ -118,7 +118,7 @@
                     <h6 class="font-weight-bold text-success"><i class="fas fa-shopping-cart mr-1"></i> Botão Padrão da Loja Online em Todas as Notificações</h6>
                     <input type="hidden" name="append_store_cta_default" value="0">
                     <div class="custom-control custom-switch mb-2">
-                        <input type="checkbox" class="custom-control-input" id="append_store_cta_default" name="append_store_cta_default" value="1" {{ ($ctaConfig['enabled'] ?? true) ? 'checked' : '' }}>
+                        <input type="checkbox" class="custom-control-input" id="append_store_cta_default" name="append_store_cta_default" value="1" {{ ($ctaConfig['enabled'] ?? false) ? 'checked' : '' }}>
                         <label class="custom-control-label" for="append_store_cta_default">
                             Incluir automaticamente botão em destaque de Compras/Agendamentos em todas as notificações WhatsApp (vacinas, aniversários, banho &amp; tosa, consultas, vermífugos e antiparasitários)
                         </label>

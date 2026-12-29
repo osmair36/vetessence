@@ -805,14 +805,37 @@
                             </div>
                         </div>
 
+                        @php
+                            $footerPreviewService = app(\App\Services\Notification\WhatsApp\WhatsAppFooterService::class);
+                            $footerClinic = $footerPreviewService->clinicDetails();
+                            $activeWhatsappProvider = trim((string) notification_config('whatsapp_provider', '')) ?: 'myzap';
+                        @endphp
                         <div class="card card-light border">
-                            <div class="card-header"><strong><i class="fas fa-robot mr-1"></i>Rotina Agendada & Webhook</strong></div>
+                            <div class="card-header"><strong><i class="fas fa-id-card text-success mr-1"></i>Rodapé Padrão das Mensagens WhatsApp</strong></div>
                             <div class="card-body small">
-                                <p class="mb-1"><strong>Comando CRON (Linux):</strong></p>
-                                <code class="d-block p-2 bg-dark text-light rounded mb-2">* * * * * cd {{ base_path() }} && php artisan schedule:run >> /dev/null 2>&1</code>
-                                <p class="mb-1"><strong>Windows (Agendador de Tarefas):</strong> execute <code>installer\instalar-agendador-windows.bat</code> como Administrador.</p>
-                                <p class="mb-1"><strong>Webhook de Entrega/Leitura (opcional):</strong></p>
-                                <code class="d-block p-2 bg-light border rounded">POST {{ url('/api/whatsapp/webhook/{zapi|cloudapi|twilio}') }}</code>
+                                <div class="d-flex align-items-center mb-2" style="gap: 12px;">
+                                    <img src="{{ $footerClinic['logo_url'] }}" alt="{{ $footerClinic['name'] }}" style="max-height: 40px; width: auto; object-fit: contain;">
+                                    <div>
+                                        <div class="font-weight-bold text-dark">{{ $footerClinic['name'] }}</div>
+                                        <div class="text-muted">{{ $footerClinic['address'] }}</div>
+                                        <div class="text-muted">WhatsApp: <strong>{{ $footerClinic['whatsapp'] }}</strong> &bull; E-mail: <strong>{{ $footerClinic['email'] }}</strong></div>
+                                    </div>
+                                </div>
+                                <pre class="bg-light border rounded p-2 mb-0 text-dark" style="white-space: pre-wrap; font-family: inherit; font-size: 12px;">{{ $footerPreviewService->buildFooter() }}</pre>
+                                <small class="text-muted d-block mt-1">Anexado automaticamente ao final de todas as notificações e lembretes enviados por WhatsApp.</small>
+                            </div>
+                        </div>
+
+                        <div class="card card-light border">
+                            <div class="card-header"><strong><i class="fas fa-robot mr-1"></i>Rotina Automática Integrada</strong></div>
+                            <div class="card-body small">
+                                <p class="mb-1">
+                                    O <strong>Agendador Interno do Amigo Bicho</strong> executa automaticamente em segundo plano junto com o sistema, sem depender do Agendador de Tarefas do Windows e sem abrir janelas de prompt.
+                                </p>
+                                @if($activeWhatsappProvider === 'cloudapi')
+                                    <p class="mb-1 mt-2"><strong>Webhook de Entrega/Leitura (Meta Cloud API):</strong></p>
+                                    <code class="d-block p-2 bg-light border rounded">POST {{ url('/api/whatsapp/webhook/cloudapi') }}</code>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -881,7 +904,9 @@
                 </div>
             </form>
 
-            @include('vaccination-center._meta-templates-card')
+            @if(($activeWhatsappProvider ?? (trim((string) notification_config('whatsapp_provider', '')) ?: 'myzap')) === 'cloudapi')
+                @include('vaccination-center._meta-templates-card')
+            @endif
 
             <hr>
             <div class="d-flex align-items-center flex-wrap">

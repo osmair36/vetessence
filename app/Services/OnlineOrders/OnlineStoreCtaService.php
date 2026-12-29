@@ -18,16 +18,16 @@ class OnlineStoreCtaService
     public const DEFAULT_FOOTER_TEXT = 'Aproveite para adquirir produtos e agendar serviços pelo WhatsApp';
 
     /**
-     * Por padrão (DEFAULT) está sempre ATIVO para todas as notificações enviadas aos tutores.
+     * Por padrão (DEFAULT) permanece DESATIVADO (desmarcado) nas notificações enviadas aos tutores.
      */
     public function isEnabled(): bool
     {
         try {
-            $val = Setting::get(self::SETTING_ENABLED, '1');
+            $val = Setting::get(self::SETTING_ENABLED, '0');
 
             return in_array((string) $val, ['1', 'true', 'yes', 'on'], true);
         } catch (\Throwable) {
-            return true;
+            return false;
         }
     }
 

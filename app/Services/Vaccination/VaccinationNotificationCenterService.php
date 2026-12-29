@@ -693,12 +693,13 @@ class VaccinationNotificationCenterService
             return ['ok' => false, 'message' => null, 'error' => 'Falha ao preencher variáveis obrigatórias da mensagem.'];
         }
 
-        // Padrão (DEFAULT): inclui o bloco em destaque da Loja Online em todas as notificações
         $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
         if ($ctaService->isEnabled()) {
             $cta = $ctaService->resolveForTutor($tutor, $vaccination->pet, $vaccination->branch_id ?? null, 'whatsapp_reminder');
             $rendered = $ctaService->appendCtaBlock($rendered, $cta['url'], $cta['button_text']);
         }
+        $rendered = app(\App\Services\Notification\WhatsApp\WhatsAppFooterService::class)
+            ->appendFooter($rendered, $ctaService->isEnabled());
 
         return ['ok' => true, 'message' => $rendered, 'error' => null];
     }
@@ -763,6 +764,8 @@ class VaccinationNotificationCenterService
             $cta = $ctaService->resolveForTutor($tutor, $pet, null, 'whatsapp_birthday');
             $rendered = $ctaService->appendCtaBlock($rendered, $cta['url'], $cta['button_text']);
         }
+        $rendered = app(\App\Services\Notification\WhatsApp\WhatsAppFooterService::class)
+            ->appendFooter($rendered, $ctaService->isEnabled());
 
         return ['ok' => true, 'message' => $rendered, 'error' => null];
     }
@@ -859,6 +862,8 @@ class VaccinationNotificationCenterService
             $cta = $ctaService->resolveForTutor($tutor, $appointment->pet, $appointment->branch_id ?? null, 'whatsapp_grooming');
             $rendered = $ctaService->appendCtaBlock($rendered, $cta['url'], $cta['button_text']);
         }
+        $rendered = app(\App\Services\Notification\WhatsApp\WhatsAppFooterService::class)
+            ->appendFooter($rendered, $ctaService->isEnabled());
 
         return ['ok' => true, 'message' => $rendered, 'error' => null];
     }

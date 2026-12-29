@@ -2,6 +2,16 @@
 
 ## [Não versionado] — 2026-12-29
 
+## [v1.40.0] — 2026-12-29
+
+### Rodapé Institucional WhatsApp, Ícone 3D, Assistente Inicial & Agendador Interno Silencioso (Zero Tela Preta)
+- **Rodapé institucional padrão no WhatsApp (`WhatsAppFooterService`):** removido o bloco antigo `Comprar / Agendar Online` e links `/loja/` dos modelos e notificações WhatsApp, substituindo-o por um rodapé institucional harmonioso com identificação/logotipo Amigo Bicho, endereço da clínica (`Rua Rio de Janeiro, 178 - Jardim América • Assis Chateaubriand - PR`), WhatsApp **`(44) 9833-0660`** e e-mail **`amigobicho665@gmail.com`**, pré-cadastrados por padrão na instalação (`AmigoBichoSettingsSeeder`, `BranchSeeder` e migration `2026_12_29_200000_update_whatsapp_footer_defaults_and_clinic_contacts.php`).
+- **Botão da Loja Online desativado por padrão:** `OnlineStoreCtaService::isEnabled()` e os formulários de configuração passam a iniciar desmarcados (`false`/`0`).
+- **Ícone 3D do WhatsApp na barra superior:** adicionado ícone SVG 3D estilizado do WhatsApp ao botão **Status da Conexão** (`#abWaStatusBtn`), em harmonia visual com o sino 3D dourado de **Lembretes**.
+- **Modelos Oficiais da Meta condicionais:** na Central de Lembretes → Configurações e Modelos, a seção **Modelos Oficiais na Meta (WhatsApp Cloud API)** só é exibida quando o provedor ativo for `cloudapi`, e adicionada pré-visualização visual do rodapé padrão institucional.
+- **Agendador Interno Nativo (fim definitivo da tela preta no Windows):** criado `php artisan scheduler:daemon` (`RunInternalSchedulerDaemonCommand`), iniciado silenciosamente via `php-win.exe` (subsistema GUI, zero console) junto ao servidor em `installer/iniciar-servidor.ps1` e encerrado em `installer/parar-servidor.ps1`. Corrigido ainda `backup.frequency = every_twelve_hours` em `app/Console/Kernel.php` (`cron('0 */12 * * *')`). As tarefas legadas `AmigoBichoScheduler` e `AmigoBichoVacinas` do Agendador do Windows são removidas automaticamente em `installer/instalar.bat` e no Assistente Inicial.
+- **Assistente Inicial atualizado:** Etapa 3 renomeada para **3. Automação Interna** (exibindo status em tempo real do Agendador Interno) e Etapa 4 renomeada para **4. WhatsApp API**, ocultando os campos/botões exclusivos da Meta sempre que outra API (como o MyZap 2.0) estiver selecionada.
+- **Testes automatizados:** 43 testes / 404 asserções aprovados (`WhatsAppFooterAndSchedulerUxTest`, `EnhancementsAndSetupWizardTest`, `MyZapProviderTest`, `NavigationBackAnd3dVisibilityTest`), mais validação real do ciclo `iniciar-servidor.ps1` / `parar-servidor.ps1` no Windows e compilação auditada de `AmigoBicho-Instalador-v1.40.0.exe`.
 ## [v1.39.3] — 2026-12-29
 
 ### Correção Crítica no Empacotamento de `myzap\node_modules` no Instalador Windows

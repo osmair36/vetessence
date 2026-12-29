@@ -144,7 +144,7 @@ class SetupWizardController extends Controller
 
                 return redirect()
                     ->route('setup-wizard.index', ['step' => 'whatsapp_meta'])
-                    ->with('success', 'Agendador do Windows verificado e ativo! Avançando para WhatsApp Meta.');
+                    ->with('success', 'Automação Interna verificada e ativa! Avançando para WhatsApp API.');
             }
 
             return redirect()

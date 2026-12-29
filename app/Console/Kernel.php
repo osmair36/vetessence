@@ -44,7 +44,7 @@ class Kernel extends ConsoleKernel
 
             match ($freq) {
                 'every_six_hours' => $backupCmd->everySixHours(),
-                'every_twelve_hours' => $backupCmd->everyTwelveHours(),
+                'every_twelve_hours' => $backupCmd->cron('0 */12 * * *'),
                 'weekly' => $backupCmd->weekly()->sundays()->at($time),
                 'monthly' => $backupCmd->monthlyOn(1, $time),
                 default => $backupCmd->dailyAt($time),

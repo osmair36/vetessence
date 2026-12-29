@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Console\Commands\RunInternalSchedulerDaemonCommand;
 use App\Models\Branch;
 use App\Models\PaymentGateway;
 use App\Models\Product;
@@ -10,6 +11,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\OnlineOrders\OnlineOrderConfigService;
 use App\Services\OnlineOrders\OnlineStoreCtaService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
@@ -99,54 +101,92 @@ class SetupWizardService
     }
 
     /**
-     * Verifica se a tarefa agendada no Windows está instalada (sem bloquear ambientes não-Windows).
+     * Verifica o status do Agendador Interno Nativo do Amigo Bicho (substitui o Agendador de Tarefas do Windows).
      *
-     * @return array{installed:bool, task_name:?string, details:string}
+     * @return array{installed:bool, running:bool, task_name:?string, details:string, last_tick_at:?string, legacy_tasks:array<int,string>}
      */
     public function checkWindowsSchedulerStatus(): array
     {
         $manualVerified = Setting::get('setup_wizard.scheduler_verified', '0') === '1';
+        $internalEnabled = Setting::get('internal_scheduler.enabled', '1') === '1';
 
-        if (PHP_OS_FAMILY !== 'Windows') {
-            return [
-                'installed' => $manualVerified,
-                'task_name' => $manualVerified ? 'AmigoBichoScheduler' : null,
-                'details' => $manualVerified
-                    ? 'Agendador confirmado manualmente neste ambiente.'
-                    : 'Ambiente não-Windows: configure o cron (`php artisan schedule:run`) ou confirme após configurar.',
-            ];
-        }
+        $pidFile = RunInternalSchedulerDaemonCommand::pidFilePath();
+        $heartbeatFile = RunInternalSchedulerDaemonCommand::heartbeatFilePath();
 
-        foreach (['AmigoBichoScheduler', 'AmigoBichoVacinas'] as $taskName) {
-            $output = [];
-            $exitCode = 1;
-            @exec('schtasks /Query /TN "' . $taskName . '" 2>NUL', $output, $exitCode);
-            if ($exitCode === 0) {
-                return [
-                    'installed' => true,
-                    'task_name' => $taskName,
-                    'details' => "Tarefa agendada \"{$taskName}\" ativa no Agendador de Tarefas do Windows.",
-                ];
+        $pidAlive = false;
+        if (is_file($pidFile)) {
+            $pid = (int) trim((string) @file_get_contents($pidFile));
+            if ($pid > 0) {
+                $pidAlive = RunInternalSchedulerDaemonCommand::isPidAlive($pid);
             }
         }
 
-        if ($manualVerified) {
+        $lastTickAt = null;
+        $heartbeatFresh = false;
+        if (is_file($heartbeatFile)) {
+            $decoded = json_decode((string) @file_get_contents($heartbeatFile), true);
+            if (is_array($decoded) && !empty($decoded['last_tick_at'])) {
+                try {
+                    $tick = Carbon::parse((string) $decoded['last_tick_at'])->setTimezone('America/Sao_Paulo');
+                    $lastTickAt = $tick->format('d/m/Y H:i:s');
+                    $heartbeatFresh = $tick->diffInSeconds(now('America/Sao_Paulo')) <= 180;
+                } catch (\Throwable) {
+                    $lastTickAt = null;
+                }
+            }
+        }
+
+        $legacyTasks = [];
+        if (PHP_OS_FAMILY === 'Windows') {
+            foreach (['AmigoBichoScheduler', 'AmigoBichoVacinas'] as $legacyName) {
+                $output = [];
+                $exitCode = 1;
+                @exec('schtasks /Query /TN "' . $legacyName . '" 2>NUL', $output, $exitCode);
+                if ($exitCode === 0) {
+                    $legacyTasks[] = $legacyName;
+                }
+            }
+        }
+
+        $running = $pidAlive || $heartbeatFresh;
+
+        if ($running) {
+            $suffix = $lastTickAt ? " Último ciclo em {$lastTickAt}." : '';
+
             return [
                 'installed' => true,
-                'task_name' => 'AmigoBichoScheduler (confirmado)',
-                'details' => 'Rotina agendada marcada como configurada.',
+                'running' => true,
+                'task_name' => 'Agendador Interno Amigo Bicho',
+                'details' => 'Agendador Interno Amigo Bicho em execução silenciosa (zero janela preta).' . $suffix,
+                'last_tick_at' => $lastTickAt,
+                'legacy_tasks' => $legacyTasks,
+            ];
+        }
+
+        if ($manualVerified && $internalEnabled) {
+            return [
+                'installed' => true,
+                'running' => false,
+                'task_name' => 'Agendador Interno Amigo Bicho',
+                'details' => 'Automação Interna configurada e pronta. Ela é iniciada automaticamente sempre que o servidor Amigo Bicho estiver aberto (sem depender do Agendador do Windows).',
+                'last_tick_at' => $lastTickAt,
+                'legacy_tasks' => $legacyTasks,
             ];
         }
 
         return [
             'installed' => false,
+            'running' => false,
             'task_name' => null,
-            'details' => 'Nenhuma tarefa agendada ("AmigoBichoScheduler" / "AmigoBichoVacinas") detectada no Windows.',
+            'details' => 'Agendador Interno aguardando confirmação do horário diário de lembretes.',
+            'last_tick_at' => $lastTickAt,
+            'legacy_tasks' => $legacyTasks,
         ];
     }
 
     /**
-     * Automatiza o registro da tarefa agendada no Windows (schedule:run + executar_rotina_vacinas.bat).
+     * Ativa o Agendador Interno Nativo do Amigo Bicho, remove tarefas antigas do Windows (que piscavam tela preta)
+     * e garante o daemon silencioso em segundo plano.
      *
      * @return array{ok:bool, message:string, output:string}
      */
@@ -154,84 +194,72 @@ class SetupWizardService
     {
         $dailyTime = preg_match('/^\d{2}:\d{2}$/', $dailyTime) ? $dailyTime : '09:00';
         Setting::set('vaccine_reminders.daily_run_time', $dailyTime);
-
-        if (PHP_OS_FAMILY !== 'Windows') {
-            Setting::set('setup_wizard.scheduler_verified', '1');
-            $this->forgetCache();
-
-            return [
-                'ok' => true,
-                'message' => 'Horário salvo e automação confirmada. Em servidores Linux, mantenha `* * * * * php artisan schedule:run` no crontab.',
-                'output' => '',
-            ];
-        }
-
-        $basePath = base_path();
-        $wscript = getenv('SystemRoot')
-            ? rtrim((string) getenv('SystemRoot'), '\\/') . '\\System32\\wscript.exe'
-            : 'wscript.exe';
-
-        $schedulerVbs = $basePath . DIRECTORY_SEPARATOR . 'executar_scheduler_silencioso.vbs';
-        $vaccineVbs = $basePath . DIRECTORY_SEPARATOR . 'executar_rotina_vacinas_silencioso.vbs';
+        Setting::set('internal_scheduler.enabled', '1');
+        Setting::set('setup_wizard.scheduler_verified', '1');
+        $this->forgetCache();
 
         $logs = [];
+        $logs[] = "[Agendador Interno] Horário diário de lembretes configurado para {$dailyTime}.";
 
-        // 1) Tarefa principal a cada 1 minuto em modo 100% silencioso (via wscript.exe + php-win.exe + scheduler:run-silent in-process -> ZERO tela preta!)
-        if (is_file($schedulerVbs)) {
-            $cmdScheduler = sprintf(
-                'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" //B //Nologo \"%s\"" 2>&1',
-                $wscript,
-                $schedulerVbs
-            );
-        } else {
-            $phpWin = $basePath . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php-win.exe';
-            if (!is_file($phpWin)) {
-                $phpWin = $basePath . DIRECTORY_SEPARATOR . 'installer' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php-win.exe';
-            }
-            $phpBin = is_file($phpWin) ? $phpWin : PHP_BINARY;
-            $cmdScheduler = sprintf(
-                'schtasks /Create /F /TN "AmigoBichoScheduler" /SC MINUTE /MO 1 /TR "\"%s\" -d memory_limit=512M \"%s\" scheduler:run-silent" 2>&1',
-                $phpBin,
-                $basePath . DIRECTORY_SEPARATOR . 'artisan'
-            );
-        }
-
-        $out1 = [];
-        $code1 = 1;
-        @exec($cmdScheduler, $out1, $code1);
-        $logs[] = "[AmigoBichoScheduler (silencioso)] exit={$code1}: " . trim(implode(' ', $out1));
-
-        // 2) Tarefa específica diária silenciosa para a rotina de vacinas no horário escolhido
-        $code2 = 0;
-        if (is_file($vaccineVbs)) {
-            $cmdBat = sprintf(
-                'schtasks /Create /F /TN "AmigoBichoVacinas" /SC DAILY /ST %s /TR "\"%s\" //B //Nologo \"%s\"" 2>&1',
-                $dailyTime,
-                $wscript,
-                $vaccineVbs
-            );
-            $out2 = [];
-            @exec($cmdBat, $out2, $code2);
-            $logs[] = "[AmigoBichoVacinas ({$dailyTime}, silencioso)] exit={$code2}: " . trim(implode(' ', $out2));
-        }
-
-        $ok = ($code1 === 0 || $code2 === 0);
-        if ($ok) {
-            Setting::set('setup_wizard.scheduler_verified', '1');
-            $this->forgetCache();
-
+        if (PHP_OS_FAMILY !== 'Windows') {
             return [
                 'ok' => true,
-                'message' => "Automação do Windows ativada em modo silencioso (sem tela preta)! Rotina diária de vacinas configurada para {$dailyTime}.",
+                'message' => "Automação Interna ativada! Horário diário definido para {$dailyTime}.",
                 'output' => implode("\n", $logs),
             ];
         }
 
+        // 1) Remove tarefas antigas do Agendador de Tarefas do Windows (elimina definitivamente o prompt preto a cada minuto)
+        foreach (['AmigoBichoScheduler', 'AmigoBichoVacinas'] as $legacyName) {
+            $qOut = [];
+            $qCode = 1;
+            @exec('schtasks /Query /TN "' . $legacyName . '" 2>NUL', $qOut, $qCode);
+            if ($qCode === 0) {
+                $dOut = [];
+                $dCode = 1;
+                @exec('schtasks /Delete /F /TN "' . $legacyName . '" 2>&1', $dOut, $dCode);
+                $logs[] = $dCode === 0
+                    ? "[Limpeza Windows] Tarefa antiga \"{$legacyName}\" removida com sucesso."
+                    : "[Limpeza Windows] Aviso ao remover \"{$legacyName}\": " . trim(implode(' ', $dOut));
+            }
+        }
+
+        // 2) Garante que o Agendador Interno silencioso (php-win.exe) esteja rodando agora
+        $status = $this->checkWindowsSchedulerStatus();
+        if (!$status['running'] && !app()->runningUnitTests()) {
+            $phpWin = $this->resolvePhpWinBinary();
+            $artisan = base_path('artisan');
+            if ($phpWin !== null && is_file($artisan)) {
+                $cmd = sprintf('start "" /B "%s" -d memory_limit=256M "%s" scheduler:daemon', $phpWin, $artisan);
+                @pclose(@popen($cmd, 'r'));
+                $logs[] = '[Agendador Interno] Processo silencioso iniciado em segundo plano (php-win.exe — sem janela preta).';
+            }
+        } else {
+            $logs[] = '[Agendador Interno] Processo silencioso já ativo em segundo plano.';
+        }
+
         return [
-            'ok' => false,
-            'message' => 'O Windows exigiu permissão de Administrador para criar a tarefa agendada. Execute o arquivo installer\\instalar-agendador-windows.bat como Administrador e depois clique em "Verificar novamente".',
+            'ok' => true,
+            'message' => "Automação Interna do Amigo Bicho ativada (sem tela preta)! Rotina diária configurada para {$dailyTime}.",
             'output' => implode("\n", $logs),
         ];
+    }
+
+    private function resolvePhpWinBinary(): ?string
+    {
+        $candidates = [
+            base_path('runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php-win.exe'),
+            base_path('installer' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php-win.exe'),
+            dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . 'php-win.exe',
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     private function evaluateServerSteps(?string $mode): array
@@ -318,8 +346,8 @@ class SetupWizardService
             [
                 'key' => 'windows_scheduler',
                 'number' => 3,
-                'title' => 'Automação Windows (Vacinas e Pedidos)',
-                'short' => 'Rotina Windows',
+                'title' => 'Automação Interna (Vacinas e Pedidos)',
+                'short' => 'Automação Interna',
                 'icon' => 'fas fa-clock',
                 'completed' => $schedulerDone,
                 'summary' => $schedulerStatus['details'],
@@ -327,13 +355,15 @@ class SetupWizardService
             [
                 'key' => 'whatsapp_meta',
                 'number' => 4,
-                'title' => 'API WhatsApp (Meta) & Botão da Loja',
-                'short' => 'WhatsApp Meta',
+                'title' => 'WhatsApp API',
+                'short' => 'WhatsApp API',
                 'icon' => 'fab fa-whatsapp',
                 'completed' => $waDone,
                 'summary' => $waDone
-                    ? 'Provedor WhatsApp configurado (' . strtoupper($waProvider) . ') com botão padrão da Loja Online ' . (app(OnlineStoreCtaService::class)->isEnabled() ? 'ativo' : 'desativado') . '.'
-                    : 'Configure o Access Token e Phone Number ID da Meta WhatsApp Cloud API.',
+                    ? 'Provedor WhatsApp configurado (' . strtoupper($waProvider) . ').'
+                    : ($waProvider === 'myzap'
+                        ? 'Conecte o WhatsApp local (MyZap 2.0) pelo botão Status da Conexão ou escolha outra API.'
+                        : 'Configure as credenciais do provedor WhatsApp selecionado (' . strtoupper($waProvider) . ').'),
             ],
             [
                 'key' => 'pix_gateway',

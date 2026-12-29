@@ -118,6 +118,11 @@ class EnhancementsAndSetupWizardTest extends TestCase
     public function test_alteracao_2_default_store_cta_button_included_in_all_whatsapp_notifications_and_meta_templates(): void
     {
         $ctaService = app(OnlineStoreCtaService::class);
+        // Por padrão a opção de botão da Loja Online vem DESATIVADA (v1.40.0+)
+        $this->assertFalse($ctaService->isEnabled());
+
+        // Ao habilitar explicitamente, o comportamento de CTA permanece funcional
+        $ctaService->saveSettings(true);
         $this->assertTrue($ctaService->isEnabled());
 
         // 1. Mensagens renderizadas na Central (vacina, aniversário, banho & tosa) já contêm o link individual da Loja por padrão

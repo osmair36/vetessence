@@ -26,7 +26,7 @@ class BranchSeeder extends Seeder
                 'state' => 'PR',
                 'zip_code' => '85935-000',
                 'phone' => '(44) 9833-0660',
-                'email' => 'contato@amigobicho.com.br',
+                'email' => 'amigobicho665@gmail.com',
                 'cnpj' => '14.961.720/0001-28',
                 'municipio_ibge' => '4102000',
                 'state_id' => $state?->id,

@@ -10,8 +10,41 @@ $publicDir = Join-Path $base 'public'
 $serverPhp = Join-Path $base 'server.php'
 $logDir = Join-Path $base 'storage\logs'
 $pidFile = Join-Path $logDir 'server.pid'
+$schedulerPidFile = Join-Path $logDir 'scheduler.pid'
+$schedulerStopFile = Join-Path $logDir 'scheduler.stop'
 
 New-Item -ItemType Directory -Force $logDir | Out-Null
+
+# Inicia o Agendador Interno silencioso (via php-win.exe -> ZERO janela de console)
+$schedulerProc = $null
+$phpDir = Split-Path -Parent $PhpExe
+$phpWin = Join-Path $phpDir 'php-win.exe'
+$schedulerBin = if (Test-Path $phpWin) { $phpWin } else { $PhpExe }
+
+$schedulerAlreadyRunning = $false
+if (Test-Path $schedulerPidFile) {
+    $existingSchedPid = 0
+    $rawSchedPid = (Get-Content $schedulerPidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+    if ([int]::TryParse($rawSchedPid, [ref]$existingSchedPid) -and $existingSchedPid -gt 0) {
+        $existingSchedProc = Get-CimInstance Win32_Process -Filter "ProcessId = $existingSchedPid" -ErrorAction SilentlyContinue
+        if ($existingSchedProc -and ($existingSchedProc.Name -imatch '^php(-win)?\.exe$') -and ($existingSchedProc.CommandLine -like '*scheduler:daemon*')) {
+            $schedulerAlreadyRunning = $true
+        }
+    }
+}
+
+if (-not $schedulerAlreadyRunning) {
+    if (Test-Path $schedulerStopFile) {
+        Remove-Item -Force $schedulerStopFile -ErrorAction SilentlyContinue
+    }
+    try {
+        $schedArgs = @('-d', 'memory_limit=256M', 'artisan', 'scheduler:daemon')
+        $schedulerProc = Start-Process -FilePath $schedulerBin -ArgumentList $schedArgs -WorkingDirectory $base -WindowStyle Hidden -PassThru
+        Write-Host "[OK] Agendador interno Amigo Bicho iniciado silenciosamente (PID $($schedulerProc.Id))."
+    } catch {
+        Write-Warning "[AVISO] Nao foi possivel iniciar o agendador interno automaticamente: $($_.Exception.Message)"
+    }
+}
 
 $argList = @(
     '-d', 'memory_limit=512M',
@@ -35,5 +68,15 @@ try {
         if ($saved -eq [string]$proc.Id) {
             Remove-Item -Force $pidFile -ErrorAction SilentlyContinue
         }
+    }
+
+    if ($schedulerProc -and (-not $schedulerProc.HasExited)) {
+        try {
+            Set-Content -Path $schedulerStopFile -Value 'stop' -Encoding ASCII -ErrorAction SilentlyContinue
+            $schedulerProc.WaitForExit(3000) | Out-Null
+            if (-not $schedulerProc.HasExited) {
+                Stop-Process -Id $schedulerProc.Id -Force -ErrorAction SilentlyContinue
+            }
+        } catch {}
     }
 }
