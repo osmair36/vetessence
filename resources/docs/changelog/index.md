@@ -2,6 +2,13 @@
 
 ## [Não versionado] — 2026-12-29
 
+## [v1.39.3] — 2026-12-29
+
+### Correção Crítica no Empacotamento de `myzap\node_modules` no Instalador Windows
+- Corrigida a regra `[Files]` do `installer/setup.iss`: o padrão `Excludes: "node_modules\*"` do Inno Setup excluía recursivamente `myzap\node_modules\*` e `myzap\runtime\node\node_modules\*`, fazendo o MyZap falhar silenciosamente ao iniciar no cliente (`Cannot find module 'dotenv'`). Agora `myzap\node_modules\*`, `myzap\runtime\node\*` e `myzap\runtime\browser\*` possuem entradas dedicadas explícitas sem exclusão.
+- Adicionada auditoria automática pós-compilação em `installer/build-installer.ps1` que verifica no log do ISCC a inclusão de `myzap\node_modules\` (`>= 1000` arquivos), `node.exe` e `chrome.exe`, falhando o build se algum deles estiver ausente.
+- Adicionado redirecionamento de `stderr` do boot em `myzap/iniciar-myzap.ps1` (`myzap\logs\supervisor-boot.err.log`) com exibição imediata no console caso o health check expire.
+- Recompilados `AmigoBicho-Instalador-v1.39.3.exe` e `MyZap_AmigoBicho_COMPLETO.zip`.
 ## [v1.39.2] — 2026-12-29
 
 ### Correção de Inicialização no Windows (`iniciar.bat`, `parar.bat` e isolamento da porta `3333` do MyZap)

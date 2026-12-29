@@ -31,7 +31,21 @@ if ($LASTEXITCODE -ne 0) { throw 'Falha em artisan optimize:clear.' }
 if ($LASTEXITCODE -ne 0) { throw 'Falha em artisan package:discover.' }
 
 Write-Host '[4/5] Compilando instalador Inno Setup 6...'
-& $iscc (Join-Path $PSScriptRoot 'setup.iss')
-if ($LASTEXITCODE -ne 0) { throw 'Falha na compilacao do Inno Setup.' }
+$isccLog = Join-Path $env:TEMP ('iscc-build-' + [guid]::NewGuid().ToString('N').Substring(0,8) + '.log')
+try {
+    & $iscc (Join-Path $PSScriptRoot 'setup.iss') | Tee-Object -FilePath $isccLog
+    if ($LASTEXITCODE -ne 0) { throw 'Falha na compilacao do Inno Setup.' }
 
-Write-Host '[5/5] Build do instalador concluido com sucesso.'
+    Write-Host '[5/5] Auditando conteudo empacotado no instalador...'
+    $nmCount = (Select-String -Path $isccLog -Pattern 'myzap\\node_modules\\' -ErrorAction SilentlyContinue).Count
+    $nodeExeCount = (Select-String -Path $isccLog -Pattern 'myzap\\runtime\\node\\node\.exe' -ErrorAction SilentlyContinue).Count
+    $chromeExeCount = (Select-String -Path $isccLog -Pattern 'myzap\\runtime\\browser\\chrome-win64\\chrome\.exe' -ErrorAction SilentlyContinue).Count
+
+    Write-Host "      Arquivos empacotados: myzap\node_modules=$nmCount | node.exe=$nodeExeCount | chrome.exe=$chromeExeCount"
+    if ($nmCount -lt 1000) { throw "FALHA DE EMPACOTAMENTO: myzap\node_modules ausente ou incompleto ($nmCount arquivos)." }
+    if ($nodeExeCount -lt 1) { throw 'FALHA DE EMPACOTAMENTO: myzap\runtime\node\node.exe nao foi empacotado.' }
+    if ($chromeExeCount -lt 1) { throw 'FALHA DE EMPACOTAMENTO: myzap\runtime\browser\chrome-win64\chrome.exe nao foi empacotado.' }
+    Write-Host '[OK] Build do instalador concluido e auditado com sucesso.'
+} finally {
+    Remove-Item -Force $isccLog -ErrorAction SilentlyContinue
+}

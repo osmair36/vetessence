@@ -41,7 +41,12 @@ if (Test-MyZapHealth) {
     exit 0
 }
 
-Start-Process -FilePath $node -ArgumentList 'scripts\supervisor.js' -WorkingDirectory $root -WindowStyle Hidden
+$logDir = Join-Path $root 'logs'
+New-Item -ItemType Directory -Force $logDir | Out-Null
+$bootErrLog = Join-Path $logDir 'supervisor-boot.err.log'
+Remove-Item -Force $bootErrLog -ErrorAction SilentlyContinue
+
+Start-Process -FilePath $node -ArgumentList 'scripts\supervisor.js' -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardError $bootErrLog
 
 $ready = $false
 for ($i = 0; $i -lt 50; $i++) {
@@ -57,5 +62,9 @@ if ($ready) {
     exit 0
 } else {
     Write-Warning "[AVISO] O servico MyZap nao respondeu ao health check em 25 segundos. Verifique myzap\logs\myzap.log."
+    if ((Test-Path $bootErrLog) -and ((Get-Item $bootErrLog).Length -gt 0)) {
+        Write-Host '[DIAGNOSTICO] Erro inicial do supervisor MyZap:' -ForegroundColor Yellow
+        Get-Content $bootErrLog | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+    }
     exit 0
 }

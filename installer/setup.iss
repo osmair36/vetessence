@@ -6,7 +6,7 @@
 ; ============================================================
 
 #define AppName "Amigo Bicho"
-#define AppVersion "1.39.2"
+#define AppVersion "1.39.3"
 #define AppPublisher "Amigo Bicho - Clínica Veterinária"
 #define AppURL "https://github.com/osmair36/vetessence"
 #define AppExeName "iniciar.bat"
@@ -47,10 +47,20 @@ Type: files; Name: "{app}\storage\framework\views\*.php"
 Type: filesandordirs; Name: "{app}\vendor\simplesoftwareio"
 
 [Files]
-; Aplicação Amigo Bicho completa com dependências vendor e MyZap 2.0 offline (Node + node_modules + Chrome for Testing)
-; Exclui segredos, sessões, logs, bancos locais e arquivos de build/dev
+; Aplicação Amigo Bicho completa com dependências vendor (sem arquivos de dev/build nem segredos)
+; As pastas myzap\node_modules, myzap\runtime\node e myzap\runtime\browser sao incluidas explicitamente abaixo
+; para nao sofrerem efeito do Exclude global de node_modules da raiz do Laravel.
 Source: "..\\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; \
-  Excludes: ".git\*,.git,.github\*,node_modules\*,installer\dist\*,installer\runtime\*,scratch\*,tests\*,*.log,*.zip,storage\logs\*,storage\framework\cache\*,storage\framework\sessions\*,storage\framework\views\*,storage\app\backups\*,bootstrap\cache\*.php,database\database.sqlite,database\*.bak*,.env,.env.dusk*,.env.testing,server_info.txt,Amigo Bicho - Terminal.url,composer.phar,.phpunit.result.cache,myzap\.env,myzap\tokens\*,myzap\logs\*,myzap\staging\*,myzap\files-received\*,myzap\qrcode.png,myzap\*.pid,myzap\*.lock"
+  Excludes: ".git\*,.git,.github\*,node_modules\*,installer\dist\*,installer\runtime\*,scratch\*,tests\*,*.log,*.zip,storage\logs\*,storage\framework\cache\*,storage\framework\sessions\*,storage\framework\views\*,storage\app\backups\*,bootstrap\cache\*.php,database\database.sqlite,database\*.bak*,.env,.env.dusk*,.env.testing,server_info.txt,Amigo Bicho - Terminal.url,composer.phar,.phpunit.result.cache,myzap\.env,myzap\tokens\*,myzap\logs\*,myzap\staging\*,myzap\files-received\*,myzap\qrcode.png,myzap\*.pid,myzap\*.lock,myzap\node_modules\*,myzap\runtime\node\*,myzap\runtime\browser\*"
+
+; Dependências npm de produção do MyZap 2.0 (7.000+ arquivos, 100% offline)
+Source: "..\myzap\node_modules\*"; DestDir: "{app}\myzap\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; Runtime Node.js LTS portátil do MyZap 2.0 (incluindo npm interno)
+Source: "..\myzap\runtime\node\*"; DestDir: "{app}\myzap\runtime\node"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; Navegador Chrome for Testing portátil do MyZap 2.0 (100% offline)
+Source: "..\myzap\runtime\browser\*"; DestDir: "{app}\myzap\runtime\browser"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; Base de dados: só copia se não existir, protegendo dados de re-instalações e atualizações
 Source: "..\database\database.sqlite"; DestDir: "{app}\database"; Flags: onlyifdoesntexist
