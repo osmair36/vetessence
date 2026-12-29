@@ -14,6 +14,7 @@ use App\Services\Notification\Sms\SnsSmsProvider;
 use App\Services\Notification\Sms\TwilioSmsProvider;
 use App\Services\Notification\Sms\ZenvioSmsProvider;
 use App\Services\Notification\WhatsApp\CloudApiProvider;
+use App\Services\Notification\WhatsApp\MyZapProvider;
 use App\Services\Notification\WhatsApp\TwilioWhatsAppProvider;
 use App\Services\Notification\WhatsApp\WeniProvider;
 use App\Services\Notification\WhatsApp\ZapiProvider;
@@ -215,9 +216,11 @@ class NotificationService
 
     public function resolveWhatsAppProvider(): ?WhatsAppProvider
     {
-        $provider = notification_config('whatsapp_provider', '');
+        $configured = trim((string) notification_config('whatsapp_provider', ''));
+        $provider = $configured === '' ? 'myzap' : $configured;
 
         return match ($provider) {
+            'myzap' => app(MyZapProvider::class),
             'zapi' => new ZapiProvider([
                 'api_url' => notification_config('whatsapp_zapi_url', ''),
                 'api_token' => notification_config('whatsapp_zapi_token', ''),

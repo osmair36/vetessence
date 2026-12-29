@@ -1,0 +1,12 @@
+.env
+node_modules/
+runtime/
+tokens/
+logs/
+staging/*
+!staging/.gitkeep
+files-received/*
+!files-received/.gitkeep
+qrcode.png
+*.pid
+*.lock

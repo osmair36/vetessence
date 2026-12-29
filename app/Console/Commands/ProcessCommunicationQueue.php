@@ -6,7 +6,9 @@ use App\Models\CommunicationQueue;
 use App\Services\Notification\NotificationChannel;
 use App\Services\Notification\NotificationService;
 use App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService;
+use App\Services\Notification\WhatsApp\MyZapClient;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class ProcessCommunicationQueue extends Command
 {
@@ -15,6 +17,22 @@ class ProcessCommunicationQueue extends Command
 
     public function handle(NotificationService $notificationService)
     {
+        // Evita duplicidade caso outra execucao do agendador dispare em paralelo.
+        $lock = Cache::lock('notificacoes:fila', 3600);
+        if (! $lock->get()) {
+            $this->info('A fila já está sendo processada.');
+            return Command::SUCCESS;
+        }
+
+        try {
+            return $this->processar($notificationService);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function processar(NotificationService $notificationService): int
+    {
         $limit = (int) $this->option('limit');
         $sent = 0;
         $failed = 0;
@@ -22,6 +40,11 @@ class ProcessCommunicationQueue extends Command
         $items = CommunicationQueue::whereNull('sent_at')
             ->where('scheduled_at', '<=', now())
             ->where('status', 'pending')
+            // MyZap desconectado/offline: mantem WhatsApp pendente e segue outros canais.
+            ->when(
+                MyZapClient::aguardandoConexao(),
+                fn ($query) => $query->where('channel', '!=', 'whatsapp')
+            )
             ->limit($limit)
             ->get();
 

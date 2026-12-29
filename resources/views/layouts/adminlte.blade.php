@@ -686,6 +686,7 @@
     <link rel="stylesheet" href="{{ asset('css/relevo.css') }}?v={{ filemtime(public_path('css/relevo.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/interactive-3d.css') }}?v={{ filemtime(public_path('css/interactive-3d.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/notificacao-banho-tosa.css') }}?v={{ filemtime(public_path('css/notificacao-banho-tosa.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/whatsapp-status-button.css') }}?v={{ filemtime(public_path('css/whatsapp-status-button.css')) }}">
 </head>
 @php
     $isModernDashboard = request()->routeIs('dashboard');
@@ -775,6 +776,9 @@
                 </div>
             </div>
             <ul class="navbar-nav ab-navbar-right">
+                @if(Auth::check())
+                    <x-whatsapp-status-button />
+                @endif
                 @if($isModernDashboard && Auth::check() && \Illuminate\Support\Facades\Gate::any(['atendimentos', 'lembrete-vacinas', 'pet-shop-subscriptions.view']))
                     <x-notificacao-banho-tosa />
                 @endif

@@ -302,11 +302,13 @@
                     <div class="form-group">
                         <label>Provedor de WhatsApp *</label>
                         <select name="whatsapp_provider" class="form-control">
-                            <option value="cloudapi" {{ $waConfig['provider'] === 'cloudapi' ? 'selected' : '' }}>WhatsApp Cloud API (Meta Oficial — Recomendado)</option>
+                            <option value="myzap" {{ $waConfig['provider'] === 'myzap' ? 'selected' : '' }}>MyZap 2.0 (WhatsApp local via QR Code — Padrão)</option>
+                            <option value="cloudapi" {{ $waConfig['provider'] === 'cloudapi' ? 'selected' : '' }}>WhatsApp Cloud API (Meta Oficial)</option>
                             <option value="zapi" {{ $waConfig['provider'] === 'zapi' ? 'selected' : '' }}>Z-API</option>
                             <option value="weni" {{ $waConfig['provider'] === 'weni' ? 'selected' : '' }}>Weni</option>
                             <option value="twilio" {{ $waConfig['provider'] === 'twilio' ? 'selected' : '' }}>Twilio</option>
                         </select>
+                        <small class="form-text text-muted">Com o MyZap, salve e conecte o QR Code em <a href="{{ route('configuracoes.notificacoes.index', ['tab' => 'whatsapp']) }}">Configurações &gt; Notificações &gt; WhatsApp</a>.</small>
                     </div>
 
                     <div class="form-group">

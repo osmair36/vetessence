@@ -258,8 +258,9 @@ class SetupWizardService
         $schedulerStatus = $this->checkWindowsSchedulerStatus();
         $schedulerDone = $schedulerStatus['installed'];
 
-        $waProvider = trim((string) notification_config('whatsapp_provider', ''));
+        $waProvider = trim((string) notification_config('whatsapp_provider', '')) ?: 'myzap';
         $waDone = match ($waProvider) {
+            'myzap' => app(\App\Services\Notification\WhatsApp\MyZapClient::class)->vinculado(),
             'cloudapi' => trim((string) notification_config('whatsapp_cloudapi_access_token', '')) !== ''
                 && trim((string) notification_config('whatsapp_cloudapi_phone_number_id', '')) !== '',
             'zapi' => trim((string) notification_config('whatsapp_zapi_instance', '')) !== ''

@@ -48,7 +48,7 @@ class NotificationConfigController extends Controller
             'sms_sns_secret' => 'nullable|string|max:255',
             'sms_sns_region' => 'nullable|string|max:50',
 
-            'whatsapp_provider' => 'nullable|in:zapi,weni,cloudapi,twilio',
+            'whatsapp_provider' => 'nullable|in:myzap,zapi,weni,cloudapi,twilio',
             'whatsapp_zapi_url' => 'nullable|string|max:255',
             'whatsapp_zapi_token' => 'nullable|string|max:255',
             'whatsapp_zapi_instance' => 'nullable|string|max:255',
@@ -65,6 +65,10 @@ class NotificationConfigController extends Controller
             'whatsapp_twilio_auth_token' => 'nullable|string|max:255',
             'whatsapp_twilio_from_number' => 'nullable|string|max:50',
         ]);
+
+        if (empty($validated['whatsapp_provider'])) {
+            $validated['whatsapp_provider'] = 'myzap';
+        }
 
         foreach ($validated as $key => $value) {
             Setting::set('notification_' . $key, $value ?? '');

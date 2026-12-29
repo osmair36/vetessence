@@ -70,6 +70,10 @@ $dirs = [
     'storage/logs',
     'bootstrap/cache',
     'database',
+    'myzap/tokens',
+    'myzap/logs',
+    'myzap/staging',
+    'myzap/files-received',
 ];
 
 // Otimiza php.ini portatil garantindo OPcache ativo
@@ -299,6 +303,47 @@ if ($needsFullInit) {
         runArtisan($baseDir, ['db:seed', '--class=Database\\Seeders\\BreedDefaultSeeder', '--force'], true);
     }
     echo "[OK] Base de dados SQLite validada.\n";
+}
+
+// 4.1 Garantir MyZap como provedor padrao de WhatsApp apenas quando nao houver escolha explicita previa
+try {
+    if (is_file($dbFile)) {
+        $pdoWa = new PDO('sqlite:' . $dbFile);
+        $pdoWa->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $hasSettings = (bool) $pdoWa->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'")->fetchColumn();
+        if ($hasSettings) {
+            $stmtWa = $pdoWa->prepare("SELECT value FROM settings WHERE key = 'notification_whatsapp_provider' LIMIT 1");
+            $stmtWa->execute();
+            $rowWa = $stmtWa->fetch(PDO::FETCH_ASSOC);
+            $nowIso = date('Y-m-d H:i:s');
+            if ($rowWa === false) {
+                $insWa = $pdoWa->prepare("INSERT INTO settings (key, value, created_at, updated_at) VALUES ('notification_whatsapp_provider', 'myzap', ?, ?)");
+                $insWa->execute([$nowIso, $nowIso]);
+            } elseif (trim((string) ($rowWa['value'] ?? '')) === '') {
+                $updWa = $pdoWa->prepare("UPDATE settings SET value = 'myzap', updated_at = ? WHERE key = 'notification_whatsapp_provider'");
+                $updWa->execute([$nowIso]);
+            }
+        }
+        $pdoWa = null;
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, "[AVISO] Nao foi possivel verificar o provedor padrao de WhatsApp: {$e->getMessage()}\n");
+}
+
+// 4.2 Gerar myzap/.env exclusivo desta instalacao com segredos CSPRNG (se ainda nao existir)
+$myzapDir = $baseDir . DIRECTORY_SEPARATOR . 'myzap';
+$myzapEnv = $myzapDir . DIRECTORY_SEPARATOR . '.env';
+$myzapNode = $myzapDir . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'node' . DIRECTORY_SEPARATOR . 'node.exe';
+$myzapGen = $myzapDir . DIRECTORY_SEPARATOR . 'scripts' . DIRECTORY_SEPARATOR . 'gerar-env.js';
+if (!is_file($myzapEnv) && is_file($myzapNode) && is_file($myzapGen)) {
+    $nullDev = (DIRECTORY_SEPARATOR === '\\') ? 'NUL' : '/dev/null';
+    $proc = @proc_open([$myzapNode, $myzapGen], [0 => ['file', $nullDev, 'r'], 1 => ['file', $nullDev, 'w'], 2 => ['file', $nullDev, 'w']], $pipes, $myzapDir);
+    if (is_resource($proc)) {
+        proc_close($proc);
+        if (is_file($myzapEnv)) {
+            echo "[OK] Configuracao exclusiva do MyZap (.env) gerada para esta instalacao.\n";
+        }
+    }
 }
 
 // 5. Garantir storage:link na instalacao

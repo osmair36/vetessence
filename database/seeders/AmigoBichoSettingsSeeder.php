@@ -42,5 +42,10 @@ class AmigoBichoSettingsSeeder extends Seeder
         foreach ($settings as $key => $value) {
             Setting::set($key, $value);
         }
+
+        // Define MyZap como provedor padrao de WhatsApp apenas quando nao houver escolha explicita previa
+        if (trim((string) Setting::get('notification_whatsapp_provider', '')) === '') {
+            Setting::set('notification_whatsapp_provider', 'myzap');
+        }
     }
 }

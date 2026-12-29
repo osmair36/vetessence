@@ -69,6 +69,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard/quick-search', [DashboardController::class, 'quickSearch'])->name('dashboard.quick-search');
     Route::get('/notificacoes/banho-tosa', [\App\Http\Controllers\GroomingNotificationController::class, 'index'])->name('notifications.grooming.index');
     Route::post('/notificacoes/banho-tosa/marcar-lido', [\App\Http\Controllers\GroomingNotificationController::class, 'markAsRead'])->name('notifications.grooming.read');
+    Route::get('/whatsapp/status-global', [\App\Http\Controllers\MyZapController::class, 'globalStatus'])->name('myzap.global-status');
 
     // Tutores
     Route::resource('tutors', 'App\Http\Controllers\TutorController')->names([
@@ -1173,6 +1174,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('notificacoes', 'App\Http\Controllers\NotificationConfigController@index')->name('configuracoes.notificacoes.index');
         Route::put('notificacoes', 'App\Http\Controllers\NotificationConfigController@update')->name('configuracoes.notificacoes.update');
         Route::get('notificacoes/ajuda-whatsapp-pdf', 'App\Http\Controllers\NotificationConfigController@helpWhatsAppPdf')->name('configuracoes.notificacoes.ajuda-whatsapp-pdf');
+        Route::get('notificacoes/myzap/status', [\App\Http\Controllers\MyZapController::class, 'status'])->name('configuracoes.notificacoes.myzap.status');
+        Route::post('notificacoes/myzap/conectar', [\App\Http\Controllers\MyZapController::class, 'conectar'])->name('configuracoes.notificacoes.myzap.conectar');
+        Route::post('notificacoes/myzap/desconectar', [\App\Http\Controllers\MyZapController::class, 'desconectar'])->name('configuracoes.notificacoes.myzap.desconectar');
     });
 });
 

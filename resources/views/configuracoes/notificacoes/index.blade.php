@@ -258,17 +258,22 @@
                             </div>
 
                             {{-- TAB WHATSAPP --}}
+                            @php
+                                $selectedWhatsAppProvider = trim((string) notification_config('whatsapp_provider', '')) ?: 'myzap';
+                            @endphp
                             <div class="tab-pane fade" id="whatsapp" role="tabpanel">
                                 <div class="form-group">
                                     <label>Provedor de WhatsApp</label>
                                     <select name="whatsapp_provider" class="form-control provider-select" data-group="whatsapp">
-                                        <option value="">-- Selecione --</option>
-                                        <option value="zapi" {{ notification_config('whatsapp_provider') === 'zapi' ? 'selected' : '' }}>Z-API</option>
-                                        <option value="weni" {{ notification_config('whatsapp_provider') === 'weni' ? 'selected' : '' }}>Weni</option>
-                                        <option value="cloudapi" {{ notification_config('whatsapp_provider') === 'cloudapi' ? 'selected' : '' }}>WhatsApp Cloud API (Meta)</option>
-                                        <option value="twilio" {{ notification_config('whatsapp_provider') === 'twilio' ? 'selected' : '' }}>Twilio WhatsApp</option>
+                                        <option value="myzap" {{ $selectedWhatsAppProvider === 'myzap' ? 'selected' : '' }}>MyZap 2.0 (WhatsApp local via QR Code — Padrão)</option>
+                                        <option value="zapi" {{ $selectedWhatsAppProvider === 'zapi' ? 'selected' : '' }}>Z-API</option>
+                                        <option value="weni" {{ $selectedWhatsAppProvider === 'weni' ? 'selected' : '' }}>Weni</option>
+                                        <option value="cloudapi" {{ $selectedWhatsAppProvider === 'cloudapi' ? 'selected' : '' }}>WhatsApp Cloud API (Meta)</option>
+                                        <option value="twilio" {{ $selectedWhatsAppProvider === 'twilio' ? 'selected' : '' }}>Twilio WhatsApp</option>
                                     </select>
                                 </div>
+
+                                @include('configuracoes.notificacoes.partials.myzap')
 
                                 <div class="provider-fields" data-provider="zapi" data-group="whatsapp" style="display:none;">
                                     <h6 class="text-success mt-3"><i class="fas fa-bolt mr-1"></i>Z-API</h6>
@@ -527,7 +532,22 @@
             extraCloseBtns[k].addEventListener('click', closeHelpAndReturn);
         }
 
-        if (window.location.hash === '#ajuda') {
+        var urlParams = new URLSearchParams(window.location.search);
+        var requestedTab = (urlParams.get('tab') || '').toLowerCase();
+        var targetHash = window.location.hash;
+
+        if (requestedTab === 'whatsapp' || targetHash === '#whatsapp') {
+            var waTab = document.getElementById('whatsapp-tab');
+            if (waTab) {
+                waTab.click();
+                toggleProviderFields('whatsapp');
+            }
+        } else if (requestedTab === 'sms' || targetHash === '#sms') {
+            var smsTab = document.getElementById('sms-tab');
+            if (smsTab) {
+                smsTab.click();
+            }
+        } else if (requestedTab === 'ajuda' || targetHash === '#ajuda') {
             var helpTab = document.getElementById('ajuda-tab');
             if (helpTab) {
                 helpTab.click();

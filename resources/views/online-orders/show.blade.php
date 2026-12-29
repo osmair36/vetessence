@@ -305,6 +305,7 @@
                     ];
                     $logProviderLabels = [
                         'none' => 'Sem envio',
+                        'myzap' => 'MyZap',
                         'cloudapi' => 'WhatsApp Cloud API',
                         'whatsapp' => 'WhatsApp',
                         'zapi' => 'Z-API',

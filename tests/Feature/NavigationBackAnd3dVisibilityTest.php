@@ -497,7 +497,11 @@ class NavigationBackAnd3dVisibilityTest extends TestCase
         $this->assertGreaterThan($manualPos, $logoCenterPos);
         $this->assertGreaterThan($logoCenterPos, $remindersPos);
 
-        $logoBlock = substr($html, $logoCenterPos, $remindersPos - $logoCenterPos);
+        $navbarRightPos = strpos($html, 'class="navbar-nav ab-navbar-right"');
+        $this->assertNotFalse($navbarRightPos);
+        $this->assertGreaterThan($logoCenterPos, $navbarRightPos);
+
+        $logoBlock = substr($html, $logoCenterPos, $navbarRightPos - $logoCenterPos);
         $this->assertStringContainsString('img/logo-amigo-bicho-3d.png', $logoBlock);
         $this->assertStringContainsString('class="ab-navbar-brand-logo"', $logoBlock);
         $this->assertStringContainsString('draggable="false"', $logoBlock);

@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Botao Global "Status da Conexao" (WhatsApp / MyZap 2.0) — Barra Superior
+   Posicionado imediatamente a esquerda do sino "Lembretes de Banho e Tosa".
+   ========================================================================== */
+
+.ab-wa-status-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.ab-wa-status-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    font-family: 'DM Sans', 'Source Sans Pro', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    border: 1px solid transparent !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, translate 0.12s ease !important;
+}
+
+/* Estado CONECTADO (Verde) */
+.ab-wa-status-btn.is-connected {
+    background: #DCFCE7 !important;
+    border-color: #86EFAC !important;
+    color: #14532D !important;
+    --topo: #E6FCEE;
+    --fundo: #BBF7D0;
+    --borda: #86EFAC;
+    --base: #4ADE80;
+}
+
+.ab-wa-status-btn.is-connected .ab-wa-status-dot {
+    background: #16A34A;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+
+/* Estado DESCONECTADO / OFFLINE / ERRO (Vermelho) */
+.ab-wa-status-btn.is-disconnected {
+    background: #FEE2E2 !important;
+    border-color: #FCA5A5 !important;
+    color: #7F1D1D !important;
+    --topo: #FEF2F2;
+    --fundo: #FECACA;
+    --borda: #FCA5A5;
+    --base: #DC2626;
+}
+
+.ab-wa-status-btn.is-disconnected .ab-wa-status-dot {
+    background: #DC2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.20);
+}
+
+.ab-wa-status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-block;
+}
+
+.ab-wa-status-label {
+    display: inline-flex;
+    align-items: center;
+}
+
+.ab-wa-status-sep {
+    padding: 0 4px;
+}
+
+.ab-wa-status-btn:focus-visible {
+    outline: 3px solid #14251F !important;
+    outline-offset: 2px !important;
+}
+
+/* Integracao com Relevo 3D quando ativo no Dashboard */
+html.tema-relevo body.is-dashboard-modernizado .main-header .ab-wa-status-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 14px !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--borda) !important;
+    background: linear-gradient(180deg, var(--topo), var(--fundo)) !important;
+    box-shadow:
+        0 6px 0 var(--base),
+        0 14px 20px rgba(20, 45, 55, 0.22),
+        inset 0 3px 3px rgba(255, 255, 255, 0.72),
+        inset 0 -5px 8px rgba(0, 0, 0, 0.08) !important;
+    translate: 0 0;
+}
+
+@media (hover: hover) {
+    html.tema-relevo body.is-dashboard-modernizado .main-header .ab-wa-status-btn:hover {
+        translate: 0 -2px;
+    }
+}
+
+html.tema-relevo body.is-dashboard-modernizado .main-header .ab-wa-status-btn:active {
+    translate: 0 5px;
+    box-shadow:
+        0 1px 0 var(--base),
+        0 4px 8px rgba(20, 45, 55, 0.22),
+        inset 0 3px 3px rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Popover exibido quando conectado */
+.ab-wa-status-popover {
+    min-width: 270px;
+    padding: 0 !important;
+    border-radius: 14px !important;
+    border: 1px solid #D1DDD6 !important;
+    box-shadow: 0 14px 32px rgba(15, 35, 30, 0.22) !important;
+    overflow: hidden;
+    margin-top: 8px !important;
+    z-index: 1080;
+}
+
+.ab-wa-pop-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #F0FDF4;
+    border-bottom: 1px solid #DCFCE7;
+}
+
+.ab-wa-pop-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #16A34A;
+    box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.18);
+    flex-shrink: 0;
+}
+
+.ab-wa-pop-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #14532D;
+    line-height: 1.2;
+}
+
+.ab-wa-pop-sub {
+    font-size: 11.5px;
+    color: #3F624D;
+    margin-top: 2px;
+}
+
+.ab-wa-pop-body {
+    padding: 12px 14px;
+    background: #FFFFFF;
+}
+
+.ab-wa-pop-meta {
+    display: flex;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1F2937;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+}
+
+.ab-wa-pop-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Responsividade em telas menores sem quebrar a barra superior */
+@media (max-width: 1365.98px) {
+    .ab-wa-status-btn {
+        padding: 0 10px !important;
+        font-size: 11.5px !important;
+    }
+    html.tema-relevo body.is-dashboard-modernizado .main-header .ab-wa-status-btn {
+        padding: 0 11px !important;
+    }
+}
+
+@media (max-width: 1179.98px) {
+    .ab-wa-status-prefix,
+    .ab-wa-status-sep {
+        display: none;
+    }
+}

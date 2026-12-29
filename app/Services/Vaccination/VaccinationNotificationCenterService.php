@@ -233,7 +233,7 @@ class VaccinationNotificationCenterService
                 'enable_vaccinations' => Setting::get('vaccine_reminders.enable_vaccinations', '1') === '1',
                 'enable_birthdays' => Setting::get('vaccine_reminders.enable_birthdays', '1') === '1',
                 'enable_grooming' => Setting::get('vaccine_reminders.enable_grooming', '1') === '1',
-                'whatsapp_provider' => notification_config('whatsapp_provider', ''),
+                'whatsapp_provider' => trim((string) notification_config('whatsapp_provider', '')) ?: 'myzap',
             ];
         });
     }
@@ -1330,6 +1330,27 @@ class VaccinationNotificationCenterService
      * FASE B DA ROTINA DIARIA: Envia em lote os lembretes pendentes atraves do NotificationService existente.
      */
     public function dispatchPendingReminders(int $limit = 100, bool $respectAutoSendSetting = true): array
+    {
+        $lock = Cache::lock('notificacoes:lembretes', 3600);
+        if (\App\Services\Notification\WhatsApp\MyZapClient::aguardandoConexao() || ! $lock->get()) {
+            return [
+                'auto_send_disabled' => false,
+                'processed' => 0,
+                'sent_to_api' => 0,
+                'failed' => 0,
+                'cancelled' => 0,
+            ];
+        }
+
+        try {
+            @set_time_limit(0);
+            return $this->enviarLembretesPendentes($limit, $respectAutoSendSetting);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function enviarLembretesPendentes(int $limit = 100, bool $respectAutoSendSetting = true): array
     {
         $settings = $this->getSettings();
         $result = [

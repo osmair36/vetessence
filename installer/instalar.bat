@@ -28,10 +28,17 @@ exit /b 1
 echo [1/4] Motor PHP verificado: %PHP%
 
 echo [2/4] Ajustando permissoes de escrita das pastas de dados...
-icacls "%BASEDIR%." /grant *S-1-5-32-545:M /C /Q >nul 2>&1
 if exist "%BASEDIR%database" icacls "%BASEDIR%database" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
 if exist "%BASEDIR%storage" icacls "%BASEDIR%storage" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
 if exist "%BASEDIR%bootstrap\cache" icacls "%BASEDIR%bootstrap\cache" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
+if not exist "%BASEDIR%myzap\tokens" mkdir "%BASEDIR%myzap\tokens" >nul 2>&1
+if not exist "%BASEDIR%myzap\logs" mkdir "%BASEDIR%myzap\logs" >nul 2>&1
+if not exist "%BASEDIR%myzap\staging" mkdir "%BASEDIR%myzap\staging" >nul 2>&1
+if not exist "%BASEDIR%myzap\files-received" mkdir "%BASEDIR%myzap\files-received" >nul 2>&1
+icacls "%BASEDIR%myzap\tokens" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
+icacls "%BASEDIR%myzap\logs" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
+icacls "%BASEDIR%myzap\staging" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
+icacls "%BASEDIR%myzap\files-received" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q >nul 2>&1
 
 echo [3/4] Configurando ambiente, banco de dados e rede...
 "%PHP%" -d memory_limit=512M "%BASEDIR%installer\bootstrap.php" --prepare --install --port=%PORT%

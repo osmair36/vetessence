@@ -1,6 +1,14 @@
 # Changelog
 
-## [Não versionado] — 2026-12-25
+## [Não versionado] — 2026-12-29
+
+### Integração Definitiva da MyZap 2.0 (WhatsApp Local Offline, Botão Global na Barra Superior e Instalador Autossuficiente)
+- **Serviço local MyZap 2.0 endurecido (`myzap/`):** bind exclusivo em `127.0.0.1` com validação TCP de loopback (`127.0.0.1`/`::1`), exigência de `apitoken` + `sessionkey` com comparação `timingSafeEqual` em todas as rotas protegidas, geração exclusiva de segredos CSPRNG (`TOKEN`, `SESSION_KEY`, `SESSION_NAME`) por instalação (`scripts/gerar-env.js`), `logQR: false`, expiração automática de QR (90s), proteção anti-SSRF e anti-path-traversal (`lib/media-guard.js`), remoção de dependências vulneráveis (`url-exists`/`async-get-file` → `0 vulnerabilities` no `npm audit --omit=dev`), supervisor com lock/PID exclusivo e rotação limitada de logs (`scripts/supervisor.js` + `scripts/parar.js`).
+- **Empacotamento offline integral:** Node.js `v24.24.0` LTS (`win-x64`, SHA-256 validado), `263` pacotes npm de produção (`npm ci --omit=dev`), e Chrome for Testing `159.0.8154.112` (`win64`, SHA-256 validado) em `myzap/runtime/browser/`, verificados antes do build por `myzap/verificar-build.ps1` e `installer/build-installer.ps1`.
+- **Botão global "Status da Conexão" na barra superior:** criado `<x-whatsapp-status-button />` imediatamente à esquerda do sino **Lembretes de Banho e Tosa**, com texto acessível (`Status da Conexão — Conectado` verde / `Status da Conexão — Desconectado` vermelho), polling autenticado via `GET /whatsapp/status-global` (4s, `AbortController`, sem expor porta `3333` ao navegador), popover com telefone/nome e ação **Desconectar** (`can:configuracoes` + CSRF) quando conectado, e redirecionamento direto para `/configuracoes/notificacoes?tab=whatsapp` quando desconectado.
+- **MyZap como provedor WhatsApp padrão:** `NotificationService`, `NotificationConfigController`, `SetupWizardController`, `SetupWizardService`, `AmigoBichoSettingsSeeder`, `installer/bootstrap.php` e migration `2026_12_29_140000_set_default_whatsapp_provider_to_myzap.php` adotam `myzap` automaticamente quando não houver escolha explícita prévia, mantendo compatibilidade total com provedores antigos e preservando itens pendentes em fila (`ProcessCommunicationQueue` e `VaccinationNotificationCenterService`) enquanto desconectado.
+- **Ciclo de vida Windows seguro (PID-targeted):** `iniciar.bat` sobe o MyZap antes do Laravel na porta única `8181` e grava `storage/logs/server.pid`; `parar.bat` e `installer/setup.iss` encerram apenas os PIDs do Amigo Bicho (removido `taskkill /IM php.exe`), com opção de preservar dados na desinstalação.
+- Gerados pacote completo `MyZap_AmigoBicho_COMPLETO.zip` e instalador Windows `AmigoBicho-Instalador-v1.39.0.exe`.
 
 ## [v1.38.2] — 2026-12-25
 

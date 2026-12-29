@@ -58,7 +58,7 @@ class SetupWizardController extends Controller
             'vaccineDailyTime' => (string) Setting::get('vaccine_reminders.daily_run_time', '09:00'),
             'vaccineAutoSend' => Setting::get('vaccine_reminders.auto_send_enabled', '0') === '1',
             'waConfig' => [
-                'provider' => (string) notification_config('whatsapp_provider', 'cloudapi'),
+                'provider' => trim((string) notification_config('whatsapp_provider', '')) ?: 'myzap',
                 'access_token' => (string) notification_config('whatsapp_cloudapi_access_token', ''),
                 'phone_number_id' => (string) notification_config('whatsapp_cloudapi_phone_number_id', ''),
                 'waba_id' => (string) notification_config('whatsapp_cloudapi_waba_id', ''),
@@ -163,7 +163,7 @@ class SetupWizardController extends Controller
     public function saveWhatsApp(Request $request)
     {
         $validated = $request->validate([
-            'whatsapp_provider' => 'required|in:cloudapi,zapi,weni,twilio',
+            'whatsapp_provider' => 'required|in:myzap,cloudapi,zapi,weni,twilio',
             'whatsapp_cloudapi_access_token' => 'nullable|string|max:1000',
             'whatsapp_cloudapi_phone_number_id' => 'nullable|string|max:100',
             'whatsapp_cloudapi_waba_id' => 'nullable|string|max:100',
