@@ -2,6 +2,10 @@
 
 ## [Não versionado] — 2026-12-29
 
+## [v1.39.1] — 2026-12-29
+
+### Correção do script Inno Setup 6 (`setup.iss`)
+- Removidas referências inexistentes a `wizard-sidebar.bmp`/`wizard-header.bmp` em `installer/setup.iss`, restaurando `UninstallDisplayIcon` e `MinVersion=10.0` e compilando `AmigoBicho-Instalador-v1.39.1.exe` + `MyZap_AmigoBicho_COMPLETO.zip`.
 ## [v1.39.0] — 2026-12-29
 
 ### Integração Definitiva da MyZap 2.0 (WhatsApp Local Offline, Botão Global na Barra Superior e Instalador Autossuficiente)

@@ -6,7 +6,7 @@
 ; ============================================================
 
 #define AppName "Amigo Bicho"
-#define AppVersion "1.39.0"
+#define AppVersion "1.39.1"
 #define AppPublisher "Amigo Bicho - Clínica Veterinária"
 #define AppURL "https://github.com/osmair36/vetessence"
 #define AppExeName "iniciar.bat"
@@ -29,8 +29,8 @@ Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=..\public\amigo-bicho.ico
-WizardImageFile=wizard-sidebar.bmp
-WizardSmallImageFile=wizard-header.bmp
+UninstallDisplayIcon={app}\public\amigo-bicho.ico
+MinVersion=10.0
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
