@@ -218,13 +218,9 @@ class AppointmentController extends Controller
 
     public function destroy(Appointment $appointment)
     {
-        if (in_array($appointment->status, ['in_progress', 'completed'])) {
-            return back()->with('error', 'Não é possível excluir consulta em andamento ou concluída.');
-        }
-
         $appointment->delete();
 
-        return redirect()->route('appointments.index')->with('success', 'Consulta excluída com sucesso!');
+        return redirect()->route('appointments.index')->with('success', 'Agendamento excluído com sucesso! Os demais históricos foram preservados.');
     }
 
     public function flowData()

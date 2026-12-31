@@ -129,6 +129,10 @@ class NotificationService
         ?int $branchId = null,
         string $source = 'whatsapp_notification'
     ): NotificationResult {
+        if ($tutor !== null && $tutor->whatsapp_opt_in !== true) {
+            return NotificationResult::failed('lgpd', 'Envio bloqueado (LGPD): tutor não autorizado a receber mensagens via WhatsApp.');
+        }
+
         $provider = $this->resolveWhatsAppProvider();
         if (!$provider) {
             return NotificationResult::failed('none', 'No provider configured for whatsapp');

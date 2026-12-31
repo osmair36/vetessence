@@ -116,6 +116,11 @@
                             <a href="{{ route('pets.parasite-controls.print', $c->pet) }}" target="_blank" class="btn btn-action btn-secondary" title="Histórico do Pet"><i class="fas fa-print"></i></a>
                         @endif
                         <a href="{{ route('parasite-controls.edit', $c) }}" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                        <form action="{{ route('parasite-controls.destroy', $c) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este controle parasitário?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

@@ -97,6 +97,11 @@ class BackupService
         ];
     }
 
+    protected function appTimezone(): string
+    {
+        return (string) (config('app.timezone') ?: 'America/Sao_Paulo');
+    }
+
     /**
      * Executa o backup da base de dados (e inclui automaticamente os anexos privados de exames em pacote .zip quando existirem).
      */
@@ -106,7 +111,8 @@ class BackupService
         $compress = $compress ?? $settings['compress'];
         $customDestination = $customDestination ?? $settings['custom_path'];
 
-        $timestamp = now()->format('Y-m-d_H-i-s');
+        $tz = $this->appTimezone();
+        $timestamp = now($tz)->format('Y-m-d_H-i-s');
         $connection = config('database.default', 'sqlite');
         $driver = config("database.connections.{$connection}.driver", 'sqlite');
 
@@ -145,7 +151,7 @@ class BackupService
                     $manifest = json_encode([
                         'format' => 'amigo-bicho-full-backup',
                         'version' => 1,
-                        'created_at' => now()->toIso8601String(),
+                        'created_at' => now($tz)->toIso8601String(),
                         'driver' => $driver,
                         'database_entry' => $dbEntryName,
                         'attachments_count' => $attachedFilesCount,
@@ -311,7 +317,7 @@ class BackupService
         }
 
         fwrite($handle, "-- Backup Amigo Bicho - Database: {$database}\n");
-        fwrite($handle, "-- Data: " . date('Y-m-d H:i:s') . "\n");
+        fwrite($handle, "-- Data: " . now($this->appTimezone())->format('Y-m-d H:i:s P') . "\n");
         fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n");
 
         $tables = DB::select("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
@@ -562,7 +568,7 @@ class BackupService
                 'size' => $size,
                 'formatted_size' => $this->formatBytes($size),
                 'last_modified' => $mtime,
-                'formatted_date' => Carbon::createFromTimestamp($mtime)->format('d/m/Y H:i:s'),
+                'formatted_date' => Carbon::createFromTimestamp($mtime, $this->appTimezone())->format('d/m/Y H:i:s'),
                 'type' => $type,
                 'is_compressed' => str_ends_with(strtolower($name), '.gz') || str_ends_with(strtolower($name), '.zip'),
                 'includes_attachments' => str_ends_with(strtolower($name), '.zip'),

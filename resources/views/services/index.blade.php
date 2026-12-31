@@ -19,7 +19,7 @@
                     <th>Preço Base</th>
                     <th>Preços por Espécie</th>
                     <th>Duração</th>
-                    <th style="width: 120px;">Ações</th>
+                    <th style="width: 155px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -55,6 +55,13 @@
                         <button onclick="openEditModal({{ $svc->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <form action="{{ route('services.destroy', $svc) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir o serviço {{ addslashes($svc->name) }}? Os históricos anteriores serão preservados.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

@@ -36,7 +36,14 @@
                     <td>
                         <a href="{{ route('departments.show', $department) }}" class="btn btn-action btn-info"><i class="fas fa-eye"></i></a>
                         @can('departments.edit')
-                        <button onclick="openEditModal({{ $department->id }})" class="btn btn-action btn-primary"><i class="fas fa-edit"></i></button>
+                        <button onclick="openEditModal({{ $department->id }})" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></button>
+                        @endcan
+                        @can('departments.delete')
+                        <form action="{{ route('departments.destroy', $department) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir o departamento {{ addslashes($department->name) }}?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </form>
                         @endcan
                     </td>
                 </tr>

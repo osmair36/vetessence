@@ -146,6 +146,11 @@
                                 </button>
                                 <a href="{{ route('appointments.show', $apt) }}" class="btn btn-xs btn-outline-info" title="Visualizar"><i class="fas fa-eye"></i></a>
                                 <a href="{{ route('appointments.edit', $apt) }}" class="btn btn-xs btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                                <form action="{{ route('appointments.destroy', $apt) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este agendamento?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-xs btn-outline-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                                </form>
                             </td>
                         </tr>
                     @empty

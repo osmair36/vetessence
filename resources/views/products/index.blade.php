@@ -50,7 +50,7 @@
                     <th>Preço</th>
                     <th>Validade</th>
                     <th>Status</th>
-                    <th style="width: 120px;">Ações</th>
+                    <th style="width: 155px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -117,6 +117,13 @@
                         <button onclick="openEditModal({{ $prod->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <form action="{{ route('products.destroy', $prod) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir o produto {{ addslashes($prod->name) }}? Os históricos e lançamentos anteriores serão preservados.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

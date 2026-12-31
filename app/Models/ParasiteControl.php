@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\BranchScoped;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Support\SchemaCache as Schema;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ParasiteControl extends Model
 {
-    use HasFactory, BranchScoped;
+    use HasFactory, BranchScoped, SoftDeletes;
 
     public const STATUS_APPLIED = 'applied';
     public const STATUS_SCHEDULED = 'scheduled';

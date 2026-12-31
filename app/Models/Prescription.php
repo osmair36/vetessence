@@ -9,10 +9,11 @@ use App\Traits\DigitalSignable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Support\SchemaCache as Schema;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Prescription extends Model
 {
-    use HasFactory, BranchScoped, DigitalSignable;
+    use HasFactory, BranchScoped, DigitalSignable, SoftDeletes;
 
     public const TYPE_SIMPLE = 'simple';
     public const TYPE_CONTROLLED = 'controlled';
@@ -73,7 +74,7 @@ class Prescription extends Model
 
     public function medicalRecord(): BelongsTo
     {
-        return $this->belongsTo(MedicalRecord::class);
+        return $this->belongsTo(MedicalRecord::class)->withTrashed();
     }
 
     public function pet(): BelongsTo

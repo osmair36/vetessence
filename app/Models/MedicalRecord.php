@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use App\Traits\BranchScoped;
 use App\Traits\DigitalSignable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MedicalRecord extends Model
 {
-    use HasFactory, BranchScoped, DigitalSignable;
+    use HasFactory, BranchScoped, DigitalSignable, SoftDeletes;
 
     protected $attributes = [
         'shared_with_tutor' => false,

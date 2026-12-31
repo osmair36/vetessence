@@ -20,7 +20,7 @@
                     <th>Tipo</th>
                     <th>Medicamentos</th>
                     <th>Veterinário</th>
-                    <th style="width: 150px;">Ações</th>
+                    <th style="width: 190px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -66,6 +66,11 @@
                         <a href="{{ route('prescriptions.pdf', $prescription) }}" class="btn btn-action btn-danger" title="PDF"><i class="fas fa-file-pdf"></i></a>
                         <a href="{{ route('prescriptions.show', $prescription) }}" class="btn btn-action btn-info" title="Visualizar"><i class="fas fa-eye"></i></a>
                         <a href="{{ route('prescriptions.edit', $prescription) }}" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                        <form action="{{ route('prescriptions.destroy', $prescription) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir esta receita/prescrição?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

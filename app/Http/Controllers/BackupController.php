@@ -159,7 +159,7 @@ class BackupController extends Controller
             }
 
             // Salva na pasta de backups
-            $targetName = 'upload-' . now()->format('Y-m-d_H-i-s') . '-' . basename($originalName);
+            $targetName = 'upload-' . now(config('app.timezone', 'America/Sao_Paulo'))->format('Y-m-d_H-i-s') . '-' . basename($originalName);
             $storedPath = $uploaded->storeAs('backups', $targetName);
             $filePath = storage_path('app/' . $storedPath);
         }

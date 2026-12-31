@@ -77,15 +77,8 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        if ($category->children()->count() > 0) {
-            return back()->with('error', 'Categoria possui subcategorias.');
-        }
-
-        if ($category->products()->count() > 0 || $category->services()->count() > 0) {
-            return back()->with('error', 'Categoria possui itens vinculados.');
-        }
-
         $category->delete();
-        return redirect()->route('categories.index')->with('success', 'Categoria excluída!');
+
+        return redirect()->route('categories.index')->with('success', 'Categoria excluída com sucesso! Os registros anteriores foram preservados.');
     }
 }

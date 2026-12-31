@@ -154,6 +154,17 @@ class VaccinationReminderController extends Controller
         $metaService = app(\App\Services\Notification\WhatsApp\MetaWhatsAppTemplateService::class);
         $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
 
+        if ($channel === 'whatsapp' && $tutor->whatsapp_opt_in !== true) {
+            $lgpdError = 'Envio bloqueado (LGPD): o tutor precisa estar marcado como "Autorizado pelo tutor" no cadastro para receber mensagens por WhatsApp.';
+            $vaccinationReminder->update([
+                'status' => 'cancelled',
+                'error_message' => $lgpdError,
+            ]);
+
+            return redirect()->route('vaccination-reminders.index')
+                ->with('error', $lgpdError);
+        }
+
         if ($channel === 'whatsapp') {
             $cta = $ctaService->isEnabled()
                 ? $ctaService->resolveForTutor($tutor, $vaccinationReminder->pet, $vaccinationReminder->pet->created_at_branch_id, 'whatsapp_reminder')

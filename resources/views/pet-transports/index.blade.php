@@ -66,6 +66,11 @@
                             <a href="{{ route('pet-transports.print', $t) }}" target="_blank" class="btn btn-xs btn-secondary" title="Imprimir OS"><i class="fas fa-print"></i></a>
                             <a href="{{ route('pet-transports.pdf', $t) }}" class="btn btn-xs btn-success" title="Baixar PDF"><i class="fas fa-file-pdf"></i></a>
                             <a href="{{ route('pet-transports.edit', $t) }}" class="btn btn-xs btn-warning" title="Editar"><i class="fas fa-edit"></i></a>
+                            <form action="{{ route('pet-transports.destroy', $t) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este agendamento de transporte?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-xs btn-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                            </form>
                         </td>
                     </tr>
                     @empty

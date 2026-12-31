@@ -63,8 +63,26 @@ class TutorController extends Controller
         ]);
 
         $validated['notify_sms'] = $request->boolean('notify_sms');
-        $validated['notify_whatsapp'] = $request->boolean('notify_whatsapp');
         $validated['notify_email'] = $request->boolean('notify_email');
+        if ($request->has('whatsapp_opt_in')) {
+            $optInVal = $request->input('whatsapp_opt_in');
+            if ($optInVal === '1' || $optInVal === true || $optInVal === 1) {
+                $validated['whatsapp_opt_in'] = true;
+                $validated['whatsapp_opt_in_at'] = now();
+                $validated['whatsapp_opt_in_source'] = 'tutor_controller';
+                $validated['notify_whatsapp'] = true;
+            } elseif ($optInVal === '0' || $optInVal === false || $optInVal === 0) {
+                $validated['whatsapp_opt_in'] = false;
+                $validated['whatsapp_opt_out_at'] = now();
+                $validated['whatsapp_opt_in_source'] = 'tutor_controller_optout';
+                $validated['notify_whatsapp'] = false;
+            } else {
+                $validated['whatsapp_opt_in'] = null;
+                $validated['notify_whatsapp'] = false;
+            }
+        } else {
+            $validated['notify_whatsapp'] = false;
+        }
 
         DB::beginTransaction();
         try {
@@ -170,8 +188,26 @@ class TutorController extends Controller
         ]);
 
         $validated['notify_sms'] = $request->boolean('notify_sms');
-        $validated['notify_whatsapp'] = $request->boolean('notify_whatsapp');
         $validated['notify_email'] = $request->boolean('notify_email');
+        if ($request->has('whatsapp_opt_in')) {
+            $optInVal = $request->input('whatsapp_opt_in');
+            if ($optInVal === '1' || $optInVal === true || $optInVal === 1) {
+                $validated['whatsapp_opt_in'] = true;
+                $validated['whatsapp_opt_in_at'] = now();
+                $validated['whatsapp_opt_in_source'] = 'tutor_controller';
+                $validated['notify_whatsapp'] = true;
+            } elseif ($optInVal === '0' || $optInVal === false || $optInVal === 0) {
+                $validated['whatsapp_opt_in'] = false;
+                $validated['whatsapp_opt_out_at'] = now();
+                $validated['whatsapp_opt_in_source'] = 'tutor_controller_optout';
+                $validated['notify_whatsapp'] = false;
+            } else {
+                $validated['whatsapp_opt_in'] = null;
+                $validated['notify_whatsapp'] = false;
+            }
+        } else {
+            $validated['notify_whatsapp'] = false;
+        }
         $tutor->update($validated);
 
         return redirect()->route('tutors.index')->with('success', 'Tutor atualizado com sucesso!');

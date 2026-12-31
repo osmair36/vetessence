@@ -42,6 +42,13 @@
                         <button onclick="openEditModal({{ $conv->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <form action="{{ route('convenios.destroy', $conv) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir o convênio {{ addslashes($conv->name) }}?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

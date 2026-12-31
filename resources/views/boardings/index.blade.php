@@ -80,6 +80,13 @@
                             <i class="fas fa-edit"></i>
                         </a>
                         @endif
+                        <form action="{{ route('boardings.destroy', $boarding) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir esta hospedagem?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

@@ -23,7 +23,7 @@
                     <th>Veterinário</th>
                     <th>Data</th>
                     <th>Status</th>
-                    <th style="width: 120px;">Ações</th>
+                    <th style="width: 175px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -66,6 +66,13 @@
                         <a href="{{ route('exams.edit', $exam) }}" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </a>
+                        <form action="{{ route('exams.destroy', $exam) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este exame?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

@@ -73,6 +73,16 @@ class ProcessCommunicationQueue extends Command
             $template = $item->template;
 
             if ($channel === NotificationChannel::WhatsApp) {
+                // Bloqueio global LGPD: nenhuma notificação WhatsApp sai para tutor sem autorização explícita
+                $tutor = $item->tutor;
+                if ($tutor && $tutor->whatsapp_opt_in !== true) {
+                    $item->update([
+                        'status' => 'cancelled',
+                        'error_message' => 'Envio bloqueado (LGPD): tutor não autorizado a receber mensagens por WhatsApp.',
+                    ]);
+                    continue;
+                }
+
                 $cta = $ctaService->isEnabled()
                     ? $ctaService->resolveForTutor($item->tutor, $item->pet, $item->branch_id ?? null, 'whatsapp_queue')
                     : null;

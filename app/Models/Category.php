@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use App\Traits\BranchScoped;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Category extends Model
 {
-    use HasFactory, BranchScoped;
+    use HasFactory, BranchScoped, SoftDeletes;
 
     protected $fillable = ['type', 'name', 'description', 'parent_id', 'branch_id'];
 

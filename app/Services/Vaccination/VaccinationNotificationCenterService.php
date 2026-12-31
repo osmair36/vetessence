@@ -1474,6 +1474,10 @@ class VaccinationNotificationCenterService
         int $userId,
         ?string $reminderType = null
     ): VaccinationReminder {
+        if ($tutor->whatsapp_opt_in !== true) {
+            throw new \InvalidArgumentException('Envio bloqueado (LGPD): o tutor precisa estar sinalizado como "Autorizado pelo tutor" no cadastro antes de receber mensagens via WhatsApp.');
+        }
+
         $phone = $tutor->normalizedWhatsAppPhone();
         if (!$phone) {
             throw new \InvalidArgumentException('O tutor não possui um número de telefone válido com DDD para WhatsApp.');
@@ -1528,6 +1532,10 @@ class VaccinationNotificationCenterService
         string $messageBody,
         int $userId
     ): VaccinationReminder {
+        if ($tutor->whatsapp_opt_in !== true) {
+            throw new \InvalidArgumentException('Envio bloqueado (LGPD): o tutor precisa estar sinalizado como "Autorizado pelo tutor" no cadastro antes de receber mensagens via WhatsApp.');
+        }
+
         $phone = $tutor->normalizedWhatsAppPhone();
         if (!$phone) {
             throw new \InvalidArgumentException('O tutor não possui um número de telefone válido com DDD para WhatsApp.');
@@ -1570,6 +1578,10 @@ class VaccinationNotificationCenterService
         string $messageBody,
         int $userId
     ): VaccinationReminder {
+        if ($tutor->whatsapp_opt_in !== true) {
+            throw new \InvalidArgumentException('Envio bloqueado (LGPD): o tutor precisa estar sinalizado como "Autorizado pelo tutor" no cadastro antes de receber mensagens via WhatsApp.');
+        }
+
         $phone = $tutor->normalizedWhatsAppPhone();
         if (!$phone) {
             throw new \InvalidArgumentException('O tutor não possui um número de telefone válido com DDD para WhatsApp.');
@@ -1659,6 +1671,19 @@ class VaccinationNotificationCenterService
 
         try {
             $reminder->loadMissing(['tutor', 'pet']);
+
+            // Bloqueio global LGPD na camada final de transmissão
+            if ($reminder->tutor && $reminder->tutor->whatsapp_opt_in !== true) {
+                $reminder->update([
+                    'status' => VaccinationReminder::STATUS_CANCELLED,
+                    'cancelled_at' => now(),
+                    'cancelled_reason' => 'Bloqueado (LGPD): tutor não autorizado para mensagens WhatsApp.',
+                    'error_message' => 'Envio bloqueado (LGPD): tutor não autorizado no cadastro.',
+                ]);
+
+                return false;
+            }
+
             $metaService = app(MetaWhatsAppTemplateService::class);
             $ctaService = app(\App\Services\OnlineOrders\OnlineStoreCtaService::class);
             $cta = $ctaService->isEnabled()

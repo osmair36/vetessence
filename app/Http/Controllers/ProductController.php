@@ -222,13 +222,9 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        if ($product->stock > 0) {
-            return back()->with('error', 'Não é possível excluir produto com estoque.');
-        }
-
         $product->delete();
 
-        return redirect()->route('products.index')->with('success', 'Produto excluído com sucesso!');
+        return redirect()->route('products.index')->with('success', 'Produto excluído com sucesso! Todos os históricos e lançamentos anteriores foram preservados.');
     }
 
     public function inventoryPrint(Request $request)

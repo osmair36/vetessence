@@ -28,18 +28,24 @@ class SendVaccineReminders extends Command
         $sent = 0;
 
         foreach ($vaccinations as $vaccination) {
+            if (!$vaccination->pet || !$vaccination->pet->is_active || $vaccination->pet->notifications_disabled) {
+                continue;
+            }
+
             foreach ($vaccination->pet->tutors as $tutor) {
-                if (!$tutor->email && !$tutor->phone) continue;
+                // WhatsApp exige autorização explícita LGPD (whatsapp_opt_in === true)
+                $channel = null;
+                $destination = null;
 
-                $channel = 'email';
-                $destination = $tutor->email;
-
-                if ($tutor->notify_whatsapp && $tutor->phone) {
+                if ($tutor->canReceiveAutoWhatsApp()) {
                     $channel = 'whatsapp';
-                    $destination = $tutor->phone;
+                    $destination = $tutor->normalizedWhatsAppPhone();
+                } elseif ($tutor->notify_email && !empty($tutor->email)) {
+                    $channel = 'email';
+                    $destination = $tutor->email;
                 }
 
-                if (!$destination) continue;
+                if (!$channel || !$destination) continue;
 
                 $message = "Olá {$tutor->name},\n\n" .
                     "Lembrando que a vacina {$vaccination->vaccine} do pet {$vaccination->pet->name} " .

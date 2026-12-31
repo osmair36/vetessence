@@ -96,11 +96,8 @@ class SupplierController extends Controller
 
     public function destroy(Supplier $supplier)
     {
-        if ($supplier->products()->count() > 0) {
-            return back()->with('error', 'Fornecedor possui produtos vinculados.');
-        }
-
         $supplier->delete();
-        return redirect()->route('suppliers.index')->with('success', 'Fornecedor excluído!');
+
+        return redirect()->route('suppliers.index')->with('success', 'Fornecedor excluído com sucesso! Os registros anteriores foram preservados.');
     }
 }

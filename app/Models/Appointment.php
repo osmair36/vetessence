@@ -9,10 +9,11 @@ use App\Traits\BranchScoped;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Appointment extends Model
 {
-    use HasFactory, BranchScoped;
+    use HasFactory, BranchScoped, SoftDeletes;
 
     protected $fillable = [
         'pet_id', 'vet_id', 'groomer_id', 'date', 'time', 'duration', 'type',

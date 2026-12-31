@@ -126,7 +126,7 @@ class Invoice extends Model
 
     public function medicalRecord(): BelongsTo
     {
-        return $this->belongsTo(MedicalRecord::class);
+        return $this->belongsTo(MedicalRecord::class)->withTrashed();
     }
 
     public function boarding(): BelongsTo

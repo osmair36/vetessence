@@ -19,7 +19,7 @@ class ProcessRecallCampaigns extends Command
 
         $processed = 0;
 
-        $pets = Pet::whereHas('vaccinations', function ($q) {
+        $pets = Pet::notifiable()->whereHas('vaccinations', function ($q) {
             $q->whereNotNull('next_date')
               ->where('next_date', '<', now()->subDays(7));
         })->with('tutors', 'vaccinations')->get();
@@ -33,24 +33,26 @@ class ProcessRecallCampaigns extends Command
             if (!$lastVaccine) continue;
 
             $alreadyNotified = CommunicationQueue::where('pet_id', $pet->id)
-                ->where('channel', 'email')
+                ->whereIn('status', ['pending', 'sent'])
                 ->where('created_at', '>=', now()->subDays(30))
                 ->exists();
 
             if ($alreadyNotified) continue;
 
             foreach ($pet->tutors as $tutor) {
-                if (!$tutor->email && !$tutor->phone) continue;
+                // WhatsApp exige autorização explícita LGPD (whatsapp_opt_in === true)
+                $channel = null;
+                $destination = null;
 
-                $channel = 'email';
-                $destination = $tutor->email;
-
-                if ($tutor->notify_whatsapp && $tutor->phone) {
+                if ($tutor->canReceiveAutoWhatsApp()) {
                     $channel = 'whatsapp';
-                    $destination = $tutor->phone;
+                    $destination = $tutor->normalizedWhatsAppPhone();
+                } elseif ($tutor->notify_email && !empty($tutor->email)) {
+                    $channel = 'email';
+                    $destination = $tutor->email;
                 }
 
-                if (!$destination) continue;
+                if (!$channel || !$destination) continue;
 
                 $template = $templates->firstWhere('channel', $channel);
                 $message = $template

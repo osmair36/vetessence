@@ -69,7 +69,14 @@
         </div>
         <div class="d-flex justify-content-between mt-3">
             <a href="{{ route('products.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Voltar</a>
-            <a href="{{ route('products.edit', $product) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+            <div>
+                <a href="{{ route('products.edit', $product) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i>Editar</a>
+                <form action="{{ route('products.destroy', $product) }}" method="POST" class="d-inline ml-1" onsubmit="return confirm('Excluir o produto {{ addslashes($product->name) }}? Os históricos e lançamentos anteriores serão preservados.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash mr-1"></i>Excluir</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>

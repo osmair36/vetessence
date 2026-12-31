@@ -126,6 +126,11 @@
             <div>
                 <a href="{{ route('medical-records.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i> Voltar</a>
                 <a href="{{ route('medical-records.edit', $medicalRecord) }}" class="btn btn-primary"><i class="fas fa-edit mr-1"></i> Editar</a>
+                <form action="{{ route('medical-records.destroy', $medicalRecord) }}" method="POST" class="d-inline ml-1" onsubmit="return confirm('Excluir este prontuário? Os demais históricos e lançamentos serão preservados.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash mr-1"></i> Excluir</button>
+                </form>
                 <a href="{{ route('medical-records.print', $medicalRecord) }}" target="_blank" class="btn btn-outline-primary ml-1"><i class="fas fa-print mr-1"></i> Imprimir Atendimento</a>
                 <a href="{{ route('medical-records.pdf', $medicalRecord) }}" class="btn btn-outline-danger ml-1"><i class="fas fa-file-pdf mr-1"></i> Baixar PDF</a>
             </div>

@@ -19,7 +19,7 @@
                     <th>CNPJ</th>
                     <th>Telefone</th>
                     <th>Email</th>
-                    <th style="width: 120px;">Ações</th>
+                    <th style="width: 155px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -36,6 +36,13 @@
                         <button onclick="openEditModal({{ $sup->id }})" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <form action="{{ route('suppliers.destroy', $sup) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir o fornecedor {{ addslashes($sup->name) }}?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

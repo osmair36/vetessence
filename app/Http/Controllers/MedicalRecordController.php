@@ -205,7 +205,8 @@ class MedicalRecordController extends Controller
     public function destroy(MedicalRecord $medicalRecord)
     {
         $medicalRecord->delete();
-        return redirect()->route('medical-records.index')->with('success', 'Registro excluído!');
+
+        return redirect()->route('medical-records.index')->with('success', 'Prontuário excluído com sucesso! Os demais históricos foram preservados.');
     }
 
     public function generateInvoice(MedicalRecord $medicalRecord)

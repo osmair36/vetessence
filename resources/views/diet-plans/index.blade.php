@@ -14,7 +14,12 @@
                         <td>{{ $p->daily_amount }}</td>
                         <td>
                             <a href="{{ route('diet-plans.show', $p) }}" class="btn btn-info btn-sm"><i class="fas fa-eye"></i></a>
-                            <a href="{{ route('diet-plans.edit', $p) }}" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i></a>
+                            <a href="{{ route('diet-plans.edit', $p) }}" class="btn btn-warning btn-sm" title="Editar"><i class="fas fa-edit"></i></a>
+                            <form action="{{ route('diet-plans.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este plano alimentar?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger btn-sm" title="Excluir"><i class="fas fa-trash"></i></button>
+                            </form>
                         </td>
                     </tr>
                 @endforeach

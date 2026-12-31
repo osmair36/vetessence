@@ -54,6 +54,13 @@
                         <a href="{{ route('consent-forms.edit', $form) }}" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </a>
+                        <form action="{{ route('consent-forms.destroy', $form) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este termo de consentimento?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

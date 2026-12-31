@@ -38,7 +38,7 @@
                     <th>Veterinário</th>
                     <th>Tipo</th>
                     <th>Diagnóstico</th>
-                    <th style="width: 120px;">Ações</th>
+                    <th style="width: 155px;">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -59,6 +59,13 @@
                         <a href="{{ route('medical-records.edit', $record) }}" class="btn btn-action btn-primary" title="Editar">
                             <i class="fas fa-edit"></i>
                         </a>
+                        <form action="{{ route('medical-records.destroy', $record) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir este prontuário? Os demais históricos e lançamentos serão preservados.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 @endforeach

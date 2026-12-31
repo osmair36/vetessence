@@ -36,7 +36,14 @@
                     <td>
                         <a href="{{ route('positions.show', $position) }}" class="btn btn-action btn-info"><i class="fas fa-eye"></i></a>
                         @can('positions.edit')
-                        <button onclick="openEditModal({{ $position->id }})" class="btn btn-action btn-primary"><i class="fas fa-edit"></i></button>
+                        <button onclick="openEditModal({{ $position->id }})" class="btn btn-action btn-primary" title="Editar"><i class="fas fa-edit"></i></button>
+                        @endcan
+                        @can('positions.delete')
+                        <form action="{{ route('positions.destroy', $position) }}" method="POST" class="d-inline" onsubmit="return confirm('Excluir o cargo {{ addslashes($position->name) }}?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-action btn-danger" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </form>
                         @endcan
                     </td>
                 </tr>

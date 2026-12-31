@@ -6,10 +6,52 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Product $product) {
+            if ($product->isForceDeleting()) {
+                return;
+            }
+
+            $dirty = false;
+            if (!empty($product->sku) && !str_contains($product->sku, '-del-')) {
+                $suffix = '-del-' . $product->id;
+                $base = mb_substr($product->sku, 0, max(1, 50 - strlen($suffix)));
+                $product->sku = $base . $suffix;
+                $dirty = true;
+            }
+            if ($product->is_active) {
+                $product->is_active = false;
+                $dirty = true;
+            }
+            if (Schema::hasColumn('products', 'available_online') && $product->available_online) {
+                $product->available_online = false;
+                $dirty = true;
+            }
+            if ($dirty) {
+                $product->saveQuietly();
+            }
+
+            // Limpa apenas alertas ativos e reservas/carrinhos temporários — preserva 100% do histórico!
+            if (Schema::hasTable('product_expiry_alerts')) {
+                DB::table('product_expiry_alerts')->where('product_id', $product->id)->delete();
+            }
+            if (Schema::hasTable('portal_cart_items')) {
+                DB::table('portal_cart_items')->where('product_id', $product->id)->delete();
+            }
+            if (Schema::hasTable('online_stock_reservations')) {
+                DB::table('online_stock_reservations')->where('product_id', $product->id)->delete();
+            }
+        });
+    }
 
     public const PRODUCT_TYPES = [
         'vaccine' => 'Vacina',
@@ -87,12 +129,12 @@ class Product extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class)->withTrashed();
     }
 
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->belongsTo(Supplier::class)->withTrashed();
     }
 
     public function scopeAvailableOnline($query)

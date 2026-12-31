@@ -25,15 +25,17 @@ class Kernel extends ConsoleKernel
             // Fallback seguro caso settings ainda nao esteja migrada
         }
 
+        $tz = config('app.timezone', 'America/Sao_Paulo');
+
         $schedule->command('vaccines:process-reminders')
             ->dailyAt($vaccineRunTime)
-            ->timezone('America/Sao_Paulo')
+            ->timezone($tz)
             ->withoutOverlapping(30);
 
-        $schedule->command('appointments:generate-recurring')->dailyAt('03:00');
-        $schedule->command('appointments:remind --days=1')->dailyAt('18:00');
-        $schedule->command('recall:process')->weekly()->mondays()->at('09:00');
-        $schedule->command('birthday:process')->dailyAt('08:00');
+        $schedule->command('appointments:generate-recurring')->dailyAt('03:00')->timezone($tz);
+        $schedule->command('appointments:remind --days=1')->dailyAt('18:00')->timezone($tz);
+        $schedule->command('recall:process')->weekly()->mondays()->at('09:00')->timezone($tz);
+        $schedule->command('birthday:process')->dailyAt('08:00')->timezone($tz);
         $backupEnabled = \App\Models\Setting::get('backup.enabled', '1') === '1';
         if ($backupEnabled) {
             $freq = \App\Models\Setting::get('backup.frequency', 'daily');
@@ -49,24 +51,25 @@ class Kernel extends ConsoleKernel
                 'monthly' => $backupCmd->monthlyOn(1, $time),
                 default => $backupCmd->dailyAt($time),
             };
+            $backupCmd->timezone($tz);
 
             $keepDays = (int) \App\Models\Setting::get('backup.keep_days', 30);
-            $schedule->command("backup:cleanup --keep={$keepDays}")->dailyAt('02:00');
+            $schedule->command("backup:cleanup --keep={$keepDays}")->dailyAt('02:00')->timezone($tz);
         }
         $schedule->command('queue:process')->everyMinute();
         if (feature_enabled('staff_schedules') || feature_enabled('on_call')) {
-            $schedule->command('staff:remind')->dailyAt('18:00');
+            $schedule->command('staff:remind')->dailyAt('18:00')->timezone($tz);
         }
         $schedule->command('nfse:emit-pending')->everyTenMinutes();
         $schedule->command('nfe:emit-pending')->everyTenMinutes();
         if (feature_enabled('convenios')) {
             $schedule->command('claims:auto-file')->everyThirtyMinutes();
         }
-        $schedule->command('stock:forecast --recalculate')->dailyAt('03:00');
-        $schedule->command('stock:forecast --alert-expiry')->dailyAt('06:00');
-        $schedule->command('products:check-expiry-alerts')->dailyAt('06:30');
+        $schedule->command('stock:forecast --recalculate')->dailyAt('03:00')->timezone($tz);
+        $schedule->command('stock:forecast --alert-expiry')->dailyAt('06:00')->timezone($tz);
+        $schedule->command('products:check-expiry-alerts')->dailyAt('06:30')->timezone($tz);
         $schedule->command('online-orders:expire')->everyMinute()->withoutOverlapping(5);
-        $schedule->command('portal:prune-auth')->dailyAt('04:00')->withoutOverlapping(15);
+        $schedule->command('portal:prune-auth')->dailyAt('04:00')->timezone($tz)->withoutOverlapping(15);
     }
 
     /**

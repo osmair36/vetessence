@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\BranchScoped;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Supplier extends Model
 {
-    use HasFactory, BranchScoped;
+    use HasFactory, BranchScoped, SoftDeletes;
 
     protected $fillable = [
         'name', 'cnpj', 'ie', 'phone', 'email',

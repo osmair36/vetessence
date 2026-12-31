@@ -29,13 +29,26 @@ class SendAppointmentReminders extends Command
         $template = CommunicationTemplate::where('type', 'appointment_reminder')->first();
 
         foreach ($appointments as $appointment) {
-            foreach ($appointment->pet->tutors as $tutor) {
-                $channel = ($tutor->hasValidWhatsAppPhone() && $tutor->notify_whatsapp) ? 'whatsapp' : 'email';
-                $destination = $channel === 'whatsapp' ? $tutor->normalizedWhatsAppPhone() : $tutor->email;
+            if (!$appointment->pet || !$appointment->pet->is_active || $appointment->pet->notifications_disabled) {
+                continue;
+            }
 
-                if ($channel === 'whatsapp' && !$tutor->notify_whatsapp) continue;
-                if ($channel === 'email' && !$tutor->notify_email) continue;
-                if (!$destination) continue;
+            foreach ($appointment->pet->tutors as $tutor) {
+                // WhatsApp exige autorização explícita LGPD (whatsapp_opt_in === true)
+                $channel = null;
+                $destination = null;
+
+                if ($tutor->canReceiveAutoWhatsApp()) {
+                    $channel = 'whatsapp';
+                    $destination = $tutor->normalizedWhatsAppPhone();
+                } elseif ($tutor->notify_email && !empty($tutor->email)) {
+                    $channel = 'email';
+                    $destination = $tutor->email;
+                }
+
+                if (!$channel || !$destination) {
+                    continue;
+                }
 
                 $time = $appointment->time instanceof Carbon ? $appointment->time->format('H:i') : $appointment->time;
                 $message = "Olá {$tutor->name}! Lembramos que {$appointment->pet->name} tem consulta agendada para {$appointment->date->format('d/m/Y')} às {$time}. Confirme sua presença!";
